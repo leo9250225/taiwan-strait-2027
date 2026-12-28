@@ -17,6 +17,7 @@ import { ARSENAL } from './arsenal.js';
 import { Campaign } from './campaign.js';
 import { Command } from './command.js';
 import { jetliner } from './extra.js';
+import './twjets.js';
 import { buildSongshan } from './songshan.js';
 import { makeMission } from './blue.js';
 import { Field } from './field.js';
@@ -414,7 +415,7 @@ CAMP = new Campaign({ snd, store, touch, fade, jetName: () => A.JETS[jetId].name
   field(c) { FIELD.campaign(c); },
   launch(mis) { if (mapId !== mis.map) { setMap(mis.map); wakeM.uniforms.time = world.u.time; } start(mis); if (!far) tip(mis.objectives.join('；') + '。', 9); },
   // 戰役依陣營配機；機庫選的飛機不會被蓋掉
-  crew(side, next) { const L = Object.keys(A.JETS).filter(k => A.JETS[k].side === side), m = store.get('crew', {}), c = A.JETS[jetId].side === side ? jetId : L.includes(m[side]) ? m[side] : L[0], id = next ? L[(L.indexOf(c) + 1) % L.length] : c; if (id !== jetId) setJet(id, 1); m[side] = id; store.set('crew', m); return { n: L.length, next: A.JETS[L[(L.indexOf(id) + 1) % L.length]].name }; },
+  crew(side, next) { const L = Object.keys(A.JETS).filter(k => A.JETS[k].side === side && !A.JETS[k].only), m = store.get('crew', {}), c = A.JETS[jetId].side === side ? jetId : L.includes(m[side]) ? m[side] : L[0], id = next ? L[(L.indexOf(c) + 1) % L.length] : c; if (id !== jetId) setJet(id, 1); m[side] = id; store.set('crew', m); return { n: L.length, next: A.JETS[L[(L.indexOf(id) + 1) % L.length]].name }; },
   back() { const id = store.get('jet', 'f16v'); if (A.JETS[id] && id !== jetId) setJet(id); } });
 (async () => { for (const id of Object.keys(A.JETS)) { try { const c = await idb('readonly', s => s.get(id)); if (c) await loadGLB(c.buf, id, c.turn, c.flip); } catch { } } if (custom[jetId]) { setJet(jetId); drawMenu(); } })();
 FIELD = new Field({ snd, touch, noise, ov: o2, fade, env: w => envOf(w).texture,

@@ -15,7 +15,7 @@ export const isAir = u => AIR.includes(u.type), enemyOf = f => f === 'BLUE' ? 'R
 export const MODES = ['AIR', 'SAM', 'ARMOR'];
 
 // 纏鬥用近距離飛彈
-export const CLOSE = { f16v: 'AIM-9X', idf: '天劍一型', m2000: 'MICA', f35c: 'AIM-9X', fa18e: 'AIM-9X', f35b: 'AIM-9X', typhoon: 'ASRAAM', j20: '霹靂-10', j15t: '霹靂-10', su35: 'R-73' };
+export const CLOSE = { f16v: 'AIM-9X', idf: '天劍一型', m2000: 'MICA', f35c: 'AIM-9X', fa18e: 'AIM-9X', f35b: 'AIM-9X', typhoon: 'ASRAAM', j20: '霹靂-10', j16: '霹靂-10', j15t: '霹靂-10', su35: 'R-73' };
 // 自動單位的火力倍率 [藍, 紅]：依介入程度與玩家陣營調整，讓玩家那一方略居下風
 const BIAS = { DUEL_ONLY: { BLUE: [.34, 1.9], RED: [.45, 1.6] }, REGIONAL_WAR: { BLUE: [.3, 2], RED: [.33, 1.9] }, GLOBAL_COALITION: { BLUE: [.27, 2.1], RED: [.31, 1.95] } };
 

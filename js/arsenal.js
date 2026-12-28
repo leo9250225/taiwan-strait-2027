@@ -14,6 +14,7 @@ export const ARSENAL = {
   altius: { type: 'loiter', country: 'TW', branch: 'ROCA', model: 'ALTIUS-600M', name: 'ALTIUS-600M 自殺式無人機', hp: 12, speed: 62, range: 5000, dmg: 120, cm: 0, r: 3 },
   tuo: { type: 'ship', country: 'TW', branch: 'ROCN', model: '沱江級', name: '沱江級', w: '海劍二', hp: 170, speed: 16, range: 2200, msl: 8, cdm: 9, mspd: 500, intercept: .7, gun: 1, cm: 0, r: 22 }, burke: { type: 'ship', country: 'US', branch: 'USN', model: 'DDG-85', name: '伯克級「麥坎貝爾號」', w: '標準二型', hp: 320, speed: 9, range: 4200, msl: 24, cdm: 7, mspd: 560, intercept: .82, gun: 1, cm: 0, r: 40 }, maya: { type: 'ship', country: 'JP', branch: 'JMSDF', model: '摩耶級', name: '摩耶級神盾艦', w: '標準二型', hp: 330, speed: 9, range: 4200, msl: 24, cdm: 7, mspd: 560, intercept: .82, gun: 1, cm: 0, r: 40 }, patrol: { type: 'ship', country: 'PH', branch: 'PCG', model: '巡邏艇', name: '菲律賓巡邏艇', hp: 110, speed: 11, range: 0, gun: 0, cm: 0, r: 20, role: 'rescue' },
   /* 紅軍：空中 */
+  j16: J('CN', 'PLAAF', 'J-16', '殲-16', { w: '霹靂-15', hp: 108, msl: 8, turn: .99 }),
   j20: J('CN', 'PLAAF', 'J-20', '殲-20', { w: '霹靂-15', gun: 0, stealth: .6, speed: 1.04, turn: 1.04 }), j16d: J('CN', 'PLAAF', 'J-16D', '殲-16D', { w: '霹靂-15', gun: 0, jam: 1, hp: 105, msl: 4, turn: .98 }), j15t: J('CN', 'PLAN', 'J-15T', '殲-15T', { w: '霹靂-15', hp: 105, msl: 8 }), su35: J('RU', 'VKS', 'Su-35', '蘇-35', { w: 'R-77', hp: 105, turn: 1.14, msl: 8 }),
   h6n: { type: 'heavy', country: 'CN', branch: 'PLAAF', model: 'H-6N', name: '轟-6N', hp: 170, speed: .62, turn: .2, range: 0, cm: 6, r: 22, role: 'bomb', guess: 1 }, wz7: { type: 'uav', country: 'CN', branch: 'PLAAF', model: 'WZ-7', name: '無偵-7', hp: 40, speed: .5, turn: .35, range: 0, r: 12, role: 'scan' }, gj11: { type: 'uav', country: 'CN', branch: 'PLAAF', model: 'GJ-11', name: '攻擊-11', hp: 48, speed: .7, turn: .5, range: 1700, w: '精準導引炸彈', msl: 4, stealth: .6, r: 8, role: 'agm' },
   /* 紅軍：地面 */
@@ -38,5 +39,7 @@ export const CREW = { BLUE: { AIR: ['f16v', 'f35c', 'idf', 'm2000'], SAM: ['pac3
 
 // 有核對過外形的裝備照片（img/u_代號.webp）。外形有誤或還沒做的不列，圖鑑會標「圖片待補」
 export const PHOTO = new Set('f16v idf m2000 pac3 tk3 m1a2t cm34 teng tuo f35c fa18e p8a burke mq9b type10 maya typhoon patrol j20 j15t h6n wz7 gj11 hq9b hq16 t99a z05 loiterCN df16 cj10 su35 loiterKP gdf ld2000'.split(' '));
+// 還沒有參考照片，先用遊戲 3D 模型拍的圖，圖鑑會標「3D 模型」
+export const RENDER = new Set('f35b ls2 sting stingTW altius j16 j16d tlam atacms'.split(' ')); for (const k of RENDER) PHOTO.add(k);
 // 防空陣地附屬火砲，在戰場上跟著飛彈陣地一起出現
 export const ANNEX = [{ id: 'gdf', faction: 'BLUE', country: 'TW', name: '35 公厘雙管快砲', note: '配屬愛國者、天弓陣地' }, { id: 'ld2000', faction: 'RED', country: 'CN', name: '陸盾-2000', note: '配屬紅旗-9B、紅旗-16 陣地' }];
