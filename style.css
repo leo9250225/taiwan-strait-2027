@@ -325,3 +325,6 @@ body.mir.tc #ftip{visibility:hidden}
 body:has(#field:not([hidden])) #turn{top:calc(330px + env(safe-area-inset-top))}
 body:has(#aa:not([hidden])) #turn{left:auto;right:12px;top:calc(136px + env(safe-area-inset-top))}
 .cut.ld{background:linear-gradient(rgba(5,14,21,.62),rgba(5,14,21,.62)),url(img/map_tw.webp) 60% 45%/cover #14303f}
+.ja{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 10px;border-radius:4px;background:rgba(130,190,220,.1);font-size:13.5px}#hg .ja p{margin:0;flex:1 1 230px;line-height:1.4}.ja.low{background:rgba(255,120,60,.14)}.ja.low b{color:#ffb38f}.ja .btn{min-height:44px;padding:4px 12px;gap:6px;border-color:#6fd0ff}.ja .btn small{font-size:12.5px;color:#a9e6ff}.ja>small{flex:1 1 100%;font-size:11.5px;color:var(--dim)}@media(max-height:520px) and (orientation:landscape){#cmd[data-hg=war] #hg>.ja{grid-column:1}.ja{padding:4px 8px;gap:3px 8px}}
+.od small{display:block;font-size:11.5px;font-weight:400;color:var(--dim)}
+@media(max-height:520px) and (orientation:landscape){#cmd[data-hg=war] #hg:has(>.ja)>.hq{grid-row:2/span 2;align-self:center}}@media(max-width:760px) and (min-height:521px){#hg .ja p{flex-basis:100%}.ja .btn{flex:1 1 0}}

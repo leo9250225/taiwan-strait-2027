@@ -13,7 +13,7 @@ export const SIDES = {
       f16v: { n: 'F-16V', b: 'hualien', c: 8, q: 1, w: 'AIM-120', img: 'img/j_f16v.webp' }, m2000: { n: '幻象 2000-5', b: 'hsinchu', c: 6, q: .86, w: 'MICA', img: 'img/j_m2000.webp' },
       idf: { n: '經國號', b: 'taichung', c: 6, q: .78, w: '天劍二型', img: 'img/j_idf.webp' }, tuo: { n: '沱江級', b: 'zuoying', on: 'penghu', c: 2, sea: 1, q: 0, w: '海劍二', am: 24, as: 16, img: 'img/u_tuo.webp' },
       kh6: { n: '光華六號', b: 'zuoying', c: 4, sea: 1, q: 0, w: '雄風二型', as: 16, img: 'img/s_kh6.svg' }, kee: { n: '基隆級', b: 'suao', c: 2, sea: 1, q: 0, w: '標準二型', am: 20, as: 8, img: 'img/s_kee.svg' }
-    }, sea: 'tuo', hog: 1, lead: ['f16v', 'm2000', 'idf'],
+    }, sea: 'tuo', hog: 1, luck: .5, lead: ['f16v', 'm2000', 'idf'],
     sn: '天弓三型', ss: '天弓', sams: { n: ['北部天弓三型', 121.42, 25.02], c: ['中部天弓三型', 120.5, 24.1], s: ['南部天弓三型', 120.33, 22.78] },
     red: { j16: { k: 'j16', n: '殲-16', q: 1 }, j20: { k: 'j20', n: '殲-20', q: 1.3 } }, fields: { north: ['龍田', 119.45, 25.58], penghu: ['惠安', 118.8, 25.03], south: ['漳州', 117.75, 24.45] }, ace: { me: 'f16v', foe: 'j20' }, rf: 84, size: 9,
     plans: { shield: { n: '台灣之盾', t: '防空優先', d: '天弓三型命中率提高' }, porcupine: { n: '刺蝟反擊', t: '分散隱蔽、飛彈為主', d: '多 10 枚飛彈，陣地不易被反制' }, resilience: { n: '韌性動員', t: '外交求援', d: '聯軍提早 6 小時，多 1 份補給' } },
@@ -26,7 +26,7 @@ export const SIDES = {
     units: {
       fa18e: { n: 'F/A-18E', b: 'cvn', c: 10, q: 1, w: 'AIM-120', img: 'img/j_fa18e.webp' }, f35c: { n: 'F-35C', b: 'cvn', c: 6, q: 1.3, w: 'AIM-120', img: 'img/j_f35c.webp' },
       f35b: { n: 'F-35B', b: 'izumo', c: 5, q: 1.2, w: 'AIM-120', img: 'img/j_f35b.webp' }, burke: { n: '伯克級', b: 'cvn', c: 2, sea: 1, q: 0, w: '標準二型', am: 24, img: 'img/u_burke.webp' }
-    }, sea: 'burke', lead: ['fa18e', 'f35c'],
+    }, sea: 'burke', luck: .25, lead: ['fa18e', 'f35c'],
     sn: '標準六型', ss: 'SM-6', sams: { n: ['北翼護衛艦', 123.68, 25.2], c: ['船團護衛艦', 123.48, 23.95], s: ['南翼護衛艦', 122.18, 22.12] },
     red: { j16: { k: 'j15r', n: '殲-15T', q: 1 }, j20: { k: 'j35r', n: '殲-35', q: 1.25 } }, fields: { north: ['福建艦', 124.85, 26.05], east: ['福建艦', 124.85, 26.05], bashi: ['山東艦', 119.3, 21.55] }, ace: { me: 'fa18e', foe: 'j15t' }, rf: 108, size: 9,
     plans: { surge: { n: '雷霆馳援', t: '航艦全速前出', d: '船團走得更快，但中彈損傷較重' }, denial: { n: '外圍拒止', t: '核潛艦先出手', d: '紅方機隊減少，船團走得稍慢' }, global: { n: '全球聯動', t: '同步制裁', d: '紅方戰機每回合減少，多 1 份補給' } },
@@ -71,18 +71,20 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   sam(z) { return this.C.zones[z].sam; }
   side(b) { return this.at(b.z).map(k => { const u = this.s.units[k], t = this.C.units[k]; return { k, n: t.sea ? 0 : u.n, q: t.q * (1 - u.fat * .12), ships: t.sea ? u.n : 0, am: u.am }; }); }
   // 一場空戰。rng 可換成估算用亂數；不改動戰局
-  fight(b, rng, jets) {
+  // 戰況好壞整場固定一次（luck 是幅度），多派一型飛機勝算會逐步上升，不會從 0% 跳到 100%
+  fight(b, rng) {
+    const luck = () => Math.exp(this.C.luck * 2 * (rng() + rng() + rng() - 1.5)), lb = luck(), lr = luck();
     const A = this.side(b).map(a => ({ ...a, l: 0 })), R = { j16: b.j16, j20: b.j20 }, n1 = R.j16 + R.j20, n0 = b.n0 || n1, bn = () => A.reduce((s, a) => s + a.n, 0), b0 = bn(), rn = () => R.j16 + R.j20, killR = () => { const k = rng() * rn() < R.j16 ? 'j16' : 'j20'; R[k]--; }; let sam = 0, nav = 0;
-    const st = jets ? 0 : this.s.sam[this.sam(b.z)], nv = {};
+    const st = this.s.sam[this.sam(b.z)], nv = {};
     for (let i = 0, m = Math.min(st, b0 ? Math.ceil(n1 * .8) : n1); i < m && rn() > n0 * .4; i++) { sam++; if (rng() < (this.s.doc === 'shield' ? .37 : .3)) killR(); }
-    for (const sh of jets ? [] : A.filter(a => a.ships && a.am > 0)) for (let i = 0, m = Math.min(sh.am, sh.ships * 3); i < m && rn() > n0 * .4; i++) { nav++; nv[sh.k] = (nv[sh.k] || 0) + 1; if (rng() < .3) killR(); }
+    for (const sh of A.filter(a => a.ships && a.am > 0)) for (let i = 0, m = Math.min(sh.am, sh.ships * 3); i < m && rn() > n0 * .4; i++) { nav++; nv[sh.k] = (nv[sh.k] || 0) + 1; if (rng() < .3) killR(); }
     for (let t = 0; t < 8 && bn() > b0 * .5 && rn() > n0 * .4; t++) {
-      const bp = A.reduce((s, a) => s + a.n * a.q, 0), rp = R.j16 * this.C.red.j16.q + R.j20 * this.C.red.j20.q, hit = p => Math.floor(p * .125 * (.4 + rng() * 1.2) + rng()), hr = hit(bp), hb = hit(rp * (this.s.doc === 'porcupine' ? .78 : 1));
+      const bp = A.reduce((s, a) => s + a.n * a.q, 0), rp = R.j16 * this.C.red.j16.q + R.j20 * this.C.red.j20.q, hit = p => Math.floor(p * .125 * (.4 + rng() * 1.2) + rng()), hr = hit(bp * lb), hb = hit(rp * lr * (this.s.doc === 'porcupine' ? .78 : 1));
       for (let i = 0; i < hr && rn() > 0; i++) killR(); for (let i = 0; i < hb && bn() > 0; i++) { let r = rng() * bn(); const a = A.find(a => (r -= a.n) < 0); if (a) { a.n--; a.l++; } }
     }
     const win = b0 > 0 && rn() <= n0 * .4 || b0 > 0 && bn() > b0 * .5 && rn() / n0 < bn() / b0; return { win, nv, left: rn(), kills: n1 - rn(), lost: Object.fromEntries(A.filter(a => a.l).map(a => [a.k, a.l])), sam, nav };
   }
-  odds(b, jets) { if (!this.side(b).some(a => a.n)) return 0; let w = 0, x = (this.s.turn + 1) * 7919 + b.j16 * 31 + b.j20; const r = () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; for (let i = 0; i < 300; i++) w += this.fight(b, r, jets).win; return Math.round(w / 3); }
+  odds(b) { if (!this.side(b).some(a => a.n)) return 0; let w = 0, x = (this.s.turn + 1) * 7919 + b.j16 * 31 + b.j20; const r = () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; for (let i = 0; i < 300; i++) w += this.fight(b, r).win; return Math.round(w / 3); }
   // 增援：還在基地待命的機隊才趕得到
   spare(b) { return Object.keys(this.C.units).filter(k => !this.C.units[k].sea && this.s.units[k].n > 0 && !this.zone(k) && (b.sent || 0) < (this.C.hog ? 2 : 1)); }
   reinforce(b, u) { if (b.st !== 'open' || !this.spare(b).includes(u)) return false; this.s.units[u].at = b.z; b.sent = (b.sent || 0) + 1; return true; }
@@ -93,7 +95,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     s.log.push({ z: b.z, win: r.win, how, t: `${Z.n}：${how === 'left' ? '已撤離' : how === 'hold' ? '你選擇保留戰力' : r.win ? '擊退紅方' : '未能守住'}`, d: `擊落 ${K} 架${L ? `，損失 ${L}` : '，我方無損失'}${hog && b.used ? `，用掉${this.usedText(b)}` : ''}${r.sam ? `${hog && b.used ? '、' : '，用掉'}${this.C.sn} ${r.sam} 枚` : ''}${r.nav ? `、${hog ? '艦射防空飛彈' : this.C.units[this.C.sea].w} ${r.nav} 枚` : ''}${hog ? `。掌握度 ${d > 0 ? '+' : ''}${d}` : ''}${b.hurt ? `，船團受損 ${b.hurt}%` : ''}` });
     if (this.s.battles.every(b => b.st !== 'open')) this.finish();
   }
-  auto(b, jets) { if (b.st !== 'open') return null; if (this.C.hog && !jets && !this.at(b.z).length) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: r.left <= (b.n0 || 1) * .4 }, 'none'); return r; } const r = this.fight(b, () => this.rnd(), jets); this.settle(b, r, jets ? 'jets' : 'staff'); return r; }
+  auto(b, jets) { if (b.st !== 'open') return null; if (this.C.hog && !jets && !this.at(b.z).length) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: r.left <= (b.n0 || 1) * .4 }, 'none'); return r; } const r = this.fight(b, () => this.rnd()); this.settle(b, r, jets ? 'jets' : 'staff'); return r; }
   retreat(b) { if (b.st !== 'open') return; for (const k of this.at(b.z)) this.s.units[k].at = this.C.units[k].b; this.settle(b, { win: false, kills: 0, lost: {}, sam: 0, nav: 0 }, 'left'); }
   unopposed(b) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: false, lost: {} }, 'none'); }
   // 親自出擊：經國號、幻象與軍艦先牽制一部分敵機，其餘由玩家面對
