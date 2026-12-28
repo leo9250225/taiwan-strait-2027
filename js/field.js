@@ -9,6 +9,7 @@ import { Particles, Tracers, Ribbon } from './fx.js';
 import { missileGeo, M } from './aircraft.js';
 import { COUNTRY, TINT, drawTag, drawOwn, drawKill, flagURL, wordOf } from './tags.js';
 import { Twin, MIR } from './mirror.js';
+import { AA } from './aa.js';
 const $ = i => document.getElementById(i), v = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? (Math.random() - .5) * 2 * a : a + Math.random() * (b - a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const dirOf = (y, p) => v(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)), ME = 'local', NAME = { AIR: '空中', SAM: '防空', ARMOR: '裝甲／無人機' }, dead = a => Math.abs(a) < .07 ? 0 : (a - Math.sign(a) * .07) / .93;
 
@@ -42,7 +43,7 @@ export class Field {
   // 戰略層直接帶進來：介入程度與戰役數值由戰役決定，打完把勝負交回去
   campaign(c) { this.cfg = c; this.open(); this.x.fade(() => this.start(c.side)); }
   // 指揮中心主線帶進來：不經過選單，打完直接回到地圖
-  story(c) { this.cfg = c; if (c.dog) this.arena = c.arena; $('field').hidden = false; this.start(c.side); $('fquit').textContent = c.dog ? '脫離纏鬥' : '放棄守灘'; }
+  story(c) { if (c.aa) return (this.aa ||= new AA(this)).start({ ...c.aa, done: c.done }); this.cfg = c; if (c.dog) this.arena = c.arena; $('field').hidden = false; this.start(c.side); $('fquit').textContent = c.dog ? '脫離纏鬥' : '放棄守灘'; }
   home(win) { const d = this.cfg.done; this.cfg = null; this.on = false; $('field').hidden = $('fhud').hidden = true; $('fpause').hidden = true; $('fquit').textContent = '回到機庫'; this.x.snd.engine(0); this.x.leave(); d(win); }
   menu() { this.cfg = null; this.mode ||= REGIONAL; this.modes(); this.open(); }
   open() { $('fpick').hidden = false; $('field').hidden = false; $('fhud').hidden = true; $('fend').hidden = true; this.on = 'menu'; $('fpick').querySelector('button').focus(); }
@@ -109,7 +110,7 @@ export class Field {
 
   /* ---------- 每幀 ---------- */
   frame(dt) {
-    if (this.on === 'demo') return this.demoFrame(dt); if (this.on !== 'play' || !this.sim) return; if (this.paused) return; this.t += dt; const u = this.u; if (u) this.input(u, dt); this.sim.step(dt); for (const e of this.sim.ev) this.event(e); this.sim.ev.length = 0; this.draw3(dt); this.camera(dt); this.world.update(dt, this.cam, this.focus || this.cam.position); this.tr.update(dt, () => false); this.fx.update(dt); this.hud(dt); if ((this.tipT -= dt) < 0) $('ftip').textContent = ''; if (this.over && (this.over -= dt) <= 0) this.finish();
+    if (this.on === 'aa') return this.aa.frame(dt); if (this.on === 'demo') return this.demoFrame(dt); if (this.on !== 'play' || !this.sim) return; if (this.paused) return; this.t += dt; const u = this.u; if (u) this.input(u, dt); this.sim.step(dt); for (const e of this.sim.ev) this.event(e); this.sim.ev.length = 0; this.draw3(dt); this.camera(dt); this.world.update(dt, this.cam, this.focus || this.cam.position); this.tr.update(dt, () => false); this.fx.update(dt); this.hud(dt); if ((this.tipT -= dt) < 0) $('ftip').textContent = ''; if (this.over && (this.over -= dt) <= 0) this.finish();
   }
   input(u, dt) {
     const K = this.key, T = u.type, t = this.x.touch, k = (a, b) => (K[a] || K[b] ? 1 : 0); let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); const sx = t ? this.stick.x : 0, sy = t ? -this.stick.y : 0, mx = t || !this.mouse.on ? 0 : dead(clamp(this.mouse.x * 1.5, -1, 1)), my = t || !this.mouse.on ? 0 : -dead(clamp(this.mouse.y * 1.5, -1, 1)), gun = !!(K.m0 || K.Space || K.t_gun);

@@ -52,6 +52,12 @@ export const Hog = {
     if (W.src === 'unit' && t.k === 'fleet') { const E = t.v.filter(v => v.t === 'e' && v.hp > 0).length, u = this.s.units[W.u]; if (this.rnd() < .09 * E) { u.n--; out.lost = this.C.units[W.u].n; if (!u.n) u.at = this.C.units[W.u].b; } }
     t.act = (t.act || 0) + 1; out.left = this.count(t); if (!t.k) { if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } else if (!out.left || t.act >= LIMIT[t.k]) this.evEnd(); return out;
   },
+  // 親自操作飛彈陣地、軍艦打完一場的結果。敵機沒擊退時留在戰場上，可以再換別的裝備接手
+  manned(t, w, o) {
+    const W = ARMS[w], n = Math.min(o.used, this.stock(w, t.z)), out = { w, n, hit: o.kills, back: 0 }; if (W.src !== 'gun') this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n; (t.did ??= {})[w] = 1; t.act = (t.act || 0) + 1;
+    if (o.dead) { if (W.src === 'unit') { const u = this.s.units[W.u]; u.n--; out.lost = this.C.units[W.u].n; if (u.n <= 0) { u.n = 0; u.at = this.C.units[W.u].b; } } else if (W.src !== 'gun') { out.back = Math.min(5, this.stock(w, t.z)); this.spend(w, t.z, out.back); } }
+    if (t.k) { t.n = Math.max(0, t.n - o.kills); out.left = t.n; this.evEnd(); } else { t.j16 = Math.max(0, t.j16 - o.j16); t.j20 = Math.max(0, t.j20 - o.j20); t.kk = (t.kk || 0) + o.kills; out.left = this.count(t); if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } return out;
+  },
   hold(b) { if (b.st === 'open') this.settle(b, { win: false, kills: 0, lost: {}, sam: 0, nav: 0 }, 'hold'); },
   usedText(t) { return Object.entries(t.used || {}).filter(([w]) => ARMS[w].src !== 'gun').map(([w, n]) => `${ARMS[w].n} ${n} ${w === 'kq' ? '艘' : ARMS[w].uav ? '架' : '枚'}`).join('、'); },
   // 掛魚叉出擊反艦、派機打無人機：機隊會疲勞，也可能折損

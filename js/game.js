@@ -156,10 +156,10 @@ function updFoe(e, dt) {
     const dy = wrap(ty - e.yaw), tn = e.T.turn * (e.k === 'f' && dist < 1000 ? 1.3 : 1); e.yr = damp(e.yr || 0, clamp(dy * 1.6, -tn, tn), 2.5, dt); e.yaw += e.yr * dt; e.pitch += clamp(tp - e.pitch, -tn, tn) * dt * 1.6; e.roll = damp(e.roll, e.yr * (e.k === 'f' ? 2 : e.k === 'h' ? .5 : 1.2), 3, dt); m.rotation.set(e.k === 'h' ? -.12 : e.pitch, e.yaw, e.roll);
     const f = dirOf(e.yaw, e.pitch); if (e.k === 'f') { e.sp = damp(e.sp || e.T.spd, dist < 1300 && P.alive ? clamp(P.spd * (e.ev > 0 ? .84 : .97), 105, 215) : e.T.spd * 1.1, .9, dt); if (dist < 24 && dist > .1) p.addScaledVector(to, -(24 - dist) / dist * Math.min(1, dt * 6)); } e.vel.copy(f).multiplyScalar((e.sp || e.T.spd) * (e.brk > 0 ? 1.1 : 1)); p.addScaledVector(e.vel, dt); if (p.y < g - 40) p.y = damp(p.y, g - 40, 3, dt);
     const c = f.dot(to) / dist; e.face = c;
-    if (see && e.U.gun && e.gcd < 0 && dist < 900 && c > (e.k === 'b' ? -2 : .975)) { e.bs = (e.bs || 9) - 1; e.gcd = e.bs > 0 ? .09 : rnd(2, 3.6); if (e.bs <= 0) e.bs = 9; const d = P.pos.clone().addScaledVector(P.dir, P.spd * dist / 950).sub(p).normalize().add(v(rnd(.028), rnd(.028), rnd(.028))); tr.add(p, d.multiplyScalar(950), false, 1.2); }
+    if (see && e.U.gun && e.gcd < 0 && dist < 900 && c > (e.k === 'b' ? -2 : .955)) { e.bs = (e.bs || 9) - 1; e.gcd = e.bs > 0 ? .09 : rnd(2, 3.6); if (e.bs <= 0) e.bs = 9; const d = P.pos.clone().addScaledVector(P.dir, P.spd * dist / 950).sub(p).normalize().add(v(rnd(.028), rnd(.028), rnd(.028))); tr.add(p, d.multiplyScalar(950), false, 1.2); }
     if (e.hp < e.max * .5 && Math.random() < .5) fx.add(p.x, p.y, p.z, 0, 0, 0, 1.6, 4, 18, .09, .09, .1, .55, 0);
   }
-  if (see && e.U.aa && !jam && e.cd < 0 && G.emCd < 0 && dist < 3000 && dist > 420 && (e.k === 's' || e.k === 'b' || (e.face ?? 1) > .8)) { e.cd = rnd(11, 19) - G.wave; G.emCd = (4.6 - G.wave * .5) * G.rate; missile(p.clone().add(v(0, e.k === 's' ? 14 : -3, 0)), e.k === 's' ? to.clone().normalize().add(v(0, 1.4, 0)) : to, false, P, false, e.U.aa); }
+  if (see && e.U.aa && !jam && e.cd < 0 && G.emCd < 0 && dist < 3000 && dist > 420 && (e.k === 's' || e.k === 'b' || (e.face ?? 1) > .45)) { e.cd = rnd(7, 12) - G.wave * .7; G.emCd = (3.2 - G.wave * .35) * G.rate; missile(p.clone().add(v(0, e.k === 's' ? 14 : -3, 0)), e.k === 's' ? to.clone().normalize().add(v(0, 1.4, 0)) : to, false, P, false, e.U.aa); }
 }
 
 /* ---------- 武器 ---------- */
