@@ -2,6 +2,7 @@
 import { flagURL } from './tags.js';
 import { ARSENAL } from './arsenal.js';
 import { CLOSE } from './field-sim.js';
+import { DOGKEYS } from './field.js';
 const $ = i => document.getElementById(i);
 export const MODES = {
   fly: { n: '戰機出擊', t: '選一架戰機升空，打完五波敵軍，再平安降落。' },
@@ -23,7 +24,7 @@ export class Lobby {
     on('modes', 'o', k => this.set(k)); on('jets', 'j', k => this.mode === 'dog' ? this.duel({ me: k }) : o.pickJet(k)); on('foes', 'j', k => this.duel({ foe: k })); on('maps', 'm', k => this.mode === 'dog' ? this.duel({ map: k }) : o.pickMap(k)); $('go').onclick = () => o.play(this.mode, this.dog);
     for (const id of ['modes', 'jets', 'foes', 'maps']) $(id).addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); this.move(id, d, 1); });
     addEventListener('keydown', e => { if ($('menu').hidden || !$('title').hidden || document.querySelector('dialog[open]') || e.target.closest?.('button,input,summary,select')) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') this.move(['fly', 'dog'].includes(this.mode) ? 'jets' : 'modes', e.key === 'ArrowRight' ? 1 : -1); if (e.key === 'Enter') $('go').click(); });
-    for (const [b, d] of [['bhelp', 'help'], ['bimp', 'imp']]) { $(b).onclick = () => { $('help').close(); $(d).showModal(); }; $(d).addEventListener('click', e => { if (e.target === $(d) || e.target.closest('.x')) $(d).close(); }); }
+    for (const [b, d] of [['bhelp', 'help'], ['bimp', 'imp']]) { $(b).onclick = () => { $('help').close(); if (b === 'bhelp') { this.keys0 ||= $('keys').innerHTML; $('keys').innerHTML = this.mode === 'dog' ? DOGKEYS(o.touch).map(([a, t]) => `<b>${a}</b><span>${t}</span>`).join('') : this.keys0; } $(d).showModal(); }; $(d).addEventListener('click', e => { if (e.target === $(d) || e.target.closest('.x')) $(d).close(); }); }
     const F = $('bfull'), R = document.documentElement; F.hidden = !document.fullscreenEnabled; F.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : R.requestFullscreen()).catch(() => { F.hidden = true; }); document.addEventListener('fullscreenchange', () => { F.textContent = document.fullscreenElement ? '離開全螢幕' : '全螢幕'; });
     // 在戰機上拖曳就能轉著看
     let x = null; const gl = $('gl'); gl.addEventListener('pointerdown', e => { if (!$('menu').hidden && this.mode === 'fly') x = e.clientX; }); addEventListener('pointermove', e => { if (x === null) return; o.turn((e.clientX - x) / Math.min(innerWidth, 900) * 4.2); x = e.clientX; $('mdrag').hidden = true; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { x = null; });
