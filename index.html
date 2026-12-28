@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preload" as="image" href="img/t_port.webp" media="(orientation:portrait)" fetchpriority="high">
 <link rel="preload" as="image" href="img/t_land.webp" media="(orientation:landscape)" fetchpriority="high">
-<link rel="stylesheet" href="style.css">
+<style>/* 開場畫面先畫出來，不等整份樣式表 */
+h1{margin:0;font-weight:900}
+:root{color-scheme:dark;--ink:#f2f5f6;--dim:#b9c4cb;--red:#ff4b33;--sky:#9fd8ff;--pan:rgba(9,17,24,.72);--ln:rgba(200,222,236,.22);--n:"Barlow Condensed","Arial Narrow",sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2b38;color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overscroll-behavior:none}
+button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln);background:var(--pan);border-radius:4px;min-height:44px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center}
+.go{background:var(--red);border-color:var(--red);color:#1a0603;font-weight:900;font-size:20px;min-height:54px;padding:8px 28px}
+#title{position:fixed;inset:0;z-index:20;transition:opacity .55s;overflow:hidden}#title:not(.off)~#menu{visibility:hidden}#title.off{opacity:0;pointer-events:none}#title img{width:100%;height:100%;object-fit:cover;object-position:72% 50%;display:block}#title>div{position:absolute;left:max(5vw,env(safe-area-inset-left));top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;max-width:44vw}#title h1{font-size:clamp(44px,6.4vw,98px);line-height:1.08;font-weight:900;margin:0;text-shadow:0 3px 26px #000}#title p{font:600 clamp(18px,2vw,28px)/1.3 var(--n);margin:4px 0 26px;color:#c9d6de}#title small{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));font-size:13px;color:#a9b6be;width:max-content;max-width:88vw}
+#title .tpl{font-size:13px;opacity:.75;margin-top:6px}
+#title img{object-position:30% 50%}#title>div{justify-content:flex-end;padding-bottom:max(9vh,52px);max-width:none}#title::after{content:"";position:absolute;inset:0;background:linear-gradient(15deg,rgba(4,8,12,.92),rgba(4,8,12,.45) 34%,transparent 58%);pointer-events:none}#title>div{z-index:1}#title p{margin-bottom:10px}#title .tpl{margin:0 0 16px}
+#tpost{position:absolute;inset:0;transition:opacity .6s}#title #tpost img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
+#title.wait #tgo{position:relative;overflow:hidden;background:#33434e;color:#e8eef1}#title.wait #tgo::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:3px;background:var(--red);animation:ld 1.1s linear infinite}@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media(max-width:760px) and (orientation:portrait){#title .go{width:100%;position:static}#title>div{padding-bottom:max(76px,10vh);padding-top:0;justify-content:flex-end}#title::after{background:linear-gradient(0deg,rgba(4,8,12,.94) 12%,rgba(4,8,12,.5) 42%,transparent 62%)}}</style>
+<link rel="preload" as="style" href="style.css">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="modulepreload" href="js/game.js">
@@ -64,6 +76,7 @@
 </head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div id="title" class="wait"><picture id="tpost"><source media="(orientation:portrait)" srcset="img/t_port.webp"><img src="img/t_land.webp" alt="" fetchpriority="high"></picture><div><h1>台海 72 小時</h1><p class="lead">72 小時，不是台灣的極限，<wbr>是第一支船團抵達的時間。</p><p class="tpl">台北松山機場　F-16V（台灣）</p><button id="tgo" class="go">載入中</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
+<link rel="stylesheet" href="style.css">
 <script>(() => { const L = [...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.href), t = document.getElementById('title'), b = document.getElementById('tgo'), k = setInterval(() => { if (!t.classList.contains('wait')) return clearInterval(k); const R = new Set(performance.getEntriesByType('resource').map(r => r.name)), n = L.filter(u => R.has(u)).length; b.textContent = n < L.length ? `載入中 ${Math.round(n / L.length * 95)}%` : '準備畫面中'; }, 150); })();</script>
 
 <main id="menu" hidden data-mode="fly">

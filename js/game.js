@@ -408,6 +408,7 @@ function loop(t) {
 }
 const CMD = new Command({ store, snd, fade, menu: toMenu, hide() { $('menu').hidden = $('end').hidden = $('hud').hidden = true; clearAll(); G = { mode: 'camp', t: 0 }; },
   field(c) { FIELD.story(c); }, phases: () => CAMP.P,
+  warm() { FIELD?.warm((s, c) => { R.setRenderTarget(comp.renderTarget1); const p = R.compileAsync(s, c); R.setRenderTarget(null); return p.catch(() => { }); }, (s, c) => { if (!CMD.active || FIELD.on) return; const a = rpass.scene, b = rpass.camera; rpass.scene = s; rpass.camera = c; comp.render(); rpass.scene = a; rpass.camera = b; }); },
   // 直接在戰區上空開始，不必每次都從跑道滑行
   fly(m) { if (jetId !== (m.jet || 'f16v')) setJet(m.jet || 'f16v', 1); if (mapId !== m.map) { setMap(m.map); wakeM.uniforms.time = world.u.time; } start(m); jet.fold = 0; $('launch').hidden = true; airborne(); } });
 size(); setJet(jetId); toMenu();

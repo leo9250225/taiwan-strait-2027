@@ -36,6 +36,7 @@ export class Field {
   constructor(x) { this.x = x; this.on = false; this.cam = new THREE.PerspectiveCamera(60, 1, .5, 34000); this.key = {}; this.mouse = { x: 0, y: 0 }; this.stick = { x: 0, y: 0 }; this.ui(); this.keys(); }
   // place：場景。登陸戰固定在海灘，纏鬥可以換到其他戰場上空
   build(place = 'beach') {
+    if (this.wg) { this.scene.remove(this.wg); this.wg = null; }
     const x = this.x, set = () => { const s = this.scene; this.place = place; this.world = new World(s, place, x.noise, x.touch); if (place === 'beach') { this.world.h = ground; this.land ||= s.add(terrain(x.touch, x.noise)).children.at(-1); } if (this.land) this.land.visible = place === 'beach'; this.envT?.dispose(); s.environment = this.envT = x.env(this.world); s.environmentIntensity = .75; };
     if (this.scene) { if (this.place !== place) { this.world.dispose(); set(); } return; } const s = this.scene = new THREE.Scene(); set(); this.fx = new Particles(s, x.noise, x.touch ? 1500 : 2800); this.tr = new Tracers(s); this.rib = [new Ribbon(s, 46, .32), new Ribbon(s, 46, .32)]; this.mg = missileGeo(3.8, .13); this.wreckM = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 1 });
   }
@@ -56,6 +57,11 @@ export class Field {
   demo(place, my, foe) {
     this.cfg = null; this.arena = place; this.build(place); this.clear(); this.pair = [my, foe]; const b = ARSENAL[my].faction === 'BLUE', dog = b ? [my, foe] : [foe, my]; this.side = ARSENAL[my].faction; this.dog = true; this.sim = new FieldSim({ seed: 1 + Math.floor(Math.random() * 1e6), mode: DUEL, dog, h: this.world.h, ...ARENA(this.world) }); const [mx, mz] = this.sim.mid; for (const u of this.sim.units) { const o = u.key === my; u.x = mx + (o ? -110 : 110); u.z = mz + (o ? 420 : 60); u.yaw = o ? 0 : .25; }
     this.t = this.sh = 0; this.tags = []; this.paused = false; this.over = 0; this.dc = null; this.on = 'demo';
+  }
+  // 玩家還在看地圖時就先把戰場建好、著色器編好，進戰場不用等。compile：編譯，draw：試畫一格
+  async warm(compile, draw) {
+    if (this.scene || this.wm) return; this.wm = 1; this.build('beach'); const g = this.wg = new THREE.Group(), c = this.cam; ['tk3', 'j16', 'j20', 'cj10'].forEach((k, i) => { const o = buildUnit(k); o.position.set(i * 24 - 36, 6, -70); g.add(o); }); g.add(new THREE.Mesh(this.mg, M.plain)); const y = this.world.h(900, 1500); g.position.set(900, y, 1500); this.scene.add(g); c.position.set(900, y + 14, 1560); c.lookAt(900, y + 24, 1300); c.updateMatrixWorld();
+    await compile(this.scene, c); if (this.wg !== g) return; draw(this.scene, c); this.build(this.place);
   }
   stopDemo() { if (this.on === 'demo') { this.on = false; this.cam.clearViewOffset(); this.clear(); } }
   demoFrame(dt) {
