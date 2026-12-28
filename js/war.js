@@ -1,6 +1,7 @@
 // 指揮中心的戰局：回合制，一回合 6 小時。純邏輯，不碰畫面，可在 Node 執行
 import { Hog, ARMS } from './hog.js';
 // 每個陣營各存一份進度
+const LOST = '船團抵達前，防線失守';
 export const saveKey = side => side === 'US' ? 'warUS' : 'war';
 export const HOURS = 72, SAMMAX = 25, STEP = 6, LANDAT = 18;
 // 兩個陣營共用同一套規則，差異全部寫在這裡。units.q 是空戰能力（TW 相對 F-16V、US 相對 F/A-18E）；red 的 j16、j20 是「主力／精銳」兩個欄位
@@ -134,7 +135,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   judge() {
     const s = this.s;
     const C = this.C, E = C.end, over = (win, [t, d]) => { s.over = { win, t, d }; }, fight = w => { s.phase = 'land'; s.what = w; s.plan = []; s.evp = null; }, jets = Object.keys(C.units).reduce((a, k) => a + (C.units[k].sea ? 0 : s.units[k].n), 0), down = Object.keys(C.zones).find(k => s.zones[k] <= 0);
-    if (down) over(false, [`${C.zones[down].n}失守`, C.down[down]]); else if (this.air < 25) over(false, ['失去制空權', C.convoy ? '三條航道都壓不住了，船團被迫折返。' : '三個空域都壓不住了，聯軍無法進場。']); else if (!jets) over(false, ['戰機耗盡', '已經沒有可以升空的戰機。']); else if (C.convoy && s.cv <= 0) over(false, E.sunk);
+    if (down) over(false, C.convoy ? [`${C.zones[down].n}失守`, C.down[down]] : [LOST, `${C.zones[down].n}失守。${C.down[down]}`]); else if (this.air < 25) over(false, C.convoy ? ['失去制空權', '三條航道都壓不住了，船團被迫折返。'] : [LOST, '失去制空權。三個空域都壓不住了，聯軍無法進場。']); else if (!jets) over(false, C.convoy ? ['戰機耗盡', '已經沒有可以升空的戰機。'] : [LOST, '戰機耗盡，已經沒有可以升空的戰機。']); else if (C.convoy && s.cv <= 0) over(false, E.sunk);
     else if (C.subAt && !s.sub && s.turn >= C.subAt && !s.land) return fight('sub'); else if (!s.land && (s.hours <= LANDAT || s.red.f < 8 || C.convoy && s.dist <= 90)) return fight(C.final);
     else if (C.convoy && s.dist <= 0) over(true, E.goal); else if (s.hours <= 0) over(!C.convoy, E.time); else if (s.red.f < 8) over(true, E.red);
     if (s.over) s.phase = 'over'; else this.plan();
