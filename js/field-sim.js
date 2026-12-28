@@ -37,7 +37,7 @@ export class FieldSim {
     if (this.allyAt <= 0) this.arrive();
   }
   // 雙機纏鬥：迎頭進入，先擊落對手兩次的人獲勝
-  round() { this.units = []; this.shots = []; this.nextR = 0; const [cx, cz] = this.mid, e = this.half; [[this.dog[0], cx - 70, cz + e, 0], [this.dog[1], cx + 70, cz - e, Math.PI]].forEach(([k, x, z, yaw]) => { const u = this.spawn(k, x, z, this.alt, yaw); u.w = CLOSE[k]; u.msl = 2; u.cm = 6; u.inv = 2; u.cd.m = 7; }); }
+  round() { this.units = []; this.shots = []; this.nextR = 0; const [cx, cz] = this.mid, e = this.half; [[this.dog[0], cx - 70, cz + e, 0], [this.dog[1], cx + 70, cz - e, Math.PI]].forEach(([k, x, z, yaw]) => { const u = this.spawn(k, x, z, this.alt, yaw); u.w = CLOSE[k]; u.msl = 2; u.cm = 6; u.inv = 2; u.cd.m = 7; }); this.rn = (this.rn || 0) + 1; for (const P of Object.values(this.players)) { P.unit = null; P.last = {}; this.dispatch({ playerId: P.id, type: 'TAKE', payload: { mode: 'AIR' } }); } }
   has(c) { return active(this.mode, c); }
   // 盟軍進場：開局就到，或等外部介入倒數結束
   arrive() { this.allied = true; for (const a of this.allies) if (this.has(ARSENAL[a[0]].country) && !(a[0] === 'fa18e' && this.w.korea !== 'AVAILABLE')) this.spawn(...a); this.allies = this.allies.filter(a => !this.has(ARSENAL[a[0]].country)); }

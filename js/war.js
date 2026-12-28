@@ -51,7 +51,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   // 航艦跟著船團往花蓮走
   base(k) { const b = this.C.bases[k]; return k === 'cvn' ? [b[0], 122.02 + this.s.dist / 101, 23.75 - this.s.dist * .0014] : b; }
   zone(u) { const a = this.s.units[u].at; return this.C.zones[a] ? a : null; }
-  // 下一回合紅方要打哪裡；玩家只看得到概略架數
+  // 下一回合紅方要打哪裡；玩家看得到確定架數與機型
   plan() {
     const s = this.s, size = Math.min(s.red.f, Math.round(this.C.size + s.turn * .55 + this.rnd() * 4)), p = this.rnd(), ks = Object.keys(this.C.zones), wt = ks.map(k => this.C.zones[k].w + (70 - s.zones[k]) * .004), pick = L => { let r = this.rnd() * L.reduce((a, k) => a + Math.max(.05, wt[ks.indexOf(k)]), 0); for (const k of L) if ((r -= Math.max(.05, wt[ks.indexOf(k)])) < 0) return k; return L[0]; };
     const a = s.turn ? pick(ks) : ks[0], two = s.turn > 0 && size > 8 && p < (this.C.hog ? .42 : .62), b = two && pick(ks.filter(k => k !== a)), n = two ? Math.ceil(size * .6) : Math.min(size, 10), mk = (z, n) => { const j20 = Math.round(n * (.2 + this.rnd() * .25)) * !this.C.zones[z].noace; return { z, j20, j16: n - j20 }; };

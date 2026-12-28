@@ -286,3 +286,6 @@ body.mir.tc #ftip{visibility:hidden}
 @media(max-height:520px) and (orientation:landscape){#cmh{gap:6px 14px}#cmst{gap:clamp(8px,1.7vw,18px)}#cmst dt{font-size:12px}#cmst dd{font-size:18px}#cmst div{gap:5px}#cmday{font-size:18px}#cmp .cx{flex-direction:column;line-height:1.2}#cmp .cx small{font-size:11.5px}}
 @media(max-height:520px) and (orientation:landscape){#cmd[data-side=TW] #cmk{grid-template-columns:1fr 1fr}#cmd[data-side=TW] .ck{grid-template-columns:minmax(0,1fr)}#cmd[data-side=TW] .ck img,#cmp .lab{display:none}#cmp{gap:6px}#cmp .od b{font-size:24px}}
 @media(max-height:520px) and (orientation:landscape){#cmd[data-side=TW] .ck{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center!important;line-height:1.25}}
+#frd{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;padding:14px 26px;background:rgba(5,16,24,.82);border-radius:6px;white-space:nowrap;pointer-events:none;z-index:2}#frd[hidden]{display:none}#frd b{font-size:30px;line-height:1.15;font-weight:900}#frd .w{color:#6fd0ff}#frd .l{color:#ff8a72}#frd span{font-size:17px}#frd i{font:700 26px/1 var(--n);color:#ffd23e}
+#frd:not([hidden])~#ftip{visibility:hidden}@media(max-height:520px){#frd{top:36%}}
+#cmp b.r em{font-style:normal;font-size:26px;line-height:1.2;font-weight:900}#cmp b.r{display:block}
