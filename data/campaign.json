@@ -1,0 +1,2087 @@
+{
+ "game_title": "台海風雲 2027",
+ "subtitle": "Taiwan Strait 2027",
+ "disclaimer": "本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。",
+ "backdrops": {
+  "room_CN": "img/room_cn.webp",
+  "room_TW": "img/room_tw.webp",
+  "room_US": "img/room_us.webp",
+  "kinma": "img/bg_kinma.webp",
+  "penghu": "img/bg_penghu.webp",
+  "city": "img/bg_city.webp",
+  "PHASE_3_AMPHIBIOUS_LANDING": "img/bg_landing.webp"
+ },
+ "state": {
+  "Global_Alert": {
+   "label": "全球警戒值",
+   "initial": 30,
+   "min": 0,
+   "max": 100,
+   "panel": 1
+  },
+  "Coalition_Response_Hours": {
+   "label": "外部介入",
+   "initial": 24,
+   "min": 0,
+   "max": 72,
+   "unit": "小時",
+   "panel": 1
+  },
+  "Initial_Air_Control": {
+   "label": "開局制空優勢",
+   "initial": 50,
+   "min": 0,
+   "max": 100,
+   "panel": 1
+  },
+  "Resource_Strain": {
+   "label": "資源消耗壓力",
+   "initial": 20,
+   "min": 0,
+   "max": 100,
+   "panel": 1
+  },
+  "Red_Ammo_Stockpile": {
+   "label": "紅方彈藥庫存",
+   "initial": 100,
+   "min": 0,
+   "max": 100,
+   "panel": 1
+  },
+  "Blue_Energy_Level": {
+   "label": "藍方能源存量",
+   "initial": 100,
+   "min": 0,
+   "max": 100
+  },
+  "US_Carrier_HP": {
+   "label": "美軍航艦",
+   "initial": 100,
+   "min": 0,
+   "max": 100
+  },
+  "CN_Carrier_HP": {
+   "label": "我方航艦",
+   "initial": 100,
+   "min": 0,
+   "max": 100
+  },
+  "Taiwan_Air_Defense": {
+   "label": "台灣防空網",
+   "initial": "INTACT",
+   "values": {
+    "INTACT": "完整",
+    "DAMAGED": "受損",
+    "FATIGUED": "疲乏"
+   }
+  },
+  "Korea_US_Forces": {
+   "label": "駐韓美軍",
+   "initial": "AVAILABLE",
+   "values": {
+    "AVAILABLE": "可調動",
+    "LOCKED_ON_PENINSULA": "困在半島"
+   }
+  },
+  "Selected_Branch": {
+   "initial": "NONE",
+   "values": [
+    "NONE",
+    "A_BLITZ",
+    "B_BLOCKADE",
+    "C_DIVERSION"
+   ]
+  }
+ },
+ "machine": {
+  "initial": "MENU",
+  "transitions": {
+   "MENU": [
+    "ESTABLISH",
+    "TRANSITION",
+    "PHASE_3"
+   ],
+   "ESTABLISH": [
+    "BRIEFING",
+    "MENU"
+   ],
+   "BRIEFING": [
+    "DECISION",
+    "MENU"
+   ],
+   "DECISION": [
+    "ALERT",
+    "MENU"
+   ],
+   "ALERT": [
+    "TRANSITION",
+    "MENU"
+   ],
+   "TRANSITION": [
+    "MISSION",
+    "PHASE_3",
+    "MENU",
+    "SANDBOX"
+   ],
+   "MISSION": [
+    "RESULT",
+    "MENU"
+   ],
+   "RESULT": [
+    "MISSION",
+    "ESTABLISH",
+    "TRANSITION",
+    "MENU",
+    "SUMMARY"
+   ],
+   "PHASE_3": [
+    "PHASE_3",
+    "ESTABLISH",
+    "MENU"
+   ],
+   "SANDBOX": [
+    "SUMMARY",
+    "MENU"
+   ],
+   "SUMMARY": [
+    "TRANSITION",
+    "ESTABLISH",
+    "MENU"
+   ]
+  }
+ },
+ "loss_penalty": {
+  "Initial_Air_Control": "-15",
+  "Red_Ammo_Stockpile": "-10"
+ },
+ "phases": {
+  "PROLOGUE": {
+   "id": "SCENE_00",
+   "title": "中南海的決策",
+   "location": "BEIJING_COMMAND_BUNKER",
+   "establish": {
+    "caption": [
+     "LOC: BEIJING - CENTRAL COMMAND BUNKER",
+     "TIME: 02:30 CST"
+    ],
+    "seconds": 11
+   },
+   "briefing": [
+    {
+     "speaker": "東部戰區代表",
+     "line": "外部聯合艦隊已進入外海，時間窗口正在關閉。"
+    },
+    {
+     "speaker": "長程火力代表",
+     "line": "所有預設打擊座標已完成最終校準，首波覆蓋準備就緒。"
+    },
+    {
+     "speaker": "海軍代表",
+     "line": "航母編隊與兩棲艦艇已就位，請求封鎖關鍵海峽。"
+    }
+   ],
+   "alert": {
+    "countdownFrom": 300,
+    "seconds": 7
+   },
+   "choices": [
+    {
+     "id": "A_BLITZ",
+     "label": "方案 A：雷霆斬首",
+     "type": "突襲開局",
+     "text": "跳過封鎖，首波直接癱瘓敵方雷達與機場，搶奪制空權。",
+     "note": "美、日、澳於 6 小時內急速介入",
+     "effects": {
+      "Global_Alert": "+50",
+      "Initial_Air_Control": "+35",
+      "Coalition_Response_Hours": 6
+     },
+     "next_node": "PHASE_1_A"
+    },
+    {
+     "id": "B_BLOCKADE",
+     "label": "方案 B：圍而不打",
+     "type": "漸進封鎖",
+     "text": "以海警與艦隊實施海上封鎖、切斷能源與通訊，進行心理戰與消耗。",
+     "note": "歐盟與韓國暫時觀望，警戒值達 70 歐盟就會制裁",
+     "effects": {
+      "Global_Alert": "+15",
+      "Initial_Air_Control": "+10",
+      "Coalition_Response_Hours": 72
+     },
+     "next_node": "PHASE_1_B"
+    },
+    {
+     "id": "C_DIVERSION",
+     "label": "方案 C：聲東擊西",
+     "type": "多點牽制",
+     "text": "在周邊海域與半島製造摩擦，利用無人機群誘敵，分散外部兵力。",
+     "note": "外部兵力遭牽制分散",
+     "effects": {
+      "Global_Alert": "+35",
+      "Resource_Strain": "+40",
+      "Red_Ammo_Stockpile": "-30",
+      "Coalition_Response_Hours": 36,
+      "Initial_Air_Control": "+5"
+     },
+     "next_node": "PHASE_1_C"
+    }
+   ]
+  },
+  "PROLOGUE_TW": {
+   "id": "SCENE_00_TW",
+   "title": "衡山指揮所的決策",
+   "location": "TAIPEI_HENGSHAN",
+   "establish": {
+    "caption": [
+     "LOC: TAIPEI - HENGSHAN COMMAND CENTER",
+     "TIME: 02:41 CST"
+    ],
+    "seconds": 11
+   },
+   "briefing": [
+    {
+     "speaker": "情報代表",
+     "line": "對岸航艦編隊與兩棲艦艇已離港，海峽的預警時間正在縮短。"
+    },
+    {
+     "speaker": "防空代表",
+     "line": "天弓三型與愛國者三型全數待命，但攔截彈的補給撐不了太久。"
+    },
+    {
+     "speaker": "海軍代表",
+     "line": "沱江級已疏散到隱蔽泊位，雄風三型隨時可以接戰。"
+    }
+   ],
+   "alert": {
+    "countdownFrom": 300,
+    "seconds": 7
+   },
+   "choices": [
+    {
+     "id": "TW_SHIELD",
+     "label": "方案 A：台灣之盾",
+     "type": "全島防空優先",
+     "text": "愛國者三型與天弓三型全線接戰，優先擋下首波飛彈。",
+     "note": "攔截率 +30%，攔截彈消耗 +40%",
+     "effects": {},
+     "mods": {
+      "intercept": 0.3,
+      "ammoUse": 0.4
+     },
+     "holo": "B_BLOCKADE"
+    },
+    {
+     "id": "TW_PORCUPINE",
+     "label": "方案 B：刺蝟反擊",
+     "type": "保存戰力與岸置伏擊",
+     "text": "戰機進洞庫保存，雄風與魚叉飛彈車分散伏擊。",
+     "note": "戰機存活 +40%，反艦殺傷 +35%",
+     "effects": {},
+     "mods": {
+      "jetSurvive": 0.4,
+      "antiShip": 0.35
+     },
+     "holo": "A_BLITZ"
+    },
+    {
+     "id": "TW_RESILIENCE",
+     "label": "方案 C：韌性動員",
+     "type": "備援能源與外交求援",
+     "text": "啟動備援電網與通訊，加速爭取盟友介入。",
+     "note": "介入倒數減少 30%，能源消耗 −25%",
+     "effects": {
+      "Coalition_Response_Hours": "*0.7"
+     },
+     "mods": {
+      "energyUse": -0.25,
+      "regen": 0.12
+     },
+     "holo": "C_DIVERSION"
+    }
+   ]
+  },
+  "PROLOGUE_US": {
+   "id": "SCENE_00_US",
+   "title": "五角大廈的決策",
+   "location": "PENTAGON_NMCC",
+   "establish": {
+    "caption": [
+     "LOC: ARLINGTON - THE PENTAGON",
+     "TIME: 13:41 EST"
+    ],
+    "seconds": 11
+   },
+   "briefing": [
+    {
+     "speaker": "情報代表",
+     "line": "衛星確認紅方航艦編隊已進入集結海域，窗口期以小時計算。"
+    },
+    {
+     "speaker": "印太司令部代表",
+     "line": "喬治·華盛頓號打擊群在橫須賀待命，日本與澳洲願意同行。"
+    },
+    {
+     "speaker": "聯合參謀代表",
+     "line": "介入得越早，風險越高；介入得越晚，台灣防線就得獨自承受。"
+    }
+   ],
+   "alert": {
+    "countdownFrom": 300,
+    "seconds": 7
+   },
+   "choices": [
+    {
+     "id": "US_SURGE",
+     "label": "方案 A：雷霆馳援",
+     "type": "航母全速前出",
+     "text": "喬治·華盛頓號打擊群全速前進，搶在主攻前抵達。",
+     "note": "介入倒數減半，航母受擊風險 +25%",
+     "effects": {
+      "Coalition_Response_Hours": "*0.5"
+     },
+     "mods": {
+      "carrierRisk": 0.25
+     },
+     "holo": "A_BLITZ"
+    },
+    {
+     "id": "US_DENIAL",
+     "label": "方案 B：外圍拒止",
+     "type": "核潛艦與菲日基地",
+     "text": "航艦留在外圍，以核潛艦和菲律賓、日本基地反制。",
+     "note": "航母安全 +40%，台灣初期壓力 +20%",
+     "effects": {},
+     "mods": {
+      "carrierRisk": -0.4,
+      "twPressure": 0.2
+     },
+     "holo": "B_BLOCKADE"
+    },
+    {
+     "id": "US_GLOBAL",
+     "label": "方案 C：全球聯動",
+     "type": "同步制裁施壓",
+     "text": "協調英國、澳洲、歐盟與印度同步制裁。",
+     "note": "紅方彈藥每回合 −15%，印度不再受牽制",
+     "effects": {},
+     "mods": {
+      "redAmmoTurn": 15,
+      "freeIndia": 1
+     },
+     "holo": "C_DIVERSION"
+    }
+   ]
+  },
+  "PHASE_1_A": {
+   "title": "夜空火雨",
+   "subtitle": "金門、馬祖",
+   "stamp": "第一戰場　T+00:05",
+   "kind": "strike",
+   "map": "kinma_n",
+   "objectives": [
+    "摧毀 2 座外島預警雷達",
+    "取得金馬空域"
+   ],
+   "brief": "雷達在太武山與東引，刺針和天弓陣地會開火反制。飛彈會自動配對，鎖定雷達就用反輻射飛彈。",
+   "key_events": [
+    {
+     "time": "T+00:05",
+     "at": 5,
+     "text": "DF-16／17 齊射",
+     "do": "salvo"
+    }
+   ],
+   "waves": [
+    {
+     "f": 2
+    },
+    {
+     "f": 3
+    }
+   ],
+   "exit_modifiers": {
+    "Taiwan_Air_Defense": "FATIGUED"
+   },
+   "next_node": "PHASE_1_A2",
+   "force": "tw",
+   "hourRate": 0.3,
+   "sites": {
+    "rad": [
+     [
+      -1550,
+      -4850,
+      260,
+      "太武山雷達"
+     ],
+     [
+      4950,
+      -4300,
+      160,
+      "東引雷達"
+     ]
+    ],
+    "run": []
+   },
+   "batteries": [
+    [
+     "sting",
+     -1300,
+     -4350,
+     220,
+     "金門刺針陣地"
+    ],
+    [
+     "sky",
+     5150,
+     -4350,
+     150,
+     "東引天弓陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "shield",
+    "force": "red",
+    "sites": {
+     "rad": [
+      [
+       -1550,
+       -4850,
+       260,
+       "太武山雷達"
+      ],
+      [
+       4950,
+       -4300,
+       160,
+       "東引雷達"
+      ]
+     ],
+     "run": []
+    },
+    "start": [
+     0,
+     620,
+     -900,
+     0
+    ],
+    "from": [
+     0,
+     -9600
+    ],
+    "need": 3,
+    "raids": [
+     {
+      "at": 6,
+      "n": 3
+     },
+     {
+      "at": 38,
+      "n": 4
+     },
+     {
+      "at": 78,
+      "n": 5
+     }
+    ],
+    "waves": [
+     {
+      "f": 2
+     },
+     {
+      "f": 3
+     }
+    ],
+    "key_events": [
+     {
+      "time": "T+00:20",
+      "at": 20,
+      "text": "DF-16 來襲",
+      "do": "dd16"
+     }
+    ],
+    "win": {
+     "Red_Ammo_Stockpile": "-10"
+    },
+    "TW": {
+     "title": "夜空攔截",
+     "objectives": [
+      "攔下三波巡弋飛彈",
+      "保住金馬的雷達與飛彈陣地"
+     ],
+     "brief": "巡弋飛彈打得下來，彈道飛彈交給天弓陣地。支援鍵可以讓天弓齊射。"
+    },
+    "US": {
+     "title": "夜空協防",
+     "objectives": [
+      "攔下三波巡弋飛彈",
+      "保住金馬的雷達與飛彈陣地"
+     ],
+     "brief": "從喬治·華盛頓號起飛。支援鍵可以讓神盾艦發射標準六型。"
+    }
+   }
+  },
+  "PHASE_1_A2": {
+   "title": "破曉反擊",
+   "subtitle": "台灣海峽、澎湖",
+   "stamp": "第二戰場　破曉",
+   "kind": "strike",
+   "map": "penghu_d",
+   "objectives": [
+    "摧毀 2 座離島預警雷達",
+    "壓制馬公機場跑道"
+   ],
+   "brief": "馬公天弓陣地會打你，西嶼雄風陣地只瞄準護衛艦。拔掉陣地，後面會輕鬆很多。",
+   "key_events": [
+    {
+     "time": "T+00:50",
+     "at": 50,
+     "text": "雄風三型攻擊艦隊，沱江級反擊",
+     "do": "counter"
+    }
+   ],
+   "waves": [
+    {
+     "f": 3
+    },
+    {
+     "f": 3
+    }
+   ],
+   "exit_modifiers": {
+    "Blue_Energy_Level": "-5"
+   },
+   "next_node": "PHASE_1_A3",
+   "force": "tw",
+   "hourRate": 0.35,
+   "sites": {
+    "rad": [
+     [
+      -3850,
+      -5650,
+      300,
+      "西嶼雷達"
+     ],
+     [
+      3950,
+      -3050,
+      260,
+      "七美雷達"
+     ]
+    ],
+    "run": [
+     [
+      -250,
+      -4700,
+      0.25,
+      10,
+      "馬公機場跑道"
+     ]
+    ]
+   },
+   "batteries": [
+    [
+     "sky",
+     -900,
+     -5150,
+     300,
+     "馬公天弓陣地"
+    ],
+    [
+     "hf",
+     -3850,
+     -5250,
+     200,
+     "西嶼雄風陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "shield",
+    "force": "red",
+    "sites": {
+     "rad": [
+      [
+       -3850,
+       -5650,
+       300,
+       "西嶼雷達"
+      ],
+      [
+       3950,
+       -3050,
+       260,
+       "七美雷達"
+      ]
+     ],
+     "run": [
+      [
+       -250,
+       -4700,
+       0.25,
+       10,
+       "馬公機場"
+      ]
+     ]
+    },
+    "start": [
+     0,
+     620,
+     -900,
+     0
+    ],
+    "from": [
+     0,
+     -10000
+    ],
+    "need": 4,
+    "fleetAt": [
+     300,
+     -1900
+    ],
+    "raids": [
+     {
+      "at": 6,
+      "n": 4
+     },
+     {
+      "at": 36,
+      "n": 4,
+      "name": "長劍-20"
+     },
+     {
+      "at": 72,
+      "n": 5
+     },
+     {
+      "at": 108,
+      "n": 5,
+      "name": "長劍-20"
+     }
+    ],
+    "waves": [
+     {
+      "f": 3
+     },
+     {
+      "f": 2,
+      "b": 1
+     },
+     {
+      "f": 2,
+      "s": 1
+     }
+    ],
+    "key_events": [
+     {
+      "time": "破曉",
+      "at": 24,
+      "text": "DF-17 來襲",
+      "do": "df17"
+     }
+    ],
+    "win": {
+     "Red_Ammo_Stockpile": "-10",
+     "Initial_Air_Control": "-10"
+    },
+    "TW": {
+     "title": "澎湖保衛戰",
+     "objectives": [
+      "攔下四波飛彈，擊落轟-6K",
+      "保住至少 4 處陸上設施"
+     ],
+     "brief": "轟-6K 會跟著第二波出現。雄風陣地會自己打紅方驅逐艦。"
+    },
+    "US": {
+     "title": "澎湖協防",
+     "objectives": [
+      "攔下四波飛彈",
+      "擊沉來犯的驅逐艦"
+     ],
+     "brief": "反艦飛彈留給驅逐艦。它的紅旗-9B 射程很遠，先放熱焰彈再靠近。",
+     "waves": [
+      {
+       "f": 3
+      },
+      {
+       "f": 2,
+       "s": 1
+      },
+      {
+       "f": 2,
+       "s": 2
+      }
+     ]
+    }
+   }
+  },
+  "PHASE_1_A3": {
+   "title": "首都防空網",
+   "subtitle": "台北",
+   "stamp": "第三戰場　清晨",
+   "kind": "strike",
+   "map": "city",
+   "objectives": [
+    "摧毀 2 座防空雷達",
+    "壓制松山機場跑道"
+   ],
+   "brief": "進入市區後天弓與愛國者陣地會開火。先打雷達，防空網就失去導引；也可以直接拔除陣地。市區建築不是攻擊目標。",
+   "key_events": [
+    {
+     "time": "T+00:12",
+     "at": 12,
+     "text": "台北 101 防空網啟動",
+     "do": "tower"
+    }
+   ],
+   "waves": [
+    {
+     "f": 3
+    },
+    {
+     "f": 3,
+     "b": 1
+    }
+   ],
+   "exit_modifiers": {
+    "Blue_Energy_Level": "-5",
+    "Taiwan_Air_Defense": "DAMAGED"
+   },
+   "next_node": "PHASE_2_PACIFIC_CLASH",
+   "force": "tw",
+   "hourRate": 1,
+   "sites": {
+    "rad": [
+     [
+      -2080,
+      -2780,
+      30,
+      "淡水河口雷達"
+     ],
+     [
+      2650,
+      -2670,
+      20,
+      "東岸雷達"
+     ]
+    ],
+    "run": [
+     [
+      500,
+      -2950,
+      1.5708,
+      0,
+      "松山機場跑道"
+     ]
+    ]
+   },
+   "phase1End": 1,
+   "tower": 1,
+   "batteries": [
+    [
+     "sky",
+     90,
+     -2800,
+     0,
+     "天弓陣地"
+    ],
+    [
+     "pac",
+     920,
+     -2800,
+     0,
+     "愛國者陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "shield",
+    "force": "red",
+    "sites": {
+     "rad": [
+      [
+       -2080,
+       -2780,
+       30,
+       "淡水河口雷達"
+      ],
+      [
+       2650,
+       -2670,
+       20,
+       "東岸雷達"
+      ]
+     ],
+     "run": [
+      [
+       500,
+       -2950,
+       1.5708,
+       0,
+       "松山機場"
+      ]
+     ]
+    },
+    "start": [
+     600,
+     560,
+     -1900,
+     3.1416
+    ],
+    "from": [
+     300,
+     5000
+    ],
+    "fleetAt": [
+     400,
+     1500
+    ],
+    "need": 4,
+    "raids": [
+     {
+      "at": 5,
+      "n": 4
+     },
+     {
+      "at": 36,
+      "n": 5,
+      "name": "長劍-20"
+     },
+     {
+      "at": 72,
+      "n": 5
+     },
+     {
+      "at": 110,
+      "n": 6,
+      "name": "長劍-20"
+     }
+    ],
+    "waves": [
+     {
+      "f": 3
+     },
+     {
+      "f": 3
+     },
+     {
+      "f": 2,
+      "b": 1
+     }
+    ],
+    "key_events": [
+     {
+      "time": "清晨",
+      "at": 22,
+      "text": "DF-16 來襲",
+      "do": "dd16"
+     }
+    ],
+    "win": {
+     "Red_Ammo_Stockpile": "-15"
+    },
+    "TW": {
+     "title": "守住台北",
+     "objectives": [
+      "攔下四波飛彈",
+      "守住雷達、松山機場與飛彈陣地"
+     ],
+     "brief": "敵軍從海上過來。在外海就攔下來，別讓飛彈進市區。"
+    },
+    "US": {
+     "title": "台北協防",
+     "objectives": [
+      "攔下四波飛彈",
+      "擊沉北海岸外的驅逐艦"
+     ],
+     "brief": "敵軍從海上過來。天弓與愛國者會幫忙，你負責把艦艇趕走。",
+     "waves": [
+      {
+       "f": 3
+      },
+      {
+       "f": 2,
+       "s": 1
+      },
+      {
+       "f": 3,
+       "s": 1
+      }
+     ]
+    }
+   }
+  },
+  "PHASE_1_B": {
+   "title": "外島補給線",
+   "stamp": "第一戰場　Day 1",
+   "kind": "blockade",
+   "map": "kinma",
+   "objectives": [
+    "攔截 4 艘補給船",
+    "維持國際警戒值 < 75%"
+   ],
+   "target": 4,
+   "alertMax": 75,
+   "brief": "低空靠近補給船就能登檢。陸上飛彈陣地會開火；打掉陣地比較安全，但國際警戒會 +5。",
+   "key_events": [
+    {
+     "time": "Day 1",
+     "at": 4,
+     "text": "055 與海警部署",
+     "do": "deploy"
+    }
+   ],
+   "standoff": {
+    "text": "三艘補給船拒絕停船，外國媒體正在直播。",
+    "options": [
+     {
+      "label": "強行登檢",
+      "hint": "立刻攔下 2 艘，警戒值 +12",
+      "ships": 2,
+      "alert": 12
+     },
+     {
+      "label": "電戰壓制後登檢",
+      "hint": "攔下 1 艘，敵方飛彈停火 20 秒，警戒值 +5",
+      "ships": 1,
+      "alert": 5,
+      "jam": 20
+     },
+     {
+      "label": "喊話後放行",
+      "hint": "警戒值 −8，外部介入提早 12 小時",
+      "ships": 0,
+      "alert": -8,
+      "hours": -12
+     }
+    ]
+   },
+   "waves": [
+    {
+     "f": 2
+    },
+    {
+     "f": 2
+    }
+   ],
+   "exit_modifiers": {
+    "Global_Alert": "-3",
+    "Blue_Energy_Level": "-10"
+   },
+   "next_node": "PHASE_1_B2",
+   "force": "tw",
+   "subtitle": "金門、馬祖",
+   "hourRate": 0.4,
+   "batteries": [
+    [
+     "sting",
+     -1300,
+     -4350,
+     220,
+     "金門刺針陣地"
+    ],
+    [
+     "sky",
+     5150,
+     -4350,
+     150,
+     "東引天弓陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "escort",
+    "force": "red",
+    "start": [
+     0,
+     420,
+     300,
+     0
+    ],
+    "from": [
+     -600,
+     -9000
+    ],
+    "convoy": [
+     [
+      -900,
+      -700
+     ],
+     [
+      300,
+      -1000
+     ],
+     [
+      1100,
+      -500
+     ],
+     [
+      -200,
+      -200
+     ]
+    ],
+    "port": [
+     -1300,
+     -3850
+    ],
+    "need": 3,
+    "cutters": 3,
+    "cutEvery": 18,
+    "cutFrom": [
+     -600,
+     -3000
+    ],
+    "waves": [
+     {
+      "f": 2
+     },
+     {
+      "f": 2
+     }
+    ],
+    "win": {
+     "Red_Ammo_Stockpile": "-5"
+    },
+    "TW": {
+     "title": "金門護航",
+     "objectives": [
+      "護送 3 艘能源船進港",
+      "低空逼退海警船"
+     ],
+     "brief": "從海警船上方低空通過就能逼退，兩次就會離開。支援鍵呼叫海巡艦伴航。"
+    },
+    "US": {
+     "title": "自由航行",
+     "objectives": [
+      "護送 3 艘能源船進港",
+      "低空逼退海警船"
+     ],
+     "brief": "不要對海警船開火，低空通過就能逼退。支援鍵讓神盾艦切入伴航。"
+    }
+   }
+  },
+  "PHASE_1_B2": {
+   "title": "鋼鐵封鎖線",
+   "stamp": "第二戰場　Day 2",
+   "kind": "blockade",
+   "map": "penghu",
+   "objectives": [
+    "攔截 8 艘能源補給船",
+    "維持國際警戒值 < 75%"
+   ],
+   "target": 8,
+   "alertMax": 75,
+   "brief": "低空靠近補給船就能登檢。陸上飛彈陣地會開火；打掉陣地比較安全，但國際警戒會 +5。",
+   "key_events": [
+    {
+     "time": "Day 2",
+     "at": 45,
+     "text": "海底電纜干擾",
+     "do": "cable"
+    },
+    {
+     "time": "Day 4",
+     "at": 90,
+     "text": "巴士海峽商船對峙",
+     "do": "standoff"
+    }
+   ],
+   "standoff": {
+    "text": "三艘補給船拒絕停船，外國媒體正在直播。",
+    "options": [
+     {
+      "label": "強行登檢",
+      "hint": "立刻攔下 2 艘，警戒值 +12",
+      "ships": 2,
+      "alert": 12
+     },
+     {
+      "label": "電戰壓制後登檢",
+      "hint": "攔下 1 艘，敵方飛彈停火 20 秒，警戒值 +5",
+      "ships": 1,
+      "alert": 5,
+      "jam": 20
+     },
+     {
+      "label": "喊話後放行",
+      "hint": "警戒值 −8，外部介入提早 12 小時",
+      "ships": 0,
+      "alert": -8,
+      "hours": -12
+     }
+    ]
+   },
+   "waves": [
+    {
+     "f": 2
+    },
+    {
+     "f": 2,
+     "s": 1
+    },
+    {
+     "f": 3
+    }
+   ],
+   "exit_modifiers": {
+    "Global_Alert": "-3",
+    "Blue_Energy_Level": "-30"
+   },
+   "next_node": "PHASE_1_B3",
+   "force": "tw",
+   "subtitle": "台灣海峽、澎湖",
+   "hourRate": 0.4,
+   "batteries": [
+    [
+     "sky",
+     -900,
+     -5150,
+     300,
+     "馬公天弓陣地"
+    ],
+    [
+     "hf",
+     -3850,
+     -5250,
+     200,
+     "西嶼雄風陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "escort",
+    "force": "red",
+    "start": [
+     0,
+     420,
+     300,
+     0
+    ],
+    "from": [
+     600,
+     -9800
+    ],
+    "convoy": [
+     [
+      -1500,
+      -600
+     ],
+     [
+      -500,
+      -900
+     ],
+     [
+      600,
+      -500
+     ],
+     [
+      1500,
+      -900
+     ],
+     [
+      100,
+      0
+     ],
+     [
+      -900,
+      200
+     ]
+    ],
+    "port": [
+     -300,
+     -3720
+    ],
+    "need": 4,
+    "cutters": 5,
+    "cutEvery": 17,
+    "cutFrom": [
+     200,
+     -2700
+    ],
+    "waves": [
+     {
+      "f": 2
+     },
+     {
+      "f": 3
+     },
+     {
+      "f": 2
+     }
+    ],
+    "win": {
+     "Blue_Energy_Level": "-10"
+    },
+    "TW": {
+     "title": "馬公航線",
+     "objectives": [
+      "護送 4 艘能源船進港",
+      "低空逼退 5 艘海警船"
+     ],
+     "brief": "海警船比較多。先救正在被登檢的那艘，倒數歸零就會被帶走。"
+    },
+    "US": {
+     "title": "突破封鎖",
+     "objectives": [
+      "護送 4 艘能源船進港",
+      "低空逼退 5 艘海警船"
+     ],
+     "brief": "海警船比較多。先救正在被登檢的那艘，倒數歸零就會被帶走。"
+    }
+   }
+  },
+  "PHASE_1_B3": {
+   "title": "台北港外",
+   "stamp": "第三戰場　Day 6",
+   "kind": "blockade",
+   "map": "city",
+   "objectives": [
+    "攔截 5 艘補給船",
+    "維持國際警戒值 < 75%"
+   ],
+   "target": 5,
+   "alertMax": 75,
+   "brief": "最後一道封鎖線在台北外海。只登檢，不進市區。岸上的天弓與愛國者會開火，別靠太近。",
+   "key_events": [],
+   "standoff": {
+    "text": "三艘補給船拒絕停船，外國媒體正在直播。",
+    "options": [
+     {
+      "label": "強行登檢",
+      "hint": "立刻攔下 2 艘，警戒值 +12",
+      "ships": 2,
+      "alert": 12
+     },
+     {
+      "label": "電戰壓制後登檢",
+      "hint": "攔下 1 艘，敵方飛彈停火 20 秒，警戒值 +5",
+      "ships": 1,
+      "alert": 5,
+      "jam": 20
+     },
+     {
+      "label": "喊話後放行",
+      "hint": "警戒值 −8，外部介入提早 12 小時",
+      "ships": 0,
+      "alert": -8,
+      "hours": -12
+     }
+    ]
+   },
+   "waves": [
+    {
+     "f": 2
+    },
+    {
+     "f": 3
+    }
+   ],
+   "exit_modifiers": {
+    "Blue_Energy_Level": "-20",
+    "Taiwan_Air_Defense": "FATIGUED"
+   },
+   "next_node": "PHASE_2_PACIFIC_CLASH",
+   "force": "tw",
+   "subtitle": "台北",
+   "hourRate": 1,
+   "ships": [
+    [
+     -900,
+     -1300
+    ],
+    [
+     1050,
+     -1500
+    ],
+    [
+     -1750,
+     -1800
+    ],
+    [
+     1900,
+     -1100
+    ],
+    [
+     2500,
+     -300
+    ]
+   ],
+   "phase1End": 1,
+   "batteries": [
+    [
+     "sky",
+     90,
+     -2800,
+     0,
+     "天弓陣地"
+    ],
+    [
+     "pac",
+     920,
+     -2800,
+     0,
+     "愛國者陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "escort",
+    "force": "red",
+    "start": [
+     300,
+     420,
+     -1700,
+     3.1416
+    ],
+    "from": [
+     -600,
+     5200
+    ],
+    "convoy": [
+     [
+      -1500,
+      1100
+     ],
+     [
+      -500,
+      1500
+     ],
+     [
+      600,
+      1200
+     ],
+     [
+      1500,
+      1600
+     ],
+     [
+      0,
+      2100
+     ]
+    ],
+    "port": [
+     -300,
+     -2250
+    ],
+    "need": 3,
+    "cutters": 5,
+    "cutEvery": 16,
+    "cutFrom": [
+     200,
+     -500
+    ],
+    "waves": [
+     {
+      "f": 3
+     },
+     {
+      "f": 3
+     }
+    ],
+    "win": {
+     "Blue_Energy_Level": "-5"
+    },
+    "TW": {
+     "title": "台北港生命線",
+     "objectives": [
+      "護送 3 艘能源船進台北港",
+      "低空逼退海警船"
+     ],
+     "brief": "最後一段航線。岸上的天弓與愛國者會幫忙擋戰機，你專心趕海警船。"
+    },
+    "US": {
+     "title": "台北港生命線",
+     "objectives": [
+      "護送 3 艘能源船進台北港",
+      "低空逼退海警船"
+     ],
+     "brief": "最後一段航線。岸上陣地會幫忙擋戰機，你專心趕海警船。"
+    }
+   }
+  },
+  "PHASE_1_C": {
+   "title": "雙重危機",
+   "stamp": "第一戰場　T+00:00",
+   "kind": "diversion",
+   "map": "kinma",
+   "objectives": [
+    "維持無人機誘敵熱度 > 60%",
+    "護送潛艦通過金馬水域"
+   ],
+   "heatMin": 60,
+   "brief": "你守一邊，支援編隊守另一邊。誘敵熱度低於 60% 太久，或潛艦被擊沉，任務就失敗。留意陸上陣地的飛彈。",
+   "key_events": [
+    {
+     "time": "T+00:00",
+     "at": 2,
+     "text": "朝鮮半島與南海雙紅燈",
+     "do": "alarm"
+    },
+    {
+     "time": "T+04:30",
+     "at": 30,
+     "text": "無偵-7 與攻擊-11 誘敵",
+     "do": "decoy"
+    }
+   ],
+   "waves": [
+    {
+     "f": 2
+    },
+    {
+     "f": 2
+    }
+   ],
+   "exit_modifiers": {},
+   "next_node": "PHASE_1_C2",
+   "force": "mix",
+   "subtitle": "金門、馬祖",
+   "seconds": 100,
+   "hourRate": 0.4,
+   "batteries": [
+    [
+     "sting",
+     -1300,
+     -4350,
+     220,
+     "金門刺針陣地"
+    ],
+    [
+     "sky",
+     5150,
+     -4350,
+     150,
+     "東引天弓陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "hunt",
+    "force": "red",
+    "start": [
+     0,
+     480,
+     300,
+     0
+    ],
+    "from": [
+     -400,
+     -9400
+    ],
+    "path": [
+     [
+      2300,
+      -2800
+     ],
+     [
+      300,
+      -1500
+     ],
+     [
+      -2800,
+      -2600
+     ]
+    ],
+    "zone": [
+     -2300,
+     -1100
+    ],
+    "seconds": 170,
+    "need": 1,
+    "charges": 9,
+    "uav": 4,
+    "waves": [
+     {
+      "f": 2
+     },
+     {
+      "f": 2
+     }
+    ],
+    "win": {
+     "Red_Ammo_Stockpile": "-5"
+    },
+    "TW": {
+     "title": "誰在水下",
+     "objectives": [
+      "投聲納浮標找出潛艦",
+      "擊落誘敵無人機"
+     ],
+     "brief": "飛到「可疑海域」附近，用支援鍵投浮標。圓圈變紅代表聽到潛艦，圓圈重疊越多，鎖定越快。"
+    },
+    "US": {
+     "title": "誰在水下",
+     "objectives": [
+      "投聲納浮標找出潛艦",
+      "擊落誘敵無人機"
+     ],
+     "brief": "飛到「可疑海域」附近，用支援鍵投浮標。圓圈變紅代表聽到潛艦，圓圈重疊越多，鎖定越快。"
+    }
+   }
+  },
+  "PHASE_1_C2": {
+   "title": "海峽伏流",
+   "stamp": "第二戰場　T+06:00",
+   "kind": "diversion",
+   "map": "penghu",
+   "objectives": [
+    "維持無人機誘敵熱度 > 60%",
+    "護送潛艦通過澎湖水道，前往花蓮外海"
+   ],
+   "heatMin": 60,
+   "brief": "你守一邊，支援編隊守另一邊。誘敵熱度低於 60% 太久，或潛艦被擊沉，任務就失敗。留意陸上陣地的飛彈。",
+   "key_events": [
+    {
+     "time": "T+12:00",
+     "at": 60,
+     "text": "轟-6K 繞出巴士海峽",
+     "do": "bomber"
+    }
+   ],
+   "waves": [
+    {
+     "f": 3
+    },
+    {
+     "f": 2,
+     "s": 1
+    }
+   ],
+   "exit_modifiers": {
+    "Korea_US_Forces": "LOCKED_ON_PENINSULA",
+    "Red_Ammo_Stockpile": "-15"
+   },
+   "next_node": "PHASE_1_C3",
+   "force": "mix",
+   "subtitle": "台灣海峽、澎湖",
+   "seconds": 140,
+   "hourRate": 0.4,
+   "batteries": [
+    [
+     "sky",
+     -900,
+     -5150,
+     300,
+     "馬公天弓陣地"
+    ],
+    [
+     "hf",
+     -3850,
+     -5250,
+     200,
+     "西嶼雄風陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "hunt",
+    "force": "red",
+    "start": [
+     0,
+     480,
+     300,
+     0
+    ],
+    "from": [
+     400,
+     -9800
+    ],
+    "path": [
+     [
+      -2600,
+      -1200
+     ],
+     [
+      200,
+      -3000
+     ],
+     [
+      3000,
+      -900
+     ]
+    ],
+    "zone": [
+     1800,
+     -900
+    ],
+    "seconds": 200,
+    "need": 2,
+    "charges": 11,
+    "uav": 4,
+    "key_events": [
+     {
+      "time": "T+12:00",
+      "at": 55,
+      "text": "轟-6K 繞出巴士海峽",
+      "do": "bomber"
+     }
+    ],
+    "waves": [
+     {
+      "f": 2
+     },
+     {
+      "f": 3
+     }
+    ],
+    "win": {
+     "US_Carrier_HP": "+0",
+     "Red_Ammo_Stockpile": "-10"
+    },
+    "TW": {
+     "title": "澎湖水道",
+     "objectives": [
+      "魚雷命中潛艦 2 次",
+      "守住澎湖的飛彈陣地"
+     ],
+     "brief": "飛到「可疑海域」附近，用支援鍵投浮標。圓圈變紅代表聽到潛艦，圓圈重疊越多，鎖定越快。"
+    },
+    "US": {
+     "title": "澎湖水道",
+     "objectives": [
+      "魚雷命中潛艦 2 次",
+      "守住澎湖的飛彈陣地"
+     ],
+     "brief": "飛到「可疑海域」附近，用支援鍵投浮標。圓圈變紅代表聽到潛艦，圓圈重疊越多，鎖定越快。"
+    }
+   }
+  },
+  "PHASE_1_C3": {
+   "title": "聲東擊西",
+   "subtitle": "台北",
+   "stamp": "第三戰場　T+12:00",
+   "kind": "strike",
+   "map": "city",
+   "objectives": [
+    "摧毀 2 座防空雷達",
+    "壓制松山機場跑道"
+   ],
+   "brief": "進入市區後天弓與愛國者陣地會開火。先打雷達，防空網就失去導引；也可以直接拔除陣地。市區建築不是攻擊目標。",
+   "key_events": [
+    {
+     "time": "T+00:12",
+     "at": 12,
+     "text": "台北 101 防空網啟動",
+     "do": "tower"
+    }
+   ],
+   "waves": [
+    {
+     "f": 3
+    },
+    {
+     "f": 3,
+     "b": 1
+    }
+   ],
+   "exit_modifiers": {
+    "Red_Ammo_Stockpile": "-15",
+    "Taiwan_Air_Defense": "FATIGUED"
+   },
+   "next_node": "PHASE_2_PACIFIC_CLASH",
+   "force": "mix",
+   "hourRate": 1,
+   "sites": {
+    "rad": [
+     [
+      -2080,
+      -2780,
+      30,
+      "淡水河口雷達"
+     ],
+     [
+      2650,
+      -2670,
+      20,
+      "東岸雷達"
+     ]
+    ],
+    "run": [
+     [
+      500,
+      -2950,
+      1.5708,
+      0,
+      "松山機場跑道"
+     ]
+    ]
+   },
+   "phase1End": 1,
+   "tower": 1,
+   "batteries": [
+    [
+     "sky",
+     90,
+     -2800,
+     0,
+     "天弓陣地"
+    ],
+    [
+     "pac",
+     920,
+     -2800,
+     0,
+     "愛國者陣地"
+    ]
+   ],
+   "fly": {
+    "kind": "shield",
+    "force": "red",
+    "sites": {
+     "rad": [
+      [
+       -2080,
+       -2780,
+       30,
+       "淡水河口雷達"
+      ],
+      [
+       2650,
+       -2670,
+       20,
+       "東岸雷達"
+      ]
+     ],
+     "run": [
+      [
+       500,
+       -2950,
+       1.5708,
+       0,
+       "松山機場"
+      ]
+     ]
+    },
+    "start": [
+     600,
+     560,
+     -1900,
+     3.1416
+    ],
+    "from": [
+     300,
+     5000
+    ],
+    "fleetAt": [
+     400,
+     1500
+    ],
+    "need": 4,
+    "raids": [
+     {
+      "at": 5,
+      "n": 4
+     },
+     {
+      "at": 36,
+      "n": 5,
+      "name": "長劍-20"
+     },
+     {
+      "at": 72,
+      "n": 5
+     },
+     {
+      "at": 110,
+      "n": 6,
+      "name": "長劍-20"
+     }
+    ],
+    "waves": [
+     {
+      "f": 3
+     },
+     {
+      "f": 3
+     },
+     {
+      "f": 2,
+      "b": 1
+     }
+    ],
+    "key_events": [
+     {
+      "time": "清晨",
+      "at": 22,
+      "text": "DF-16 來襲",
+      "do": "dd16"
+     }
+    ],
+    "win": {
+     "Red_Ammo_Stockpile": "-15"
+    },
+    "TW": {
+     "title": "守住台北",
+     "objectives": [
+      "攔下四波飛彈",
+      "守住雷達、松山機場與飛彈陣地"
+     ],
+     "brief": "敵軍從海上過來。在外海就攔下來，別讓飛彈進市區。"
+    },
+    "US": {
+     "title": "台北協防",
+     "objectives": [
+      "攔下四波飛彈",
+      "擊沉北海岸外的驅逐艦"
+     ],
+     "brief": "敵軍從海上過來。天弓與愛國者會幫忙，你負責把艦艇趕走。",
+     "waves": [
+      {
+       "f": 3
+      },
+      {
+       "f": 2,
+       "s": 1
+      },
+      {
+       "f": 3,
+       "s": 1
+      }
+     ]
+    }
+   }
+  },
+  "PHASE_2_PACIFIC_CLASH": {
+   "title": "西太平洋海空大決戰",
+   "stamp": "PHASE 2",
+   "location": "PHILIPPINE_SEA_EAST_OF_TAIWAN",
+   "kind": "clash",
+   "map": "ocean",
+   "image": "img/bluejet.webp",
+   "image_label": "F/A-18E 超級大黃蜂　美軍艦載戰機（示意圖）",
+   "factions": {
+    "RED": [
+     "福建艦",
+     "殲-35",
+     "空警-600",
+     "055 型驅逐艦（鷹擊-20）",
+     "095 型核潛艦"
+    ],
+    "BLUE": [
+     "喬治·華盛頓號",
+     "出雲號",
+     "F-35C/B、F/A-18E",
+     "伯克級／摩耶級",
+     "維吉尼亞級核潛艦"
+    ]
+   },
+   "objectives": [
+    "使敵方航艦 HP 降到 40% 以下",
+    "保住我方航艦，HP 別掉到 40%"
+   ],
+   "threshold": 40,
+   "brief": "護衛艦會攔截反艦飛彈，先清護衛艦再打航艦。鷹擊-20 不會被攔，但要消耗彈藥庫存。",
+   "key_events": [
+    {
+     "time": "T+00:10",
+     "at": 10,
+     "text": "空警-600 升空，鎖定距離增加",
+     "do": "awacs"
+    },
+    {
+     "time": "T+01:10",
+     "at": 70,
+     "text": "095 型核潛艦伏擊敵方護衛艦",
+     "do": "ambush"
+    },
+    {
+     "time": "T+01:50",
+     "at": 110,
+     "text": "維吉尼亞級核潛艦逼近",
+     "do": "virginia"
+    }
+   ],
+   "waves": [
+    {
+     "f": 3
+    },
+    {
+     "f": 4
+    },
+    {
+     "f": 4
+    },
+    {
+     "f": 3
+    }
+   ],
+   "exit_modifiers": {
+    "Coalition_Response_Hours": 18
+   },
+   "next_node": "PHASE_3_AMPHIBIOUS_LANDING",
+   "force": "clash",
+   "fly": {
+    "kind": "clash",
+    "force": "redsea",
+    "image": "",
+    "win": {
+     "Coalition_Response_Hours": 0,
+     "Initial_Air_Control": "-20"
+    },
+    "objectives": [
+     "使福建艦 HP 降到 40% 以下",
+     "保住喬治·華盛頓號，HP 別掉到 40%"
+    ],
+    "brief": "護衛艦會攔截反艦飛彈，先清護衛艦再打航艦。支援鍵讓超級大黃蜂編隊發射 AGM-158C，不會被攔。",
+    "key_events": [
+     {
+      "time": "T+00:10",
+      "at": 10,
+      "text": "E-2D 升空，鎖定距離增加",
+      "do": "awacs"
+     },
+     {
+      "time": "T+01:10",
+      "at": 70,
+      "text": "維吉尼亞級核潛艦伏擊敵方護衛艦",
+      "do": "ambush"
+     },
+     {
+      "time": "T+01:50",
+      "at": 110,
+      "text": "095 型核潛艦逼近（想定）",
+      "do": "virginia"
+     }
+    ]
+   }
+  },
+  "PHASE_3_AMPHIBIOUS_LANDING": {
+   "title": "海峽之盾",
+   "stamp": "PHASE 3",
+   "kind": "tactical",
+   "objectives": [
+    "守住六波攻勢",
+    "把登陸艦擋在海峽"
+   ],
+   "brief": "換邊。這一場由你指揮藍方，前面各戰場留下的損傷全部算數。"
+  }
+ },
+ "sides": {
+  "CN": {
+   "name": "中國大陸",
+   "room": "中南海聯合作戰指揮中心",
+   "text": "決定行動方案，從金馬、澎湖打到台北。可駕機出擊或用戰術沙盤指揮。",
+   "color": "#ff6a52",
+   "tint": [
+    0.42,
+    0.78,
+    0.98
+   ],
+   "prologue": "PROLOGUE",
+   "faction": "ZHONGNANHAI_CN"
+  },
+  "TW": {
+   "name": "台灣",
+   "room": "衡山指揮所",
+   "text": "決定防衛方針，駕駛 F-16V 守住金馬、澎湖、台北，再指揮「海峽之盾」。也可用戰術沙盤。",
+   "color": "#56d6a4",
+   "tint": [
+    0.3,
+    0.92,
+    0.66
+   ],
+   "prologue": "PROLOGUE_TW",
+   "labels": {
+    "Initial_Air_Control": "紅方制空優勢",
+    "Coalition_Response_Hours": "聯軍抵達",
+    "Resource_Strain": "紅方資源壓力"
+   },
+   "brief": "你的方針已經生效。替陣地補給、調度沱江級，撐過六波攻勢。",
+   "faction": "HENGSHAN_TW"
+  },
+  "US": {
+   "name": "美國",
+   "room": "五角大廈戰情室",
+   "text": "決定介入方式，駕駛 F/A-18E 或 F-35C 協防，再打航艦決戰與「海峽之盾」。也可用戰術沙盤。",
+   "color": "#6fb4ff",
+   "tint": [
+    1.0,
+    0.66,
+    0.26
+   ],
+   "prologue": "PROLOGUE_US",
+   "labels": {
+    "Initial_Air_Control": "紅方制空優勢",
+    "Coalition_Response_Hours": "航艦抵達",
+    "Resource_Strain": "紅方資源壓力"
+   },
+   "brief": "聯軍指揮權已建立。航艦打擊群抵達前先靠台灣防線撐住，抵達後由你分配任務。",
+   "faction": "PENTAGON_US"
+  }
+ },
+ "resolution": {
+  "minHours": 3,
+  "combos": [
+   {
+    "when": [
+     "A_BLITZ",
+     "TW_SHIELD"
+    ],
+    "name": "首波受阻",
+    "text": "全島防空擋下部分突襲",
+    "effects": {
+     "Initial_Air_Control": "-10"
+    }
+   },
+   {
+    "when": [
+     "A_BLITZ",
+     "TW_PORCUPINE"
+    ],
+    "name": "撲空",
+    "text": "戰機已進洞庫，首波沒打到主力",
+    "effects": {
+     "Red_Ammo_Stockpile": "-10"
+    }
+   },
+   {
+    "when": [
+     "B_BLOCKADE",
+     "TW_RESILIENCE"
+    ],
+    "name": "撐住封鎖",
+    "text": "備援能源讓封鎖效果變慢",
+    "effects": {
+     "Resource_Strain": "+10"
+    }
+   },
+   {
+    "when": [
+     "B_BLOCKADE",
+     "US_SURGE"
+    ],
+    "name": "海上對峙",
+    "text": "航艦直接頂上封鎖線",
+    "effects": {
+     "Global_Alert": "+10"
+    }
+   },
+   {
+    "when": [
+     "C_DIVERSION",
+     "US_SURGE"
+    ],
+    "name": "航艦被引開",
+    "text": "打擊群先趕往假目標",
+    "effects": {
+     "Coalition_Response_Hours": "+8"
+    }
+   },
+   {
+    "when": [
+     "C_DIVERSION",
+     "US_DENIAL"
+    ],
+    "name": "外圍警戒",
+    "text": "核潛艦早已守在巴士海峽",
+    "effects": {
+     "Initial_Air_Control": "-10"
+    }
+   },
+   {
+    "when": [
+     "TW_RESILIENCE",
+     "US_GLOBAL"
+    ],
+    "name": "國際聲援",
+    "text": "台美外交同步發力",
+    "effects": {
+     "Global_Alert": "-5"
+    }
+   }
+  ]
+ }
+}

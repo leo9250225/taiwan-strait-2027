@@ -1,0 +1,286 @@
+{
+ "title": "海峽之盾",
+ "note": "全部數值為遊戲平衡用的虛構數字，不代表真實性能。",
+ "secondsPerHour": 1.1,
+ "integrity": 100,
+ "supply": {
+  "start": 30,
+  "perSecond": 0.75,
+  "max": 90,
+  "resupplyCost": 12,
+  "resupplyAmmo": 12,
+  "repairCost": 25,
+  "repair": 14
+ },
+ "blue": [
+  {
+   "id": "shield",
+   "name": "台灣之盾",
+   "parts": [
+    "愛國者三型",
+    "天弓三型",
+    "NASAMS"
+   ],
+   "role": "多層防空",
+   "ability": "自動攔截飛彈與無人機。彈藥隨時間消耗，要記得補給。",
+   "trigger": {
+    "type": "auto",
+    "targets": [
+     "df16",
+     "df17",
+     "drone"
+    ]
+   },
+   "stats": {
+    "hp": 100,
+    "ammo": 26,
+    "ammoMax": 34,
+    "drainPerSecond": 0.05,
+    "range": 1.75,
+    "reload": 0.62,
+    "hit": {
+     "drone": 0.9,
+     "df16": 0.7,
+     "df17": 0.5
+    }
+   },
+   "deploy": [
+    [
+     121.3,
+     24.85
+    ],
+    [
+     120.75,
+     23.95
+    ],
+    [
+     120.55,
+     22.85
+    ]
+   ]
+  },
+  {
+   "id": "killzone",
+   "name": "反艦殺傷區",
+   "parts": [
+    "雄風三型",
+    "魚叉岸置發射車"
+   ],
+   "role": "不對稱打擊",
+   "ability": "平時幾乎不會被發現。敵艦進入射程就發動飽和齊射，之後短暫暴露。",
+   "trigger": {
+    "type": "enemyShipInRange"
+   },
+   "stats": {
+    "hp": 60,
+    "conceal": 0.95,
+    "range": 1.05,
+    "salvo": 8,
+    "damage": 17,
+    "hit": 0.62,
+    "reload": 21,
+    "exposed": 8
+   },
+   "deploy": [
+    [
+     121.0,
+     24.45
+    ],
+    [
+     120.45,
+     23.35
+    ]
+   ]
+  },
+  {
+   "id": "corvette",
+   "name": "沱江級巡邏艦",
+   "parts": [
+    "沱江級"
+   ],
+   "role": "高速突擊",
+   "ability": "高閃避。點選後再點敵艦，衝上去齊射就跑。",
+   "trigger": {
+    "type": "order",
+    "targets": [
+     "landing",
+     "escort"
+    ]
+   },
+   "stats": {
+    "hp": 60,
+    "evasion": 0.78,
+    "speed": 0.17,
+    "range": 0.6,
+    "salvo": 4,
+    "damage": 20,
+    "hit": 0.8,
+    "reload": 11
+   },
+   "deploy": [
+    [
+     121.75,
+     25.3
+    ],
+    [
+     120.2,
+     22.35
+    ]
+   ]
+  },
+  {
+   "id": "csg",
+   "name": "美軍航母打擊群",
+   "parts": [
+    "喬治·華盛頓號",
+    "伯克級神盾艦",
+    "維吉尼亞級核潛艦"
+   ],
+   "role": "聯軍主力",
+   "ability": "外部介入倒數歸零時，從台灣東部海域進場，支援防空與反艦。",
+   "trigger": {
+    "type": "stateReachesZero",
+    "var": "Coalition_Response_Hours"
+   },
+   "stats": {
+    "hp": 200,
+    "speed": 0.13,
+    "range": 2.6,
+    "reload": 1.0,
+    "hit": 0.72,
+    "strikeEvery": 8,
+    "strikeDamage": 46
+   },
+   "deploy": [
+    [
+     126.3,
+     23.1
+    ]
+   ],
+   "station": [
+    123.1,
+    23.5
+   ]
+  },
+  {
+   "id": "airwing",
+   "name": "聯軍空中聯隊",
+   "parts": [
+    "F-35C",
+    "F/A-18E/F",
+    "EA-18G",
+    "E-2D",
+    "F-35B（出雲號）",
+    "P-8A（岸基）"
+   ],
+   "role": "空中支援",
+   "ability": "隨打擊群抵達。一次執行一種任務：制空、反潛或反電戰。",
+   "trigger": {
+    "type": "unitArrived",
+    "unit": "csg"
+   },
+   "missions": [
+    {
+     "id": "cap",
+     "name": "制空",
+     "text": "奪回制空權，紅方飛彈變少"
+    },
+    {
+     "id": "asw",
+     "name": "反潛",
+     "text": "找出並擊沉潛艦"
+    },
+    {
+     "id": "ew",
+     "name": "反電戰",
+     "text": "壓制干擾，恢復攔截率"
+    }
+   ]
+  }
+ ],
+ "red": {
+  "drone": {
+   "name": "攻擊型無人機",
+   "speed": 0.3,
+   "damage": 3
+  },
+  "df16": {
+   "name": "DF-16",
+   "speed": 0.62,
+   "damage": 7
+  },
+  "df17": {
+   "name": "DF-17",
+   "speed": 0.95,
+   "damage": 9
+  },
+  "landing": {
+   "name": "071 型登陸艦",
+   "hp": 90,
+   "speed": 0.036,
+   "damage": 20,
+   "defense": 0.1
+  },
+  "escort": {
+   "name": "054A 型護衛艦",
+   "hp": 130,
+   "speed": 0.04,
+   "defense": 0.35
+  },
+  "sub": {
+   "name": "039 型潛艦",
+   "hp": 60,
+   "speed": 0.05
+  },
+  "ew": {
+   "name": "殲-16D 電戰機",
+   "jam": 0.22
+  }
+ },
+ "waves": {
+  "every": 21,
+  "list": [
+   {
+    "drone": 6,
+    "df16": 3
+   },
+   {
+    "drone": 6,
+    "df16": 5,
+    "landing": 1,
+    "escort": 1
+   },
+   {
+    "drone": 8,
+    "df16": 4,
+    "df17": 2,
+    "ew": 1,
+    "landing": 2
+   },
+   {
+    "drone": 8,
+    "df16": 6,
+    "df17": 3,
+    "sub": 1,
+    "landing": 2,
+    "escort": 1
+   },
+   {
+    "drone": 10,
+    "df16": 7,
+    "df17": 4,
+    "ew": 1,
+    "landing": 3,
+    "escort": 1
+   },
+   {
+    "drone": 12,
+    "df16": 8,
+    "df17": 5,
+    "sub": 1,
+    "landing": 4,
+    "escort": 2
+   }
+  ]
+ }
+}

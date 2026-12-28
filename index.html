@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>台海風雲 2027</title>
+<meta name="claude:search" content="A 3D carrier-jet air combat game in the browser, in Traditional Chinese. Pick a J-15T, J-15DT or J-35, launch by catapult from a carrier, fight enemy jets, helicopters and warships over a volcano archipelago or a smoke-covered city, perform twelve flight manoeuvres and land back on deck. Realistic arcade flight shooter with keyboard, mouse and touch controls; accepts GLB models. Titled Taiwan Strait 2027: a fictional campaign with a bunker prologue, three branching missions, a carrier battle and a tactical-table defence game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas>
+<div id="load"><p id="loadt">正在準備航艦甲板</p></div>
+<div id="title"><img src="img/title.webp" alt=""><div><h1>台海風雲 2027</h1><p>Taiwan Strait 2027</p><p class="tpl">圖中戰機：F/A-18E 超級大黃蜂（藍方）</p><button id="tgo" class="go">開始遊戲</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
+
+<main id="menu" hidden>
+  <header><h1>台海風雲 2027</h1><p>選一架戰機升空，打完五波敵軍，再平安降落。</p></header>
+  <section class="pick">
+    <div id="jets" role="radiogroup" aria-label="選擇戰機"></div>
+    <dl id="spec"></dl>
+    <div id="maps" role="radiogroup" aria-label="選擇戰場"></div>
+    <button id="go" class="go">彈射起飛</button>
+    <div class="row camp"><button id="campc" class="btn" hidden></button><button id="camp" class="btn">戰役：選擇陣營</button><button id="camp3" class="btn">海峽之盾</button></div>
+    <button id="fieldb" class="fieldb"><b>聯合戰場</b><span>空中、防空、裝甲隨時切換</span></button>
+    <p id="best"></p>
+    <details id="imp"><summary>換上 Tripo AI 模型</summary>
+      <p>在 Tripo 用你的飛機圖產生模型，匯出 GLB 後選進來，就會取代目前選的這架。</p>
+      <div class="row"><label class="btn" for="glb">選擇 .glb 檔</label><input id="glb" type="file" accept=".glb"><button class="btn" id="rot" hidden>轉 90 度</button><button class="btn" id="flip" hidden>上下翻</button><button class="btn" id="undo" hidden>還原內建模型</button></div>
+      <p id="impmsg" role="status"></p></details>
+  </section>
+  <details id="help"><summary>操作說明</summary><div id="keys"></div></details>
+</main>
+
+<div id="hud" hidden>
+  <div id="score"><span>我方 <b id="s1">0</b></span><i id="wave"></i><span><b id="s2">0</b> 敵方</span></div>
+  <div id="banner" role="status"></div><div id="feed"></div><div id="warn"></div><div id="tip"></div>
+  <div id="stat"><div id="hpb"><u></u><span></span></div><div id="fub"><u></u><span></span></div><p id="ammo"></p></div>
+  <canvas id="map" width="300" height="300"></canvas>
+  <div id="man"><button id="mant">飛行動作 <b id="manc">0/12</b></button><ol id="manl"></ol></div>
+  <div id="mis" hidden><div id="mist"></div><button id="sup" hidden></button></div>
+  <button id="pause" aria-label="暫停">暫停</button>
+  <div id="touch"><div id="stick"><i></i></div><div id="btns"></div></div>
+  <button id="launch" class="go">彈射</button>
+  <section id="choice" hidden role="dialog" aria-labelledby="c3t"><h2 id="c3t"></h2><p id="c3d"></p><div id="c3o"></div></section>
+</div>
+<div id="fade"></div>
+<div id="end" hidden><section><h2 id="endt"></h2><p id="ends"></p><dl id="endd"></dl><div class="row"><button id="again" class="go">再飛一次</button><button id="nexts" class="btn" hidden>第三場面：海峽之盾</button><button id="rechoose" class="btn" hidden>重選方案</button><button id="back" class="btn">回到機庫</button></div></section></div>
+<div id="paused" hidden><section><h2>暫停</h2><div id="keys2"></div><div class="row"><button id="resume" class="go">繼續</button><button id="mute" class="btn">關閉聲音</button><button id="quit" class="btn">回到機庫</button></div></section></div>
+<section id="sides" hidden role="dialog" aria-labelledby="sdt"><h2 id="sdt">你要替哪一方做決策？</h2><div id="sdo"></div><button id="sdx" class="btn">返回</button></section>
+<div id="scene1" hidden>
+  <div id="sbg"></div>
+  <p id="cap"></p>
+  <aside id="vars"></aside>
+  <div id="say" hidden><b id="spk"></b><p id="line"></p><div class="row"><button id="nextl" class="btn">下一段</button><button id="auto" class="btn" aria-pressed="false">自動播放</button></div></div>
+  <section id="dec" hidden><h2>最終行動方案</h2><div id="slots"></div><div id="opts"></div><div class="row" id="conf"><p id="chg">選一個方案，先看它會怎麼改變局勢。</p><button id="auth" class="go" disabled>授權執行</button></div></section>
+  <div id="tm" hidden><div><span id="tmn">T-MINUS 00:05:00</span><div id="rev"></div></div></div>
+  <section id="card2" hidden><figure id="c2i" hidden><img alt=""><figcaption></figcaption></figure><p id="c2s"></p><h2 id="c2t"></h2><p id="c2g"></p><div id="c2f" hidden></div><ul id="c2e"></ul><div class="row"><button id="c2go" class="go">登機出擊</button><button id="c2j" class="btn" hidden></button><button id="c2fb" class="btn" hidden>聯合戰場：海陸空切換</button><button id="c2sb" class="btn" hidden></button></div></section>
+  <section id="sum" hidden><h2 id="smt"></h2><p id="smw"></p><div id="smg"><div><h3>戰損</h3><dl id="sml"></dl></div><div><h3>局勢變化</h3><dl id="smv"></dl></div></div><div class="row"><button id="smgo" class="go"></button><button id="smre" class="btn">重新決策</button><button id="smq" class="btn">回到機庫</button></div></section>
+  <button id="natb" class="btn" aria-expanded="false" aria-controls="nat" hidden>12 國動向</button>
+  <button id="skip" class="btn">略過</button><button id="leave" class="btn">離開</button><p id="disc"></p>
+</div>
+<aside id="nat" hidden aria-label="12 國動向"><header><h2>12 國動向</h2><button id="natx" class="btn">關閉</button></header><div id="natl"></div></aside>
+<div id="sbx" hidden>
+  <header><h2 id="sbt"></h2><dl id="sbd"></dl><div class="row"><button id="sbna" class="btn">12 國</button><button id="sbz" class="btn">暫停</button><button id="sbq" class="btn">離開</button></div><p id="sbg2"></p></header>
+  <div id="sbmap"><canvas id="sbc"></canvas><p id="sbm" role="status" hidden></p><div id="sbl"></div><div id="sbp" hidden></div></div>
+  <div id="sbf"><div id="sbar"><span>指揮點 <b id="sbn"></b></span><i><u id="sbpt"></u></i></div><div id="sbk"></div></div>
+</div>
+<div id="scene3" hidden>
+  <header><h2>海峽之盾</h2><dl><div><dt>防禦完整度</dt><dd id="thp"></dd></div><div><dt>紅方攻勢</dt><dd id="twv"></dd></div><div><dt>補給點數</dt><dd id="tsp"></dd></div><div><dt>紅方制空</dt><dd id="tac_"></dd></div><div><dt>干擾</dt><dd id="tjm"></dd></div><div><dt>聯軍抵達</dt><dd id="thr"></dd></div></dl><div class="row"><button id="tspd" class="btn">加速</button><button id="tpause" class="btn">暫停</button><button id="tquit" class="btn">離開</button></div></header>
+  <div id="tmap"><canvas id="tac"></canvas><p id="tmsg" role="status"></p><div id="tlog"></div></div>
+  <div id="tunits"></div>
+  <section id="tend" hidden><h2 id="tet"></h2><p id="tes"></p><dl id="ted"></dl><div class="row"><button id="tagain" class="go">再守一次</button><button id="tcamp" class="btn">從序章重來</button><button id="tmenu" class="btn">回到機庫</button></div></section>
+</div>
+<div id="field" hidden>
+  <div id="fhud" hidden><div id="fflash"></div><nav id="ftabs" aria-label="切換作戰層"></nav><div id="fobj"></div><div id="ffeed" role="log"></div><p id="fwarn"></p><p id="ftip" role="status"></p><div id="fbar"></div><button id="fpz">暫停</button><div id="fstick"><i></i></div><div id="fbtns"></div></div>
+  <section id="fpick" hidden><h2>聯合戰場</h2><p>同一場灘頭攻防，隨時換到戰機、飛彈陣地、戰車或無人機。300 秒內，藍軍要擋住登陸車隊，紅軍要讓 5 輛車突破防線。</p><div id="fmode" role="radiogroup" aria-label="戰場規模"></div><p id="fmt" role="status"></p><div id="fjets" hidden><label>藍方戰機<select id="fjb"></select><img id="fjbp" alt="" width="960" height="720" hidden></label><label>紅方戰機<select id="fjr"></select><img id="fjrp" alt="" width="960" height="720" hidden></label></div><div id="fsides"></div><figure id="fclip" hidden><video id="fvid" poster="img/dogfight.webp" muted loop playsinline controls preload="none" width="1280" height="720" aria-label="F-16V 與殲-20 在海上近距離纏鬥的示意影片"></video><button id="fmute" type="button">開啟聲音</button></figure><details><summary>裝備庫</summary><p>點圖放大。圖片為 AI 生成示意圖；耐久、射程與攔截率是遊戲設定，不是真實性能。</p><div id="farsl"></div></details><details><summary>操作說明</summary><div id="fkeys"></div></details><button id="fback" class="btn">回到機庫</button><dialog id="fpic" aria-label="裝備照片"><img alt=""><p><b></b><button type="button">關閉</button></p></dialog></section>
+  <section id="fpause" class="fbox" hidden><div><h2>暫停</h2><div class="row"><button id="fresume" class="go">繼續</button><button id="fquit" class="btn">回到機庫</button></div></div></section>
+  <section id="fend" class="fbox" hidden><div><h2 id="fendt"></h2><p id="fends"></p><dl id="fendd"></dl><div class="row"><button id="fnext" class="go" hidden>回到戰役</button><button id="fagain" class="go">再打一場</button><button id="fswap" class="btn">換陣營</button><button id="fmenu" class="btn">回到機庫</button></div></div></section>
+</div>
+<script type="module" src="js/game.js"></script>
+</body></html>

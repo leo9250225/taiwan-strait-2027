@@ -1,0 +1,40 @@
+// 敵我標籤：顏色代表陣營（藍軍藍、紅軍紅），國碼與小國旗代表國家。飛行關卡與聯合戰場共用
+export const COUNTRY = { TW: ['台灣', 'BLUE'], US: ['美國', 'BLUE'], JP: ['日本', 'BLUE'], AU: ['澳洲', 'BLUE'], UK: ['英國', 'BLUE'], PH: ['菲律賓', 'BLUE'], KR: ['南韓', 'BLUE'], IN: ['印度', 'BLUE'], EU: ['歐盟', 'BLUE'], CN: ['中國', 'RED'], RU: ['俄羅斯', 'RED'], KP: ['北韓', 'RED'], PK: ['巴基斯坦', 'RED'] };
+export const TINT = { BLUE: '#6cc0ff', RED: '#ff6a55', DEAD: '#aeb6bb' };
+const CODE = Object.fromEntries(Object.entries(COUNTRY).map(([k, v]) => [v[0], k])), MODEL = { 殲: 'J-', 轟: 'H-' }, KIND = { f: 'jet', h: 'heli', b: 'heavy', s: 'ship', c: 'ship', g: 'site', m: 'missile', u: 'uav' };
+const BRANCH = { TW: { air: 'ROCAF', sea: 'ROCN', land: 'ROCA' }, US: { air: 'USN', sea: 'USN', land: 'USA' }, JP: { air: 'JASDF', sea: 'JMSDF', land: 'JGSDF' }, CN: { air: 'PLAAF', sea: 'PLAN', land: 'PLA' } };
+export const modelOf = n => n.replace(/^殲-/, 'J-').replace(/^轟-/, 'H-').replace(/^長劍-/, 'CJ-').replace(/^空警-/, 'KJ-').replace(/^(伯克級|摩耶級|沱江級)「(.+)」/, '$2').replace(/ (預警機|型驅逐艦)$/, (_, t) => t === '預警機' ? '' : '型');
+// 飛行關卡的敵機補上統一欄位
+export function ident(e) { if (e.country) return e; const c = CODE[e.nat || e.U?.nat] || 'CN', d = 'sc'.includes(e.k) ? 'sea' : e.k === 'g' ? 'land' : 'air'; e.country = c; e.faction = COUNTRY[c][1]; e.branch = BRANCH[c]?.[d] || c; e.model = modelOf(e.n); e.type = KIND[e.k] || 'jet'; if (!('maxHp' in e)) Object.defineProperty(e, 'maxHp', { get() { return this.max; }, configurable: true }); return e; }
+
+/* 小國旗：18×12，只畫得出來就好的簡化圖樣 */
+const F = {}, W = 18, H = 12;
+const st = (g, x, y, r, c, n = 5) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, k = i % 2 ? r * .42 : r; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } g.fill(); }, R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, O = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const X = (g, w, c, x1, y1, x2, y2) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+const jack = (g, w, h) => { R(g, '#1b2f6e', 0, 0, w, h); X(g, h / 5, '#fff', 0, 0, w, h); X(g, h / 5, '#fff', w, 0, 0, h); R(g, '#fff', w / 2 - h / 6, 0, h / 3, h); R(g, '#fff', 0, h / 3, w, h / 3); R(g, '#c8202f', w / 2 - h / 10, 0, h / 5, h); R(g, '#c8202f', 0, h * .4, w, h / 5); };
+const DRAW = {
+  TW(g) { R(g, '#d81e2c', 0, 0, W, H); R(g, '#17398f', 0, 0, 9, 6); st(g, 4.5, 3, 2.7, '#fff', 12); }, US(g) { for (let i = 0; i < 7; i++) R(g, i % 2 ? '#fff' : '#b8283c', 0, i * H / 7, W, H / 7 + .2); R(g, '#2b3c74', 0, 0, 8, 6.8); for (const [x, y] of [[2, 1.8], [4, 3.4], [6, 1.8], [2, 5], [6, 5]]) O(g, '#fff', x, y, .55); },
+  JP(g) { R(g, '#fff', 0, 0, W, H); O(g, '#c4122f', 9, 6, 3.6); }, AU(g) { R(g, '#1b2f6e', 0, 0, W, H); g.save(); jack(g, 9, 6); g.restore(); st(g, 4.5, 9, 1.7, '#fff', 7); for (const [x, y] of [[13, 2.4], [15.6, 5], [11, 5.6], [13.4, 9.6]]) st(g, x, y, 1.1, '#fff', 7); }, UK(g) { jack(g, W, H); },
+  PH(g) { R(g, '#1d3f9e', 0, 0, W, 6); R(g, '#c8202f', 0, 6, W, 6); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 6); g.lineTo(0, 12); g.fill(); O(g, '#f3c31c', 3.2, 6, 1.7); }, KR(g) { R(g, '#fff', 0, 0, W, H); O(g, '#c8303c', 9, 6, 3); g.fillStyle = '#17468f'; g.beginPath(); g.arc(9, 6, 3, .4, 3.54); g.fill(); for (const [x, y] of [[3.6, 2.6], [14.4, 2.6], [3.6, 9.4], [14.4, 9.4]]) R(g, '#222', x - 1, y - .8, 2, 1.6); },
+  EU(g) { R(g, '#1d3f9e', 0, 0, W, H); for (let i = 0; i < 12; i++) O(g, '#ffd23e', 9 + Math.sin(i * Math.PI / 6) * 3.7, 6 - Math.cos(i * Math.PI / 6) * 3.7, .62); }, IN(g) { R(g, '#f19a3c', 0, 0, W, 4); R(g, '#fff', 0, 4, W, 4); R(g, '#1b7f35', 0, 8, W, 4); O(g, '#1c2f86', 9, 6, 1.4); }, CN(g) { R(g, '#de2718', 0, 0, W, H); st(g, 4, 4, 2.4, '#ffde2e'); for (const [x, y] of [[8, 1.6], [9.4, 3.2], [9.4, 5.2], [8, 6.8]]) O(g, '#ffde2e', x, y, .7); }, RU(g) { R(g, '#fff', 0, 0, W, 4); R(g, '#1c4aa8', 0, 4, W, 4); R(g, '#d02a24', 0, 8, W, 4); },
+  KP(g) { R(g, '#164a9c', 0, 0, W, H); R(g, '#fff', 0, 2, W, 8); R(g, '#d8232f', 0, 2.8, W, 6.4); O(g, '#fff', 6, 6, 2.6); st(g, 6, 6, 2.5, '#d8232f'); }, PK(g) { R(g, '#0e5a34', 0, 0, W, H); R(g, '#fff', 0, 0, 4.5, H); O(g, '#fff', 11, 6, 3); O(g, '#0e5a34', 12, 5.2, 2.7); st(g, 13, 4.4, 1.2, '#fff'); }
+};
+export function flag(c) { if (F[c]) return F[c]; const v = document.createElement('canvas'); v.width = W * 3; v.height = H * 3; const g = v.getContext('2d'); g.scale(3, 3); g.beginPath(); g.rect(0, 0, W, H); g.clip(); (DRAW[c] || (() => R(g, '#888', 0, 0, W, H)))(g); return F[c] = v; }
+export const flagURL = c => flag(c).toDataURL();
+
+const font = s => `600 ${s}px "Barlow Condensed","Noto Sans TC",sans-serif`, cells = 5;
+// 畫一枚標籤。箭頭尖端在 (x, y)。o：full 完整、hot 鎖定中、size 字級、box 已占用的區塊（避免疊字）
+export function drawTag(c, x, y, u, dist, o = {}) {
+  const col = TINT[u.faction], s = o.size || 11, W0 = innerWidth, k = Math.max(0, Math.min(1, u.hp / u.maxHp)); c.save(); c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 4, y - 6); c.lineTo(x + 4, y - 6); c.fill(); if (o.full === false) { c.restore(); return; }
+  c.font = font(s); c.textBaseline = 'middle'; const t = `[${u.country}] ${u.model}`, p = `${Math.ceil(k * 100)}%`, d = o.own ? '' : `${(dist / 1000).toFixed(1)}km`, a = c.measureText(t).width, b = c.measureText(p).width, e = d ? c.measureText(d).width + 5 : 0, bw = cells * 5, w = 15 + a + 5 + bw + 3 + b + 4 + e, h = s + 5, X0 = Math.max(4, Math.min(W0 - w - 4, x - w / 2)), Y0 = y - 9 - h;
+  if (o.box) { if (o.box.some(q => X0 < q[2] && X0 + w > q[0] && Y0 < q[3] && Y0 + h > q[1])) { c.restore(); return; } o.box.push([X0, Y0, X0 + w, Y0 + h]); }
+  c.globalAlpha = o.alpha ?? 1; c.fillStyle = 'rgba(6,14,21,.74)'; c.fillRect(X0, Y0, w, h); c.strokeStyle = o.hot ? '#ffd23e' : col; c.lineWidth = o.hot ? 1.6 : 1; c.strokeRect(X0 + .5, Y0 + .5, w - 1, h - 1); c.drawImage(flag(u.country), X0 + 3, Y0 + h / 2 - 3.4, 10, 6.8); c.textAlign = 'left'; let q = X0 + 15; c.fillStyle = col; c.fillText(t, q, Y0 + h / 2 + .5); q += a + 5;
+  for (let i = 0; i < cells; i++) { c.fillStyle = k * cells > i + .02 ? k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : col : 'rgba(255,255,255,.18)'; c.fillRect(q + i * 5, Y0 + h / 2 - 2.5, 4, 5); } q += bw + 3; c.fillStyle = '#eef4f6'; c.fillText(p, q, Y0 + h / 2 + .5); if (d) { c.fillStyle = 'rgba(238,244,246,.7)'; c.fillText(d, q + b + 5, Y0 + h / 2 + .5); } c.restore();
+}
+// 擊落（KILLED）或摧毀（DESTROYED）的灰色標籤；age 秒，前一秒閃爍
+export function drawKill(c, x, y, u, dist, age, size = 11, box) {
+  if (age < 1 && Math.floor(age * 8) % 2) return; c.save(); c.font = font(size); c.textBaseline = 'middle'; const t = `【${wordOf(u)}】`, m = `[${u.country}] ${u.model}`, d = dist === undefined ? '' : `(${(dist / 1000).toFixed(1)}km)`, a = c.measureText(t).width, b = c.measureText(m).width, w = a + 13 + b + (d ? c.measureText(d).width + 5 : 0) + 6, h = size + 6, X0 = Math.max(4, Math.min(innerWidth - w - 4, x - w / 2)), Y0 = Math.max(30, y - h); box?.push([X0, Y0, X0 + w, Y0 + h]);
+  c.globalAlpha = Math.max(0, Math.min(1, (3.6 - age) * 1.4)); c.fillStyle = 'rgba(70,78,84,.82)'; c.fillRect(X0, Y0, w, h); c.strokeStyle = '#9aa4aa'; c.lineWidth = 1; c.strokeRect(X0 + .5, Y0 + .5, w - 1, h - 1); c.textAlign = 'left'; c.fillStyle = '#e4e8ea'; c.fillText(t, X0 + 2, Y0 + h / 2 + .5); c.drawImage(flag(u.country), X0 + a, Y0 + h / 2 - 3.4, 10, 6.8); c.fillText(m, X0 + a + 13, Y0 + h / 2 + .5); if (d) { c.fillStyle = '#c3cacd'; c.fillText(d, X0 + a + 18 + b, Y0 + h / 2 + .5); } c.restore();
+}
+const AIR = ['jet', 'heavy', 'uav', 'heli', 'loiter', 'missile'];
+export const wordOf = u => AIR.includes(u.type) ? 'KILLED' : 'DESTROYED';

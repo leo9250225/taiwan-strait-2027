@@ -1,0 +1,697 @@
+{
+ "note": "全部數值為遊戲平衡用的虛構數字，不代表真實性能。",
+ "points": {
+  "start": 6,
+  "max": 12,
+  "regen": 0.42
+ },
+ "A_BLITZ": {
+  "title": "夜空火雨",
+  "fronts": [
+   "金門、馬祖",
+   "台灣海峽、澎湖",
+   "台灣本島"
+  ],
+  "ammo": 46,
+  "intercept": 0.48,
+  "goal": {
+   "red": "倒數結束前摧毀 4 座雷達與 2 條跑道",
+   "blue": "撐到美日介入，別讓雷達與跑道全毀"
+  },
+  "targets": [
+   {
+    "id": "r1",
+    "n": "東引雷達",
+    "k": "radar",
+    "x": 120.49,
+    "y": 26.37,
+    "f": 0
+   },
+   {
+    "id": "r2",
+    "n": "太武山雷達",
+    "k": "radar",
+    "x": 118.42,
+    "y": 24.46,
+    "f": 0
+   },
+   {
+    "id": "r3",
+    "n": "西嶼雷達",
+    "k": "radar",
+    "x": 119.4,
+    "y": 23.68,
+    "f": 1
+   },
+   {
+    "id": "w1",
+    "n": "馬公機場跑道",
+    "k": "runway",
+    "x": 119.74,
+    "y": 23.42,
+    "f": 1
+   },
+   {
+    "id": "r4",
+    "n": "樂山雷達",
+    "k": "radar",
+    "x": 121.07,
+    "y": 24.5,
+    "f": 2
+   },
+   {
+    "id": "w2",
+    "n": "松山機場跑道",
+    "k": "runway",
+    "x": 121.55,
+    "y": 25.07,
+    "f": 2
+   }
+  ],
+  "result": {
+   "red": {
+    "Taiwan_Air_Defense": "DAMAGED",
+    "Blue_Energy_Level": "-10",
+    "Red_Ammo_Stockpile": "-15"
+   },
+   "blue": {
+    "Taiwan_Air_Defense": "FATIGUED",
+    "Red_Ammo_Stockpile": "-30",
+    "Initial_Air_Control": "-15"
+   }
+  },
+  "decks": {
+   "ZHONGNANHAI_CN": [
+    {
+     "id": "df",
+     "name": "東風-16／東風-17",
+     "kind": "strike",
+     "pick": "obj",
+     "cost": 5,
+     "cd": 9,
+     "n": 4,
+     "dmg": 26,
+     "v": 0.85,
+     "evade": 0.2,
+     "bm": 1,
+     "hint": "飛得快、難攔截"
+    },
+    {
+     "id": "phl",
+     "name": "PHL-191 遠火＋長劍-10",
+     "kind": "strike",
+     "pick": "obj",
+     "cost": 4,
+     "cd": 7,
+     "n": 7,
+     "dmg": 11,
+     "v": 0.45,
+     "evade": 0,
+     "hint": "數量多，消耗攔截彈"
+    },
+    {
+     "id": "drone",
+     "name": "無偵-7＋無人機蜂群",
+     "kind": "strike",
+     "pick": "obj",
+     "cost": 2,
+     "cd": 6,
+     "n": 8,
+     "dmg": 4,
+     "v": 0.32,
+     "evade": -0.15,
+     "hint": "便宜，用來騙攔截彈"
+    },
+    {
+     "id": "ew",
+     "name": "殲-16D 電戰",
+     "kind": "jam",
+     "cost": 3,
+     "cd": 20,
+     "t": 14,
+     "k": 0.3,
+     "hint": "14 秒內攔截率大減"
+    },
+    {
+     "id": "j20",
+     "name": "殲-20／霹靂-15",
+     "kind": "drain",
+     "cost": 4,
+     "cd": 24,
+     "k": 3,
+     "jet": 1,
+     "hint": "清除對方制空，扣指揮點"
+    }
+   ],
+   "HENGSHAN_TW": [
+    {
+     "id": "sam",
+     "name": "愛國者三型／天弓三型補彈",
+     "kind": "resupply",
+     "cost": 3,
+     "cd": 9,
+     "k": 13,
+     "hint": "補 13 發攔截彈"
+    },
+    {
+     "id": "nas",
+     "name": "NASAMS 機動部署",
+     "kind": "zone",
+     "pick": "obj",
+     "cost": 3,
+     "cd": 12,
+     "t": 18,
+     "k": 0.25,
+     "hint": "加強一個目標的攔截"
+    },
+    {
+     "id": "fix",
+     "name": "搶修隊",
+     "kind": "repair",
+     "pick": "obj",
+     "cost": 4,
+     "cd": 11,
+     "k": 38,
+     "hint": "修復未全毀的目標"
+    },
+    {
+     "id": "hf",
+     "name": "雄風／魚叉＋沱江級反擊",
+     "kind": "drain",
+     "cost": 4,
+     "cd": 18,
+     "k": 3,
+     "ship": 1,
+     "hint": "打擊紅方艦艇，扣指揮點"
+    }
+   ],
+   "PENTAGON_US": [
+    {
+     "id": "e2d",
+     "name": "E-2D 資料鏈",
+     "kind": "link",
+     "cost": 3,
+     "cd": 18,
+     "t": 14,
+     "k": 0.18,
+     "hint": "全線攔截率提升"
+    },
+    {
+     "id": "sm3",
+     "name": "神盾艦 標準三型",
+     "kind": "bmd",
+     "cost": 4,
+     "cd": 14,
+     "k": 3,
+     "hint": "擊落空中最多 3 枚彈道飛彈"
+    },
+    {
+     "id": "f35",
+     "name": "F-35C／F-35B 前出",
+     "kind": "cap",
+     "cost": 4,
+     "cd": 20,
+     "t": 14,
+     "jet": 1,
+     "hint": "趕走電戰機，清掃無人機"
+    }
+   ]
+  },
+  "rates": [
+   1.75,
+   0.85
+  ]
+ },
+ "B_BLOCKADE": {
+  "title": "鋼鐵封鎖線",
+  "seconds": 150,
+  "ships": 8,
+  "need": 5,
+  "alertMax": 75,
+  "goal": {
+   "red": "攔下 5 艘以上能源船，警戒值低於 75",
+   "blue": "護送 4 艘以上能源船進港"
+  },
+  "ports": [
+   [
+    "高雄港",
+    120.27,
+    22.6
+   ],
+   [
+    "台中港",
+    120.5,
+    24.28
+   ],
+   [
+    "基隆港",
+    121.75,
+    25.17
+   ]
+  ],
+  "routes": [
+   [
+    [
+     121.6,
+     21.2
+    ],
+    [
+     120.2,
+     21.5
+    ],
+    0
+   ],
+   [
+    [
+     125.6,
+     25.6
+    ],
+    [
+     123.2,
+     25.8
+    ],
+    2
+   ],
+   [
+    [
+     118.9,
+     21.2
+    ],
+    [
+     119.2,
+     22.5
+    ],
+    0
+   ],
+   [
+    [
+     118.6,
+     21.3
+    ],
+    [
+     119.2,
+     23.0
+    ],
+    1
+   ],
+   [
+    [
+     125.9,
+     24.9
+    ],
+    [
+     123.4,
+     25.5
+    ],
+    2
+   ],
+   [
+    [
+     122.4,
+     21.2
+    ],
+    [
+     120.6,
+     21.4
+    ],
+    0
+   ],
+   [
+    [
+     124.6,
+     26.6
+    ],
+    [
+     121.3,
+     26.2
+    ],
+    1
+   ],
+   [
+    [
+     126,
+     25.3
+    ],
+    [
+     123,
+     25.6
+    ],
+    2
+   ]
+  ],
+  "methods": [
+   {
+    "id": "water",
+    "name": "高壓水柱逼退",
+    "stop": 55,
+    "alert": 2,
+    "hint": "警戒值 +2，有伴航就難成功"
+   },
+   {
+    "id": "warn",
+    "name": "鳴槍示警",
+    "stop": 80,
+    "alert": 5,
+    "hint": "警戒值 +5，多半能逼停"
+   },
+   {
+    "id": "board",
+    "name": "登檢",
+    "stop": 130,
+    "alert": 8,
+    "hint": "警戒值 +8，沒有伴航就一次攔下"
+   }
+  ],
+  "result": {
+   "red": {
+    "Blue_Energy_Level": "-60",
+    "Taiwan_Air_Defense": "FATIGUED"
+   },
+   "blue": {
+    "Blue_Energy_Level": "-20",
+    "Red_Ammo_Stockpile": "-10"
+   }
+  },
+  "decks": {
+   "ZHONGNANHAI_CN": [
+    {
+     "id": "ccg",
+     "name": "海警船攔檢",
+     "kind": "stop",
+     "pick": "ship",
+     "method": 1,
+     "cost": 3,
+     "cd": 4,
+     "hint": "選一艘船，再選處置方式"
+    },
+    {
+     "id": "ddg",
+     "name": "055／052D 前推",
+     "kind": "slow",
+     "cost": 4,
+     "cd": 22,
+     "t": 14,
+     "alert": 3,
+     "hint": "所有能源船減速"
+    },
+    {
+     "id": "ffg",
+     "name": "054A／054B 編隊封堵",
+     "kind": "stopnear",
+     "cost": 3,
+     "cd": 12,
+     "stop": 45,
+     "alert": 2,
+     "hint": "逼退最接近港口的船"
+    },
+    {
+     "id": "jdt",
+     "name": "殲-15DT 電戰（福建艦）",
+     "kind": "unshield",
+     "cost": 3,
+     "cd": 20,
+     "alert": 2,
+     "hint": "取消所有伴航"
+    },
+    {
+     "id": "cable",
+     "name": "海纜干擾",
+     "kind": "drain",
+     "cost": 3,
+     "cd": 26,
+     "k": 3,
+     "alert": 4,
+     "energy": 8,
+     "hint": "扣對方指揮點與能源"
+    }
+   ],
+   "HENGSHAN_TW": [
+    {
+     "id": "cga",
+     "name": "海巡艦伴航",
+     "kind": "shield",
+     "pick": "ship",
+     "cost": 3,
+     "cd": 7,
+     "t": 20,
+     "ship": 1,
+     "hint": "保護一艘能源船"
+    },
+    {
+     "id": "p3c",
+     "name": "P-3C 巡邏",
+     "kind": "shieldn",
+     "cost": 3,
+     "cd": 16,
+     "t": 12,
+     "n": 2,
+     "hint": "保護最危險的 2 艘船"
+    },
+    {
+     "id": "alt",
+     "name": "改走近岸航道",
+     "kind": "boost",
+     "pick": "ship",
+     "cost": 3,
+     "cd": 12,
+     "k": 0.16,
+     "hint": "一艘船快速前進"
+    },
+    {
+     "id": "live",
+     "name": "國際媒體直播",
+     "kind": "alert",
+     "cost": 5,
+     "cd": 45,
+     "k": 5,
+     "hint": "警戒值 +5，壓縮紅方空間"
+    }
+   ],
+   "PENTAGON_US": [
+    {
+     "id": "ddg",
+     "name": "伯克級伴航",
+     "kind": "shield",
+     "pick": "ship",
+     "cost": 4,
+     "cd": 11,
+     "t": 26,
+     "hint": "長時間保護一艘能源船"
+    },
+    {
+     "id": "p8",
+     "name": "P-8A 監控",
+     "kind": "shieldn",
+     "cost": 4,
+     "cd": 18,
+     "t": 14,
+     "n": 3,
+     "hint": "保護最危險的 3 艘船"
+    },
+    {
+     "id": "fon",
+     "name": "自由航行行動",
+     "kind": "haste",
+     "cost": 4,
+     "cd": 26,
+     "t": 12,
+     "alert": 3,
+     "hint": "所有能源船加速，警戒值 +3"
+    }
+   ]
+  },
+  "rates": [
+   1.15,
+   0.9
+  ],
+  "calm": [
+   35,
+   0.38
+  ]
+ },
+ "C_DIVERSION": {
+  "title": "雙重危機",
+  "seconds": 150,
+  "heat": 80,
+  "heatMin": 60,
+  "decay": 0.62,
+  "grace": 14,
+  "goal": {
+   "red": "誘敵熱度維持 60% 以上，至少一路兵力抵達伏擊點",
+   "blue": "識破誘敵，或逼退潛艦與轟炸機"
+  },
+  "sub": {
+   "n": "095 型核潛艦（想定）",
+   "start": 0,
+   "time": 118,
+   "path": [
+    [
+     117.4,
+     21.6
+    ],
+    [
+     119.4,
+     21.3
+    ],
+    [
+     121.4,
+     21.35
+    ],
+    [
+     122.7,
+     23.2
+    ]
+   ]
+  },
+  "h6": {
+   "n": "轟-6K 編隊",
+   "start": 45,
+   "time": 68,
+   "path": [
+    [
+     117.2,
+     22.6
+    ],
+    [
+     119.6,
+     21.5
+    ],
+    [
+     122.4,
+     21.5
+    ],
+    [
+     123.8,
+     23.0
+    ]
+   ]
+  },
+  "decoy": [
+   118.6,
+   21.9
+  ],
+  "result": {
+   "red": {
+    "Korea_US_Forces": "LOCKED_ON_PENINSULA",
+    "US_Carrier_HP": "-25"
+   },
+   "blue": {
+    "Korea_US_Forces": "LOCKED_ON_PENINSULA",
+    "Red_Ammo_Stockpile": "-15",
+    "Initial_Air_Control": "-10"
+   }
+  },
+  "decks": {
+   "ZHONGNANHAI_CN": [
+    {
+     "id": "wz7",
+     "name": "無偵-7 誘餌航線",
+     "kind": "heat",
+     "cost": 2,
+     "cd": 7,
+     "k": 10,
+     "hint": "誘敵熱度 +10"
+    },
+    {
+     "id": "gj11",
+     "name": "攻擊-11 佯攻",
+     "kind": "heat",
+     "cost": 4,
+     "cd": 14,
+     "k": 20,
+     "hint": "誘敵熱度 +20"
+    },
+    {
+     "id": "quiet",
+     "name": "潛艦靜默",
+     "kind": "quiet",
+     "cost": 3,
+     "cd": 20,
+     "t": 11,
+     "hint": "暫時無法被聲納鎖定，但會變慢"
+    },
+    {
+     "id": "j20",
+     "name": "殲-20 護航",
+     "kind": "clean",
+     "cost": 3,
+     "cd": 16,
+     "who": "h6",
+     "k": 40,
+     "jet": 1,
+     "hint": "降低轟炸機的暴露度"
+    }
+   ],
+   "HENGSHAN_TW": [
+    {
+     "id": "p3c",
+     "name": "P-3C 聲納浮標",
+     "kind": "sonar",
+     "pick": "point",
+     "cost": 3,
+     "cd": 8,
+     "r": 0.75,
+     "k": 40,
+     "hint": "點選海面搜索潛艦"
+    },
+    {
+     "id": "e2k",
+     "name": "E-2K 識破誘餌",
+     "kind": "heat",
+     "cost": 3,
+     "cd": 12,
+     "k": -10,
+     "hint": "誘敵熱度 −12"
+    },
+    {
+     "id": "f16",
+     "name": "F-16V 攔截轟炸機",
+     "kind": "hunt",
+     "cost": 3,
+     "cd": 12,
+     "who": "h6",
+     "k": 34,
+     "jet": 1,
+     "hint": "轟炸機出現後才有效"
+    }
+   ],
+   "PENTAGON_US": [
+    {
+     "id": "p8",
+     "name": "P-8A 反潛",
+     "kind": "sonar",
+     "pick": "point",
+     "cost": 4,
+     "cd": 9,
+     "r": 1.0,
+     "k": 40,
+     "hint": "搜索範圍較大"
+    },
+    {
+     "id": "ssn",
+     "name": "維吉尼亞級核潛艦",
+     "kind": "sonar",
+     "pick": "point",
+     "cost": 4,
+     "cd": 16,
+     "r": 0.7,
+     "k": 65,
+     "hint": "範圍小，命中就幾乎鎖定"
+    },
+    {
+     "id": "ea",
+     "name": "EA-18G 反制誘餌",
+     "kind": "heat",
+     "cost": 4,
+     "cd": 16,
+     "k": -12.2,
+     "hint": "誘敵熱度 −14"
+    }
+   ]
+  },
+  "rates": [
+   0.96,
+   0.98
+  ]
+ }
+}
