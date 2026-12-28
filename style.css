@@ -324,4 +324,4 @@ body.mir.tc #ftip{visibility:hidden}
 @media(max-height:520px){#aa #aaw,#aa.air #aaw,#aa.drone #aaw{left:calc(max(10px,env(safe-area-inset-left)) + 108px);transform:none;font-size:15px;padding:8px 11px}}
 body:has(#field:not([hidden])) #turn{top:calc(330px + env(safe-area-inset-top))}
 body:has(#aa:not([hidden])) #turn{left:auto;right:12px;top:calc(136px + env(safe-area-inset-top))}
-.cut.ld{background:linear-gradient(rgba(5,14,21,.62),rgba(5,14,21,.62)),url(img/map_tw.webp) 60% 45%/cover #14303f}#tpost{background:#33485a url(data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAAAwBQCdASogABIAPtFepEyoJaOiMBgIAQAaCWcAw6wNsdKhG1WfJdPVv6/MkMJn6dulnAD+jTCf0Wr4fzzgxUjjIfvzZZrwq/hdpUaWh+dIm3KARxW/fbCGXLK7HuAb/aLIySx+44a7rBs5wfr4/oxmlPZUlcLDhIbHiT4nvQe0UIMnRveD+/dWB9Z76Ohs2+59DiGCFWCJhAAA) 50% 50%/cover}
+.cut.ld{background:linear-gradient(rgba(5,14,21,.62),rgba(5,14,21,.62)),url(img/map_tw.webp) 60% 45%/cover #14303f}
