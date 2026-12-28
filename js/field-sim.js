@@ -21,7 +21,8 @@ const BIAS = { DUEL_ONLY: { BLUE: [.34, 1.9], RED: [.45, 1.6] }, REGIONAL_WAR: {
 
 export class FieldSim {
   // mode：介入程度；world：戰略層數值（可省略），影響飛彈存量、補彈、防空網與盟軍抵達時間
-  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null } = {}) {
+  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, tanks = null } = {}) {
+    this.lostBy = {}; this.need = raid ? Math.max(2, Math.ceil(raid * .5)) : NEED; this.time = raid ? 150 : TIME;
     this.dog = dog; this.hit = hit; this.gh = gh; this.h = h; this.mid = mid; this.half = half; this.alt = alt; this.zc = dog && mid[1] !== -1100 ? mid[1] : null; this.wins = { BLUE: 0, RED: 0 };
     this.fixed = !!bias; this.bias = bias || { BLUE: .7, RED: 1.25 }; this.mode = mode; this.w = { ammo: w.Red_Ammo_Stockpile ?? 100, energy: w.Blue_Energy_Level ?? 100, net: w.Taiwan_Air_Defense || 'INTACT', ac: w.Initial_Air_Control ?? 50, hours: w.Coalition_Response_Hours ?? 0, korea: w.Korea_US_Forces || 'AVAILABLE' }; this.allyAt = mode === DUEL ? Infinity : Math.min(130, Math.max(0, this.w.hours - 6) * 3);
     this.rs = seed; this.t = 0; this.id = 0; this.units = []; this.shots = []; this.ev = []; this.players = {}; this.seq = 0; this.breach = 0; this.over = null; this.fxT = { scanB: 0, scanR: 0, jamB: 0 }; this.pool = { z05: 13, t99a: 7, m1a2t: 6, cm34: 5, type10: 3 }; this.kills = { BLUE: 0, RED: 0 }; this.queue = []; this.sup = SUPPORT.filter(s => s.do).map(s => ({ ...s, next: s.at })); this.landT = 20; this.raidT = 24; this.ammoT = 0;
@@ -33,6 +34,8 @@ export class FieldSim {
     S('j20', 300, -3300, 700, Math.PI); S('j16d', -600, -3800, 760, Math.PI); S('j15t', 1200, -3700, 680, Math.PI); S('su35', -1500, -3600, 740, Math.PI); S('j20', 100, -4600, 900, Math.PI); S('h6n', 0, -6600, 1500, Math.PI); S('wz7', 1500, -4200, 1300, Math.PI); S('gj11', -900, -3000, 640, Math.PI);
     S('hq9b', -720, FAR - 1500); S('hq16', 860, FAR - 1100); S('t99a', -260, 190, 0, Math.PI); S('t99a', 330, 230, 0, Math.PI); S('z05', 40, 120, 0, Math.PI); S('z05', -560, 60, 0, Math.PI); S('z05', 640, -160, 0, Math.PI); S('z05', -60, -420, 0, Math.PI); S('loiterCN', 200, -500, 180, Math.PI);
     if (mode === DUEL) { S('stingTW', -420, 760); S('f16v', -1500, 2300, 760, 0); S('f16v', 1500, 2100, 720, 0); S('m1a2t', 800, 760); S('teng', 700, 1500, 520, 0); }
+    // 搶灘：紅軍只有突破的那幾輛車，藍軍裝甲數量依庫存
+    if (raid) { this.units = this.units.filter(u => !(u.faction === 'RED' && ['tank', 'ifv', 'heavy'].includes(u.type)) && !(tanks && ['m1a2t', 'cm34'].includes(u.key) && this.units.filter(q => q.key === u.key && q.id <= u.id).length > tanks[u.key])); for (let i = 0; i < raid; i++) this.spawn('z05', (i % 5 - 2) * 230 + this.rnd(60), 130 - Math.floor(i / 5) * 420 - (i % 2) * 120); Object.assign(this.pool, { z05: 0, t99a: 0, m1a2t: 0, cm34: 0 }); }
     if (this.w.ac > 65) S('j15t', -1100, -4300, 720, Math.PI); if (this.w.net !== 'INTACT') for (const u of this.units) if (u.type === 'sam' && u.country === 'TW') { u.msl = Math.ceil(u.msl * .6); if (this.w.net === 'DAMAGED') u.hp *= .7; }
     if (this.allyAt <= 0) this.arrive();
   }
@@ -88,7 +91,7 @@ export class FieldSim {
   }
   boom(x, y, z, s, fac, dmg, r, src, n) { this.emit('boom', { x, y, z, s }); if (dmg) for (const e of this.units) if (!e.dead && e.faction !== fac && !isAir(e)) { const d = hyp(e.x - x, e.y - y, e.z - z) - this.D(e).r; if (d < r) this.hurt(e, dmg * clamp(1 - d / r, .25, 1), src, n); } }
   hurt(e, d, by, n) {
-    if (e.dead || e.inv > 0) return; if (e.armor > 0) { const a = e.armor; e.armor = Math.max(0, a - d * .5); d *= 1 - .42 * a / 100; } if (by && !by.ctl && !e.ctl) d *= this.bias[by.faction]; if (e.ctl) { d *= this.dog ? .75 : isAir(e) ? .5 : .6; this.emit('hit', { p: e.ctl, d }); } e.hp -= d; e.hitT = this.t; if (e.hp > 0) return; e.hp = 0; e.dead = true; e.deadT = this.t; const P = by?.ctl && this.players[by.ctl]; if (by) this.kills[by.faction]++; if (P) P.k++;
+    if (e.dead || e.inv > 0) return; if (e.armor > 0) { const a = e.armor; e.armor = Math.max(0, a - d * .5); d *= 1 - .42 * a / 100; } if (by && !by.ctl && !e.ctl) d *= this.bias[by.faction]; if (e.ctl) { d *= this.dog ? .75 : isAir(e) ? .5 : .6; this.emit('hit', { p: e.ctl, d }); } e.hp -= d; e.hitT = this.t; if (e.hp > 0) return; e.hp = 0; e.dead = true; e.deadT = this.t; const P = by?.ctl && this.players[by.ctl]; this.lostBy[e.key] = (this.lostBy[e.key] || 0) + 1; if (by) this.kills[by.faction]++; if (P) P.k++;
     this.emit('kill', { u: e.id, by: by?.id, p: by?.ctl, n, x: e.x, y: e.y, z: e.z }); this.emit('boom', { x: e.x, y: e.y + (isAir(e) ? 0 : 3), z: e.z, s: e.type === 'ship' ? 2.6 : e.type === 'heavy' ? 2 : ['loiter', 'missile'].includes(e.type) ? .7 : 1.2 });
     if (e.ctl) { const Q = this.players[e.ctl]; if (Q) { Q.dead = 2.6; Q.unit = null; } } const T = e.type, k = e.key; if (!this.dog && T !== 'missile' && T !== 'ship' && k !== 'loiterKP') { const g = T === 'tank' || T === 'ifv', slow = e.country === 'JP' && this.has('RU') ? 1.5 : 1, wait = slow * (T === 'jet' ? 9 : T === 'sam' ? 32 : T === 'loiter' ? 5 : g ? 14 : 40); if (!g || e.faction === 'BLUE') this.queue.push({ k, t: this.t + wait * (e.country !== 'TW' && e.faction === 'BLUE' && this.t < 150 ? 1.5 : 1), x: e.x }); }
   }
@@ -100,7 +103,7 @@ export class FieldSim {
     this.shotsStep(dt); for (const P of Object.values(this.players)) { if (P.unit) this.locks(P, dt); else if ((P.dead -= dt) <= 0) { let r = this.dispatch({ playerId: P.id, type: 'TAKE', payload: { mode: P.mode } }); for (const m of MODES) if (!r.ok) r = this.dispatch({ playerId: P.id, type: 'TAKE', payload: { mode: m } }); if (!r.ok) P.dead = .3; } }
     this.units = this.units.filter(u => !u.dead || this.t - u.deadT < .1);
     if (this.dog) { if (!this.nextR && this.units.some(u => u.dead)) { const L = this.units.filter(u => !u.dead)[0]; if (L) this.wins[L.faction]++; this.nextR = this.t + 4; this.emit('round', { w: L?.faction }); if (L && this.wins[L.faction] >= 2) this.end(L.faction, `${L.country === 'CN' || L.country === 'RU' ? '紅方' : '藍方'} ${L.model} 贏得纏鬥`); } if (!this.over && this.t >= 180) { const W = this.wins, q = f => W[f] * 1000 + (this.units.find(u => u.faction === f && !u.dead)?.hp || 0), w = q('BLUE') === q('RED') ? enemyOf(Object.values(this.players)[0]?.faction || 'RED') : q('BLUE') > q('RED') ? 'BLUE' : 'RED'; this.end(w, `時間到，${w === 'BLUE' ? '藍方' : '紅方'}以比分或剩餘耐久取勝`); } return; }
-    const red = this.units.some(u => u.faction === 'RED' && (u.type === 'tank' || u.type === 'ifv') && !u.dead); if (this.breach >= NEED) this.end('RED', '紅軍地面部隊突破防線'); else if (this.t >= TIME) this.end('BLUE', '防線守住，紅軍登陸失敗'); else if (!red && this.pool.z05 <= 0 && this.pool.t99a <= 0) this.end('BLUE', '紅軍登陸部隊全數被殲');
+    const red = this.units.some(u => u.faction === 'RED' && (u.type === 'tank' || u.type === 'ifv') && !u.dead); if (this.breach >= this.need) this.end('RED', '紅軍地面部隊突破防線'); else if (this.t >= this.time) this.end('BLUE', '防線守住，紅軍登陸失敗'); else if (!red && this.pool.z05 <= 0 && this.pool.t99a <= 0) this.end('BLUE', '紅軍登陸部隊全數被殲');
   }
   end(w, why) { this.over = { winner: w, why }; this.emit('over', this.over); }
   director(dt) {

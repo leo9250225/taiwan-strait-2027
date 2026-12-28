@@ -7,8 +7,13 @@ export const KIT = {
   stg: { own: 'stingTW', n: '刺針', gunN: '35 快砲', range: 1300, spd: 500, cd: 1.3, lock: .8, pk: { drone: .82 } },
   gun: { own: 'gdf', n: '35 快砲', gunN: '35 快砲', range: 900, cd: 1, lock: 1, pk: { drone: 0 }, only: 1 },
   hs2: { own: 'tuo', n: '海劍二', gunN: '方陣砲', sea: 1, range: 3000, spd: 560, cd: 1.3, lock: 1, pk: { air: .84, msl: .72, drone: .92 } },
+  // 機動載具：hms、lt2 是火箭，只打登陸艦；岸置魚叉全部都能打
+  hms: { own: 'himars', n: '海馬士', m: '導引火箭', gunN: '35 快砲', range: 3900, spd: 620, cd: .9, lock: .9, dmg: 1, lo: 1, mob: 1, pk: { fleet: .95 } },
+  lt2: { own: 'lt2000', n: '雷霆 2000', m: '火箭', gunN: '35 快砲', range: 3700, spd: 600, cd: .28, lock: .7, dmg: .65, lo: 1, mob: 1, pk: { fleet: .78 } },
+  harp: { own: 'harp', n: '岸置魚叉', m: '魚叉飛彈', gunN: '35 快砲', range: 3900, spd: 540, cd: 1.5, lock: 1, dmg: 1, mob: 1, pk: { fleet: .94 } },
+  ave: { own: 'avenger', n: '復仇者', m: '刺針飛彈', gunN: '12.7 機槍', range: 1500, spd: 520, cd: .9, lock: .7, mob: 1, pk: { drone: .86 } },
   // 反艦：打登陸艦隊。來襲的鷹擊-18 靠方陣砲擋；dmg 與 hog.js 的 tuoS 一致
-  tuoS: { own: 'tuo', n: '雄風飛彈', gunN: '方陣砲', sea: 1, range: 3800, spd: 560, cd: 1.5, lock: 1, dmg: 1.3, pk: { fleet: .94 } }
+  tuoS: { own: 'tuo', n: '雄風飛彈', m: '雄風飛彈', gunN: '方陣砲', sea: 1, range: 3800, spd: 560, cd: 1.5, lock: 1, dmg: 1.3, pk: { fleet: .94 } }
 };
 export const FOE = {
   j16: { n: '殲-16', u: '架', spd: 205, turn: .55, r: 9 }, j20: { n: '殲-20', u: '架', spd: 225, turn: .6, r: 9, see: .72, hard: .88 },
@@ -31,7 +36,7 @@ export class AASim {
   fleet(v, sup, ammo) {
     const r = this.rnd, A = v.map((q, i) => ({ ...q, i })).filter(q => q.hp > 0), D = A.filter(q => q.t === 'e'), L = A.filter(q => q.t !== 'e'), put = (q, k, x, z, j) => this.foes.push({ id: this.id++, k, F: FOE[k], hp: q.hp, vi: q.i, x, y: 0, z, yaw: Math.PI + .95, pitch: 0, roll: 0, st: 'sail', at: 0, cd: 5 + j * 4 + r() * 3 });
     D.forEach((q, i) => put(q, hullOf(v, q.i), (i - (D.length - 1) / 2) * 620 + ((L.length - D.length) % 2 ? 0 : 310) - 320 + r() * 120, -2350 - (i % 2) * 260, i)); L.forEach((q, i) => put(q, 'l071', (i - (L.length - 1) / 2) * 780 - 320 + r() * 120, -2950 - (i % 2) * 260, i));
-    this.sup = sup; this.n0 = this.foes.length; this.l0 = L.length; this.need = this.n0; this.ammo = this.am0 = Math.min(ammo, Math.ceil(A.reduce((a, q) => a + Math.ceil(q.hp / this.K.dmg), 0) * 1.6)); this.dur = 75;
+    this.sup = sup; this.n0 = this.foes.length; this.l0 = L.length; this.need = this.n0; this.ammo = this.am0 = Math.min(ammo, Math.ceil((this.K.lo ? L : A).reduce((a, q) => a + Math.ceil(q.hp / this.K.dmg), 0) * (this.K.lo ? 2.1 : 1.6))); this.dur = 75;
   }
   get land() { return this.foes.filter(e => e.k === 'l071' && e.hp > 0).length; }
   get esc() { return Math.max(0, this.foes.filter(e => e.k[0] === 'd' && e.hp > 0).length - (this.sup || 0)); }
@@ -41,7 +46,7 @@ export class AASim {
   get targets() { return [...this.foes, ...this.inb].filter(e => this.live(e)); }
   U(id) { return this.targets.find(e => e.id === id); }
   range(e) { return this.K.range * (e.F.see || 1) * (e.k === 'bm' ? 1.45 : 1); }
-  can(e) { return !!this.K.pk[e.F.msl ? 'msl' : this.kind]; }
+  can(e) { return !(this.K.lo && e.k !== 'l071') && !!this.K.pk[e.F.msl ? 'msl' : this.kind]; }
   // 現在發射的命中率：越近越準，敵機掉頭離開時比較難打
   pk(e) { const p = this.K.pk[e.F.msl ? 'msl' : this.kind] || 0, r = len(e) / this.range(e); if (r > 1) return 0; return clamp(p * (e.F.hard || 1) * (1.14 - .82 * r ** 1.25) * (e.st === 'out' ? .72 : 1), .05, .97) * (e.F.ship ? 1 - this.esc * .1 : 1); }
   // 換目標：優先挑還沒有飛彈追的，再挑近的
@@ -65,7 +70,7 @@ export class AASim {
     for (const s of this.shots) this.shot(s, dt); this.shots = this.shots.filter(s => !s.gone);
     // 近迫火砲：按住才開火，自動瞄最近的威脅；連續射擊會過熱
     this.aim = null; if (this.hot) { this.heat -= dt * .42; if (this.heat <= .25) this.hot = 0; } if (this.gun && !this.hot) { this.heat += dt * (this.K.only ? .17 : .3); if (this.heat >= 1) { this.hot = 1; this.ev.push({ t: 'hot' }); } const L = this.targets.filter(e => len(e) < GUN && e.k !== 'bm' && !e.F.ship).sort((a, b) => !!b.F.msl - !!a.F.msl || len(a) - len(b))[0]; if (L) { this.aim = L; const p = (L.F.msl ? .55 : L.k === 'drone' ? this.K.only ? .72 : .6 : .22) * (1.25 - len(L) / GUN * .6); if (r() < 1 - Math.exp(-p * dt)) this.kill(L, 'gun'); } } else if (!this.hot) this.heat = Math.max(0, this.heat - dt * .3);
-    if (this.hp <= 0) this.end('dead'); else if (this.kind === 'air' ? this.kills.n >= this.need : !this.left) this.end('clear'); else if (this.t >= this.dur || this.kind === 'fleet' && !this.ammo && !this.shots.length) this.end('time');
+    if (this.hp <= 0) this.end('dead'); else if (this.kind === 'air' ? this.kills.n >= this.need : !this.left || this.K.lo && !this.land) this.end('clear'); else if (this.t >= this.dur || this.kind === 'fleet' && !this.ammo && !this.shots.length) this.end('time');
   }
   end(why) { this.over = { why, win: why !== 'dead' && (this.kind === 'air' ? this.kills.n >= this.need : this.kind === 'fleet' ? this.land <= this.l0 / 2 && this.kills.n > 0 : this.leak <= (this.kind === 'bm' ? 1 : this.n0 * .25)) }; this.ev.push({ t: 'over' }); }
   // 軍艦：登陸艦往岸邊開；驅逐艦輪流發射鷹擊-18
