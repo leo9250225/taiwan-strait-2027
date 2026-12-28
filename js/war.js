@@ -84,7 +84,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     }
     const win = b0 > 0 && rn() <= n0 * .4 || b0 > 0 && bn() > b0 * .5 && rn() / n0 < bn() / b0; return { win, nv, left: rn(), kills: n1 - rn(), lost: Object.fromEntries(A.filter(a => a.l).map(a => [a.k, a.l])), sam, nav };
   }
-  odds(b) { if (!this.side(b).some(a => a.n)) return 0; let w = 0, x = (this.s.turn + 1) * 7919 + b.j16 * 31 + b.j20; const r = () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; for (let i = 0; i < 300; i++) w += this.fight(b, r).win; return Math.round(w / 3); }
+  odds(b) { const none = !this.side(b).some(a => a.n); if (none && !this.C.hog) return 0; let w = 0, x = (this.s.turn + 1) * 7919 + b.j16 * 31 + b.j20; const r = () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; for (let i = 0; i < 300; i++) { const f = this.fight(b, r); w += none ? f.left <= (b.n0 || 1) * .4 : f.win; } return Math.round(w / 3); }
   // 增援：還在基地待命的機隊才趕得到
   spare(b) { return Object.keys(this.C.units).filter(k => !this.C.units[k].sea && this.s.units[k].n > 0 && !this.zone(k) && (b.sent || 0) < (this.C.hog ? 2 : 1)); }
   reinforce(b, u) { if (b.st !== 'open' || !this.spare(b).includes(u)) return false; this.s.units[u].at = b.z; b.sent = (b.sent || 0) + 1; return true; }
@@ -95,7 +95,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     s.log.push({ z: b.z, win: r.win, how, t: `${Z.n}：${how === 'left' ? '已撤離' : how === 'hold' ? '你選擇保留戰力' : r.win ? '擊退紅方' : '未能守住'}`, d: `擊落 ${K} 架${L ? `，損失 ${L}` : '，我方無損失'}${hog && b.used ? `，用掉${this.usedText(b)}` : ''}${r.sam ? `${hog && b.used ? '、' : '，用掉'}${this.C.sn} ${r.sam} 枚` : ''}${r.nav ? `、${hog ? '艦射防空飛彈' : this.C.units[this.C.sea].w} ${r.nav} 枚` : ''}${hog ? `。掌握度 ${d > 0 ? '+' : ''}${d}` : ''}${b.hurt ? `，船團受損 ${b.hurt}%` : ''}` });
     if (this.s.battles.every(b => b.st !== 'open')) this.finish();
   }
-  auto(b, jets) { if (b.st !== 'open') return null; if (this.C.hog && !jets && !this.at(b.z).length) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: r.left <= (b.n0 || 1) * .4 }, 'none'); return r; } const r = this.fight(b, () => this.rnd()); this.settle(b, r, jets ? 'jets' : 'staff'); return r; }
+  auto(b, jets) { if (b.st !== 'open') return null; if (this.C.hog && !jets && !this.side(b).some(a => a.n)) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: r.left <= (b.n0 || 1) * .4 }, 'none'); return r; } const r = this.fight(b, () => this.rnd()); this.settle(b, r, jets ? 'jets' : 'staff'); return r; }
   retreat(b) { if (b.st !== 'open') return; for (const k of this.at(b.z)) this.s.units[k].at = this.C.units[k].b; this.settle(b, { win: false, kills: 0, lost: {}, sam: 0, nav: 0 }, 'left'); }
   unopposed(b) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: false, lost: {} }, 'none'); }
   // 親自出擊：經國號、幻象與軍艦先牽制一部分敵機，其餘由玩家面對
