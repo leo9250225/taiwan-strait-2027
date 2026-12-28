@@ -9,7 +9,7 @@ export class Tactical {
   X(x) { return this.ox + (x - B.x0) * .91 * this.S; } Y(y) { return this.oy + (B.y1 - y) * this.S; }
   msg(t) { const e = $('tmsg'); e.textContent = t; e.hidden = false; this.mt = 6; }
   cmd(c, x) {
-    const s = this.sim; if (c === 'ammo') { if (!s.resupply(+x)) this.msg(s.supply < this.d.supply.resupplyCost ? '補給點數不夠，稍等一下。' : '這個陣地已經滿彈或失去戰力。'); else this.snd.tone(660, .1, .06, 'sine'); }
+    const s = this.sim; if (c === 'ammo') { if (!s.resupply(+x)) this.msg(s.supply < this.d.supply.resupplyCost ? '補給點數不夠，稍等一下。' : '這個陣地已經滿彈或失去戰力。'); else { this.msg('補給送到，飛彈已補上。'); this.snd.tone(660, .1, .06, 'sine'); } }
     if (c === 'fix' && !s.repair()) this.msg('補給點數不夠，或防禦完整度已滿。'); if (c === 'kz') { s.killzoneAuto = !s.killzoneAuto; this.msg(s.killzoneAuto ? '反艦殺傷區恢復自動齊射。' : '反艦殺傷區隱蔽待命，不會開火。'); }
     if (c === 'cv') { this.sel = this.sel === +x ? null : +x; if (this.sel) this.msg('點選沙盤上的紅方登陸艦或護衛艦。'); } if (c === 'mis') { if (s.setMission(x)) this.snd.tone(520, .1, .06, 'sine'); } this.ui = 0;
   }

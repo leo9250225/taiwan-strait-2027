@@ -1,0 +1,3 @@
+// 瀏海與底部橫條的避讓距離（像素），畫布上的東西也要讓開
+let el, c; const read = () => { if (!el) { el = document.createElement('div'); el.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(el); addEventListener('resize', () => { c = null; }); } const s = getComputedStyle(el), n = parseFloat; return { t: n(s.paddingTop) || 0, r: n(s.paddingRight) || 0, b: n(s.paddingBottom) || 0, l: n(s.paddingLeft) || 0, at: performance.now() }; };
+export const inset = () => c && performance.now() - c.at < 2000 ? c : c = read();

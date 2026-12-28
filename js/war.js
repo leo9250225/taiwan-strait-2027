@@ -62,7 +62,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   }
   intel(z) { return this.s.plan.find(p => p.z === z) || null; }
   order(u, to) { const x = this.s.units[u]; if (this.s.phase !== 'plan' || x.n <= 0 || !(this.C.zones[to] || to === this.C.units[u].b)) return false; x.to = to === x.at ? null : to; return true; }
-  refill(k) { const s = this.s, W = ARMS[k]; if (this.C.hog && (W?.src === 'ar' || k === 'hms')) { const [re, cap] = k === 'hms' ? [2, 6] : [W.re, W.cap]; if (s.phase !== 'plan' || s.supply < 1 || s.ar[k] >= cap) return false; s.supply--; s.ar[k] = Math.min(cap, s.ar[k] + re); return true; } if (s.phase !== 'plan' || s.supply < 1 || s.sam[k] >= SAMMAX) return false; s.supply--; s.sam[k] = Math.min(SAMMAX, s.sam[k] + 5); return true; }
+  refill(k) { const s = this.s, W = ARMS[k]; if (this.C.hog && W?.src === 'ar') { const { re, cap } = W; if (s.phase !== 'plan' || s.supply < 1 || s.ar[k] >= cap) return false; s.supply--; s.ar[k] = Math.min(cap, s.ar[k] + re); return true; } if (s.phase !== 'plan' || s.supply < 1 || s.sam[k] >= SAMMAX) return false; s.supply--; s.sam[k] = Math.min(SAMMAX, s.sam[k] + 5); return true; }
   at(z) { return Object.keys(this.C.units).filter(k => this.s.units[k].at === z && this.s.units[k].n > 0); }
   // 執行：雙方同時行動
   execute() {

@@ -18,7 +18,7 @@ export class Mirror {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.rt.texture } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.quad.frustumCulled = false; this.s2 = new THREE.Scene(); this.s2.add(this.quad); this.c2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
   // 小窗位置：直式與橫式手機放左上（資訊欄下方），電腦放正上方
-  rect(under, left = 14) { const W = innerWidth, H = innerHeight, t = W < H, s = H < 520, w = t ? Math.min(190, W * .49) : s ? 176 : 300, h = Math.round(w * .52); return t || s ? [left, under, w, h] : [(W - w) / 2, 92, w, h]; }
+  rect(under, left = 14) { const W = innerWidth, H = innerHeight, t = W < H, s = H < 520, w = t ? Math.min(190, W * .49) : s ? 150 : 300, h = Math.round(w * .52); return t || s ? [left, under, w, h] : [(W - w) / 2, 92, w, h]; }
   set(scene, from, to, rect) { const d = from.distanceTo(to), f = to.clone().sub(from).normalize(), c = this.cam; c.position.copy(from).addScaledVector(f, Math.min(12, d * .3)); c.position.y += 2; c.up.set(0, 1, 0); c.lookAt(to); c.fov = clamp(2 * Math.atan(15 / d) * 57.3, 7, 50); c.aspect = rect[2] / rect[3]; c.updateProjectionMatrix(); if (!this.q) this.n = 0; this.q = { scene, rect }; }
   clear() { this.q = null; }
   draw(R, scene) {
