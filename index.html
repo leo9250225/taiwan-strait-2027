@@ -9,24 +9,21 @@
 </head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div id="load"><p id="loadt">正在準備航艦甲板</p></div>
-<div id="title"><img src="img/title.webp" alt=""><div><h1>台海風雲 2027</h1><p>Taiwan Strait 2027</p><p class="tpl">圖中戰機：F/A-18E 超級大黃蜂（藍方）</p><button id="tgo" class="go">開始遊戲</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
+<div id="title"><img src="img/dogfight.webp" alt=""><div><h1>台海風雲 2027</h1><p>Taiwan Strait 2027</p><p class="tpl">圖中戰機：台灣 F-16V 與中國殲-20</p><button id="tgo" class="go">開始遊戲</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
 
-<main id="menu" hidden>
-  <header><h1>台海風雲 2027</h1><p>選一架戰機升空，打完五波敵軍，再平安降落。</p></header>
-  <section class="pick">
-    <div id="jets" role="radiogroup" aria-label="選擇戰機"></div>
-    <dl id="spec"></dl>
-    <div id="maps" role="radiogroup" aria-label="選擇戰場"></div>
-    <button id="go" class="go">彈射起飛</button>
-    <div class="row camp"><button id="campc" class="btn" hidden></button><button id="camp" class="btn">戰役：選擇陣營</button><button id="camp3" class="btn">海峽之盾</button></div>
-    <button id="fieldb" class="fieldb"><b>聯合戰場</b><span>空中、防空、裝甲隨時切換</span></button>
-    <p id="best"></p>
-    <details id="imp"><summary>換上 Tripo AI 模型</summary>
-      <p>在 Tripo 用你的飛機圖產生模型，匯出 GLB 後選進來，就會取代目前選的這架。</p>
-      <div class="row"><label class="btn" for="glb">選擇 .glb 檔</label><input id="glb" type="file" accept=".glb"><button class="btn" id="rot" hidden>轉 90 度</button><button class="btn" id="flip" hidden>上下翻</button><button class="btn" id="undo" hidden>還原內建模型</button></div>
-      <p id="impmsg" role="status"></p></details>
-  </section>
-  <details id="help"><summary>操作說明</summary><div id="keys"></div></details>
+<main id="menu" hidden data-mode="fly">
+  <div id="mbg"></div>
+  <header id="mtop"><h1>台海風雲 2027</h1><nav><button id="bfull" hidden>全螢幕</button><button id="bhelp">操作說明</button></nav></header>
+  <section id="minfo"><h2 id="mname"></h2><p id="mrole"></p><dl id="spec"></dl><p id="best"></p></section>
+  <p id="mdrag">拖曳可旋轉戰機</p>
+  <section id="mbot"><div id="maps" role="radiogroup" aria-label="選擇戰場"></div><p id="mine" hidden>你的戰機</p><div id="jets" role="radiogroup" aria-label="選擇你的戰機"></div><p id="vs" hidden>對手</p><div id="foes" role="radiogroup" aria-label="選擇對手" hidden></div></section>
+  <section id="mplay"><div id="modes" role="radiogroup" aria-label="選擇玩法"></div><button id="campc" hidden></button><button id="go" class="go">彈射起飛</button></section>
+  <div hidden><button id="camp">戰役</button><button id="camp3">海峽之盾</button><button id="fieldb">聯合戰場</button></div>
+  <dialog id="help" class="mdlg"><h2>操作說明</h2><div id="keys"></div><button id="bimp">匯入 3D 模型</button><button class="x">關閉</button></dialog>
+  <dialog id="imp" class="mdlg"><h2>匯入 3D 模型</h2>
+    <p>在 Tripo 用你的飛機圖產生模型，匯出 GLB 後選進來，就會取代目前選的這架。</p>
+    <div class="row"><label class="btn" for="glb">選擇 .glb 檔</label><input id="glb" type="file" accept=".glb"><button class="btn" id="rot" hidden>轉 90 度</button><button class="btn" id="flip" hidden>上下翻</button><button class="btn" id="undo" hidden>還原內建模型</button></div>
+    <p id="impmsg" role="status"></p><button class="x">關閉</button></dialog>
 </main>
 
 <div id="hud" hidden>

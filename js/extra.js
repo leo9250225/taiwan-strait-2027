@@ -80,5 +80,5 @@ export function buildAirbase() {
   mesh(merge(G), M.plain, r).castShadow = false; mesh(merge(P), M.plain, r).castShadow = false;
   for (const [x, z, a] of [[196, -10, 1.9], [196, 30, 1.9], [196, 70, 1.9], [214, 200, 0]]) { const j = f16v(); j.burners.forEach(b => b.visible = false); j.root.position.set(x, H + j.gearH, z); j.root.rotation.y = a; r.add(j.root); }
   for (const [x, z] of [[-120, -60], [-150, -20], [-118, 24]]) { const l = new THREE.Mesh(FL.buildLauncher(), M.plain); l.position.set(x, H, z); l.scale.setScalar(1.3); l.rotation.y = .2; l.castShadow = true; r.add(l); }
-  r.deckY = H; r.cat = V(0, H, 170); r.land0 = V(0, H, 120); r.landDir = V(0, 0, -1); r.jbd = { position: { y: 0 }, rotation: { x: 0 } }; r.runway = 1; return r;
+  r.deckY = H; r.cat = V(0, H, 170); r.land0 = V(0, H, 120); r.landDir = V(0, 0, -1); r.stage = V(165, H, -120); r.jbd = { position: { y: 0 }, rotation: { x: 0 } }; r.runway = 1; return r;
 }

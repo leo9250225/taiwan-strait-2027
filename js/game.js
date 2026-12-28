@@ -9,6 +9,8 @@ import * as A from './aircraft.js';
 import * as FL from './fleet.js';
 import { noiseTex, Particles, Tracers, Ribbon } from './fx.js';
 import { World, MAPS } from './world.js';
+import { Lobby } from './lobby.js';
+import { ARSENAL } from './arsenal.js';
 import { Campaign } from './campaign.js';
 import { buildAirbase, jetliner } from './extra.js';
 import { makeMission } from './blue.js';
@@ -50,7 +52,7 @@ const snd = { on: store.get('snd', true), init() {
 
 /* ---------- 場景 ---------- */
 A.initMats(); const noise = noiseTex(256), fx = new Particles(scene, noise, touch ? 1500 : 2600), tr = new Tracers(scene);
-let world, mapId = store.get('map', 'kinma'), jetId = store.get('jet', 'j15t'); if (!MAPS[mapId] || MAPS[mapId].hidden) mapId = 'kinma'; if (!A.JETS[jetId]) jetId = 'j15t';
+let world, mapId = store.get('map', 'kinma'), jetId = store.get('jet', 'f16v'); if (!store.get('lead', 0)) { store.set('lead', 1); store.set('jet', jetId = 'f16v'); } if (!MAPS[mapId] || MAPS[mapId].hidden) mapId = 'kinma'; if (!A.JETS[jetId]) jetId = 'f16v';
 const pm = new THREE.PMREMGenerator(R); let envRT;
 function envOf(world) { const s = new THREE.Scene(), d = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: 1, uniforms: world.u, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: world.dome.material.fragmentShader.replace(/c\+=sunC\*smoothstep\([^;]*;/, 'if(v.y<0.)c=mix(c,vec3(.02,.05,.08),.8);') })); s.add(d); return pm.fromScene(s, .02); }
 function setMap(id) { mapId = id; if (!MAPS[id].hidden) store.set('map', id); fx.p.length = 0; world?.dispose(); world = new World(scene, id, noise, touch); R.toneMappingExposure = world.cfg.exp; envRT?.dispose(); envRT = envOf(world); scene.environment = envRT.texture; scene.environmentIntensity = .75 * world.cfg.amb; }
@@ -99,7 +101,7 @@ const fade = f => { $('fade').classList.add('on'); setTimeout(() => { f(); setTi
 
 const later = (s, f) => (G.q ||= []).push({ s, f });
 function clearAll() { o2.clearRect(0, 0, W, H); foes.forEach(f => scene.remove(f.m)); msl.forEach(m => scene.remove(m.m)); foes = []; msl = []; flares = []; G.m?.dispose(); hold = false; $('choice').hidden = true; tr.l.length = 0; fx.p.length = 0; if (G.tanker) scene.remove(G.tanker); if (G.wing) scene.remove(G.wing.m); rib.forEach(r => r.clear()); }
-function toMenu() { clearAll(); G = { mode: 'menu', t: 0 }; paused = false; { const id = store.get('jet', 'j15t'); setJet(A.JETS[id] ? id : jetId); } $('menu').hidden = false; $('hud').hidden = $('end').hidden = $('paused').hidden = true; $('mis').hidden = true; if (MAPS[mapId].hidden) { setMap('kinma'); wakeM.uniforms.time = world.u.time; } tip('', 0); $('warn').textContent = ''; drawMenu(); snd.engine(0); slow = 1; }
+function toMenu() { clearAll(); G = { mode: 'menu', t: 0 }; paused = false; { const id = store.get('jet', 'f16v'); setJet(A.JETS[id] ? id : jetId); } $('menu').hidden = false; $('hud').hidden = $('end').hidden = $('paused').hidden = true; $('mis').hidden = true; if (MAPS[mapId].hidden) { setMap('kinma'); wakeM.uniforms.time = world.u.time; } tip('', 0); $('warn').textContent = ''; drawMenu(); snd.engine(0); slow = 1; }
 function start(mis) {
   snd.init(); clearAll(); setJet(jetId, 1); setHome(home(), mis ? mis.home : home() === 'TW'); const J = A.JETS[jetId];
   P = { pos: at(ship.cat).add(v(0, jet.gearH, 0)), yaw: 0, pitch: 0, roll: 0, spd: 0, hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, gunCd: 0, mCd: 0, skCd: 0, sk: 0, heat: 0, man: null, ox: 0, oz: 0, ab: 0, inv: 0, dir: v(0, 0, -1), alive: true, g: 0 };
@@ -264,8 +266,8 @@ function step(dt, raw) {
   G.t += dt; if (G.q?.length) { const due = []; G.q = G.q.filter(x => (x.s -= dt) > 0 || !due.push(x)); due.forEach(x => x.f()); } G.clock = (G.clock || 0) + dt; ship.jbd.position.y = dY + .17 - Math.sin(ship.jbd.rotation.x) * 2.4; A.M.flame.uniforms.t.value = G.clock; const c = at(ship.cat);
   escorts.forEach((e, i) => { e.m.rotation.z = Math.sin(G.clock * .5 + i) * .012; });
   if (G.mode === 'menu') {
-    const base = v(c.x, dY + jet.gearH, c.z); jet.holder.position.copy(base); jet.holder.rotation.set(0, 0, 0); jet.root.rotation.set(0, 0, 0); jet.fold = damp(jet.fold, Math.sin(G.t * .35 - 1.1) > .55 ? 1 : 0, 2.2, dt); if (jet.doors) jet.bayK = 0; pose(); burn(0); ship.jbd.rotation.x = 0;
-    const a = -.62 + Math.sin(G.t * .13) * .55, r = W < H ? 40 : 24, off = W > 760 && W > H ? 6 : 0; const p = v(c.x + Math.sin(a) * r, dY + 4.6 + Math.sin(G.t * .17) * 1.4, c.z - Math.cos(a) * r), l = base.clone().add(v(-Math.cos(a) * -off * -1, W < H ? -6.5 : -.2, -Math.sin(a) * -off * -1)); if (off) { l.set(base.x + Math.cos(a) * off, base.y, base.z + Math.sin(a) * off); } if (G.t < .1) { camP.copy(p); camL.copy(l); } cinem(p, l, 46, dt, 5); P = null; world.update(dt, cam, base);
+    const c = at(ship.stage || ship.cat), base = v(c.x, dY + jet.gearH, c.z), big = jet.L < 16 ? .74 : 1; jet.holder.position.copy(base); jet.holder.rotation.set(0, 0, 0); jet.root.rotation.set(0, 0, 0); jet.fold = damp(jet.fold, Math.sin(G.t * .35 - 1.1) > .55 ? 1 : 0, 2.2, dt); if (jet.doors) jet.bayK = 0; pose(); burn(0); ship.jbd.rotation.x = 0;
+    const a = -.62 + Math.sin(G.t * .13) * .35 + spin, r = (W < H ? 40 : 29) * big, off = W > H ? -2.5 : 0; const p = v(c.x + Math.sin(a) * r, dY + 4.6 + Math.sin(G.t * .17) * 1.4, c.z - Math.cos(a) * r), l = base.clone().add(v(-Math.cos(a) * -off * -1, W < H ? -5 : -.2, -Math.sin(a) * -off * -1)); if (off) { l.set(base.x + Math.cos(a) * off, base.y, base.z + Math.sin(a) * off); } if (G.t < .1) { camP.copy(p); camL.copy(l); } cinem(p, l, 46, dt, 5); P = null; world.update(dt, cam, base);
   } else if (G.mode === 'deck') {
     jet.fold = Math.max(0, jet.fold - dt * .75); pose(); syncJet(); burn(clamp(G.t - 1, 0, .4)); ship.jbd.rotation.x = damp(ship.jbd.rotation.x, -.95, 2, dt); snd.engine(.4 + .2 * Math.min(1, G.t)); $('launch').style.opacity = jet.fold > .05 ? .45 : 1;
     cinem(P.pos.clone().add(v(9 + Math.sin(G.t * .2) * 3, 4.2, 25)), P.pos.clone().add(v(0, 1.5, -14)), 58, dt, 2.6); if (jet.jd !== 1 && jet.fold <= 0) { jet.jd = 1; snd.tone(660, .12, .08, 'sine'); }
@@ -335,13 +337,20 @@ function panel(dt) { if ((hudT -= dt) > 0) return; hudT = .1; const J = A.JETS[j
 }
 
 /* ---------- 選單 ---------- */
+let spin = 0, FIELD = null, demoK = '';
+// 纏鬥的大廳背景：先顯示主視覺，場景建好後換成即時空戰
+function demo(d) {
+  const k = d ? [d.map, d.me, d.foe].join() : ''; if (k === demoK && (!d || FIELD?.on === 'demo')) return; demoK = k; if (!d || !FIELD) { if (FIELD?.on === 'demo') { FIELD.stopDemo(); rpass.scene = scene; rpass.camera = cam; R.toneMappingExposure = world.cfg.exp; } delete $('menu').dataset.live; return; }
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; setTimeout(() => { if (demoK !== k || $('menu').hidden) return; FIELD.demo(d.map, d.me, d.foe); rpass.scene = FIELD.scene; rpass.camera = FIELD.cam; R.toneMappingExposure = FIELD.world.cfg.exp; o2.clearRect(0, 0, W, H); $('menu').dataset.live = 1; }, 90);
+}
+const LOB = new Lobby({ jets: A.JETS, maps: MAPS, store, touch, turn: a => { spin -= a; }, demo,
+  pickJet(k) { if (k !== jetId) setJet(k); drawMenu(); snd.tone(520, .05, .04, 'sine'); }, pickMap(k) { if (k !== mapId) fade(() => { setMap(k); wakeM.uniforms.time = world.u.time; drawMenu(); }); },
+  play(m, d) { if (m === 'fly') return start(); if (m === 'dog') { FIELD.cfg = null; FIELD.mode = 'DOG'; FIELD.arena = d.map; const b = ARSENAL[d.me].faction === 'BLUE'; $('fjb').value = b ? d.me : d.foe; $('fjr').value = b ? d.foe : d.me; return fade(() => { $('field').hidden = false; FIELD.start(b ? 'BLUE' : 'RED'); }); } if (m === 'camp') return $('camp').click(); if (m === 'shield') return $('camp3').click(); if (FIELD.mode === 'DOG') FIELD.mode = null; FIELD.menu(); } });
 function drawMenu() {
-  $('jets').innerHTML = Object.entries(A.JETS).map(([k, j]) => `<button data-f="${j.side}" role="radio" aria-checked="${k === jetId}" data-j="${k}"><b>${j.name}</b><span>${j.role}</span></button>`).join(''); $('maps').innerHTML = Object.entries(MAPS).filter(([, m]) => !m.hidden).map(([k, m]) => `<button role="radio" aria-checked="${k === mapId}" data-m="${k}"><b>${m.name}</b><span>${m.sub}</span></button>`).join('');
-  const J = A.JETS[jetId], b = (n, x) => `<dt>${n}</dt><dd><i><u style="width:${x}%"></u></i></dd>`; $('spec').innerHTML = b('速度', (J.speed - .7) * 240) + b('機動', (J.turn - .7) * 215) + b('耐久', J.hp / 1.3) + `<dt>掛載</dt><dd>${J.w[0]} ×${J.aam}、${J.w[1]} ×${J.asm}${J.guess ? '（鷹擊-15 為外界推測）' : ''}</dd><dt>${J.skill}</dt><dd>${J.skillInfo}</dd>`; const s = store.get('best', {})[jetId + mapId]; $('go').textContent = home() === 'TW' ? '跑道起飛' : '彈射起飛'; $('best').textContent = s ? `這個組合的最佳紀錄 ${s} 分` : ''; for (const i of ['rot', 'flip', 'undo']) $(i).hidden = !custom[jetId];
+  LOB.draw(jetId, mapId, store.get('best', {})[jetId + mapId]); for (const i of ['rot', 'flip', 'undo']) $(i).hidden = !custom[jetId];
 }
 const KEYS = touch ? [['左搖桿', '控制方向'], ['機砲／飛彈', '先鎖定再發射'], ['熱焰', '甩開來襲飛彈'], ['加力', '後燃器加速'], ['加油／返航', '補燃油、補彈藥'], ['飛行動作', '左上清單，點一下就做']] : [['滑鼠或 WASD', '控制方向，往上移就爬升'], ['空白鍵／左鍵', '機砲'], ['F／右鍵', '飛彈，自動分空對空和反艦'], ['X', '熱焰彈'], ['E', '機種專長'], ['Shift／Z', '加力／減速'], ['1 至 6', '特技動作'], ['R／L', '空中加油／返航著陸'], ['T', '戰役支援指令'], ['P', '暫停']]; $('keys').innerHTML = $('keys2').innerHTML = KEYS.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
-$('jets').onclick = e => { const b = e.target.closest('[data-j]'); if (b) { setJet(b.dataset.j); drawMenu(); } }; $('maps').onclick = e => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== mapId) { fade(() => { setMap(b.dataset.m); wakeM.uniforms.time = world.u.time; drawMenu(); }); } };
-$('go').onclick = () => start(); $('again').onclick = () => { if (G.mis && !CAMP.replay()) return; start(G.mis); }; $('sup').onclick = supSwitch; $('back').onclick = $('quit').onclick = () => { CAMP.toMenu(); toMenu(); }; $('launch').onclick = launch; $('mant').onclick = () => $('man').classList.toggle('min'); $('pause').onclick = $('resume').onclick = pauseT; $('manl').onclick = e => { const k = e.target.closest('li')?.dataset.k; if (k) act(k); };
+$('again').onclick = () => { if (G.mis && !CAMP.replay()) return; start(G.mis); }; $('sup').onclick = supSwitch; $('back').onclick = $('quit').onclick = () => { CAMP.toMenu(); toMenu(); }; $('launch').onclick = launch; $('mant').onclick = () => $('man').classList.toggle('min'); $('pause').onclick = $('resume').onclick = pauseT; $('manl').onclick = e => { const k = e.target.closest('li')?.dataset.k; if (k) act(k); };
 $('mute').onclick = () => { snd.on = !snd.on; store.set('snd', snd.on); if (snd.m) snd.m.gain.value = snd.on ? .5 : 0; $('mute').textContent = snd.on ? '關閉聲音' : '開啟聲音'; }; if (!snd.on) $('mute').textContent = '開啟聲音';
 function pauseT() { if (hold || FIELD?.on || ['menu', 'over', 'camp'].includes(G.mode)) return; paused = !paused; $('paused').hidden = !paused; if (paused) snd.engine(0); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && G.mode === 'fly') pauseT(); });
@@ -370,7 +379,6 @@ $('rot').onclick = () => { const c = custom[jetId]; c.turn = (c.turn + 1) % 4; o
 
 /* ---------- 迴圈 ---------- */
 let last = 0, acc = 0, frames = 0, manual = false;
-let FIELD = null;
 function frame(dt) { if (FIELD?.on) { FIELD.frame(dt); if (FIELD.scene) comp.render(); return; } if (CAMP?.active) { CAMP.update(dt); if (CAMP.gl) comp.render(); return; } if (!paused && !hold) { step(dt * slow, dt); hud(dt); } comp.render(); }
 // 畫質自動調整：太慢才降，先關光暈再降解析度；降了沒變快（例如手機省電模式鎖 30 格）就還原
 const Q = { lv: 0, max: touch ? 3 : 4, f0: 0, lock: false }, pr0 = pr;
@@ -388,12 +396,12 @@ CAMP = new Campaign({ snd, store, touch, fade, jetName: () => A.JETS[jetId].name
   launch(mis) { if (mapId !== mis.map) { setMap(mis.map); wakeM.uniforms.time = world.u.time; } start(mis); if (!far) tip(mis.objectives.join('；') + '。', 9); },
   // 戰役依陣營配機；機庫選的飛機不會被蓋掉
   crew(side, next) { const L = Object.keys(A.JETS).filter(k => A.JETS[k].side === side), m = store.get('crew', {}), c = A.JETS[jetId].side === side ? jetId : L.includes(m[side]) ? m[side] : L[0], id = next ? L[(L.indexOf(c) + 1) % L.length] : c; if (id !== jetId) setJet(id, 1); m[side] = id; store.set('crew', m); return { n: L.length, next: A.JETS[L[(L.indexOf(id) + 1) % L.length]].name }; },
-  back() { const id = store.get('jet', 'j15t'); if (A.JETS[id] && id !== jetId) setJet(id); } });
+  back() { const id = store.get('jet', 'f16v'); if (A.JETS[id] && id !== jetId) setJet(id); } });
 (async () => { for (const id of Object.keys(A.JETS)) { try { const c = await idb('readonly', s => s.get(id)); if (c) await loadGLB(c.buf, id, c.turn, c.flip); } catch { } } if (custom[jetId]) { setJet(jetId); drawMenu(); } })();
 FIELD = new Field({ snd, touch, noise, ov: o2, fade, env: w => envOf(w).texture,
   enter(s, c, e) { $('menu').hidden = $('hud').hidden = true; if (G.mode !== 'field') { clearAll(); G = { mode: 'field', t: 0 }; } rpass.scene = s; rpass.camera = c; R.toneMappingExposure = e; bloom.strength = .42; },
   leave() { o2.clearRect(0, 0, W, H); snd.engine(0); rpass.scene = scene; rpass.camera = cam; R.toneMappingExposure = world.cfg.exp; },
-  exit() { CAMP?.toMenu(); rpass.scene = scene; rpass.camera = cam; R.toneMappingExposure = world.cfg.exp; toMenu(); } }); $('fieldb').onclick = () => FIELD.menu();
+  exit() { CAMP?.toMenu(); rpass.scene = scene; rpass.camera = cam; R.toneMappingExposure = world.cfg.exp; toMenu(); } }); $('fieldb').onclick = () => FIELD.menu(); demoK = ''; drawMenu();
 $('tgo').onclick = () => { snd.init(); $('title').classList.add('off'); setTimeout(() => $('title').hidden = true, 600); };
 window.__game = { get FIELD() { return FIELD; }, field(s, dt = 1 / 30) { manual = true; for (let i = 0; i < s / dt; i++) FIELD.frame(dt); comp.render(); }, hurt, still() { manual = true; world.update(.05, cam, cam.position); comp.render(); }, get CAMP() { return CAMP; }, renderCamp(s, dt = 1 / 20) { manual = true; for (let i = 0; i < s / dt; i++) CAMP.update(dt); if (CAMP.gl) comp.render(); }, sim: d => step(d * slow, d), get G() { return G; }, get P() { return P; }, get foes() { return foes; }, get jet() { return jet; }, key, start, launch, land, refuel, manoeuvre, shootMissile, skill, setMap, setJet, cam, scene, R, clean, hurt, run(s, dt = 1 / 30) { manual = true; for (let i = 0; i < s / dt; i++) step(dt * slow, dt); hud(1); comp.render(); }, view(p, l, f = 45) { manual = true; cam.position.set(...p); cam.up.set(0, 1, 0); cam.lookAt(...l); cam.fov = f; cam.updateProjectionMatrix(); world.sea_.position.set(p[0], 0, p[2]); comp.render(); } };
 requestAnimationFrame(t => { last = t; frame(.016); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); requestAnimationFrame(loop); });
