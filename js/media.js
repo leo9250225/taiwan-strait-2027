@@ -12,5 +12,5 @@ export function cut(host, src, then, cap, step) {
   if (!src) return then(); const still = /\.(webp|jpe?g|png)$/.test(src), walk = src === MEDIA.entrance && !!src, d = document.createElement('div'); let ok = 0; d.className = 'cut' + (walk ? ' walk' : '');
   const end = () => { if (ok++) return; then(); setTimeout(() => { if (!walk) d.classList.add('out'); setTimeout(() => d.remove(), 750); }, walk ? 0 : 160); }; d.onclick = end;
   if (still) { d.style.backgroundImage = `url("${src}")`; at(d, src); setTimeout(end, walk ? 2600 : 1900); } else { const q = document.createElement('video'); Object.assign(q, { muted: true, playsInline: true, autoplay: true, src, onended: end, onerror: end }); d.append(q); q.play?.().catch(end); }
-  if (cap) { const p = document.createElement('p'); p.textContent = cap; if (step) { const s = document.createElement('small'); s.textContent = step; p.prepend(s); } d.append(p); } host.append(d);
+  if (cap) { const p = document.createElement('p'); p.textContent = cap; if (step) { const s = document.createElement('small'); s.textContent = step; p.prepend(s); } d.append(p); } host.append(d); if (still) live(d, src);
 }
