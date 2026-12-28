@@ -1,7 +1,7 @@
 // 刺蝟戰略的浮窗：從畫面下方滑出，時間停住，由玩家決定用飛彈、飛機、船艦還是保留戰力
 import { ARMS, QN, EVN, CLUES } from './hog.js';
 import { cut } from './media.js';
-import { KIT } from './aa-sim.js';
+import { KIT, hullOf } from './aa-sim.js';
 const $ = i => document.getElementById(i), TAB = { msl: '飛彈', uav: '無人機', jet: '飛機', sea: '船艦', hold: '保留戰力' };
 const tone = c => c >= 55 ? '#6fd0ff' : c >= 30 ? '#ffc65a' : '#ff6a4d', un = w => ARMS[w].uav ? w === 'kq' ? '艘' : '架' : '枚', PARK = [121.01, 24.78];
 const SHORE = { n: [121.5, 25.1], c: [120.42, 23.9], s: [120.3, 22.72] }, img = (s, a = '') => `<img src="${s}" alt="${a}" draggable="false">`;
@@ -23,7 +23,7 @@ export const HogUI = {
   },
   foe(t) {
     if (this.hs.tab) return ''; const P = (im, on, c = '') => `<i class="${on ? '' : 'ko'} ${c}">${img(im)}</i>`; if (!t.k) { const k = t.kk || 0; return P('img/j_j16.webp', 1).repeat(t.j16) + P('img/j_j20.webp', 1).repeat(t.j20) + P('img/j_j16.webp', 0).repeat(k); }
-    if (t.k === 'fleet') return t.v.map(v => P(v.t === 'l' ? 'img/u_s071.webp' : 'img/u_s052.webp', v.hp > 0, v.hp > 0 && v.hp < 2 ? 'hurt' : '')).join(''); const im = t.k === 'bm' ? 'img/u_df16.webp' : 'img/s_drone.svg'; return P(im, 1).repeat(t.n) + P(im, 0).repeat(t.n0 - t.n);
+    if (t.k === 'fleet') return t.v.map((v, i) => { const k = hullOf(t.v, i).slice(1); return P(`img/u_s${k}.webp`, v.hp > 0, `sh${v.hp > 0 && v.hp < 2 ? ' hurt' : ''}`).replace('</i>', `<b>${{ '071': '071 登陸', '052': '052D', '055': '055' }[k]}</b></i>`); }).join(''); const im = t.k === 'bm' ? 'img/u_df16.webp' : 'img/s_drone.svg'; return P(im, 1).repeat(t.n) + P(im, 0).repeat(t.n0 - t.n);
   },
   title(t) { if (!t.k) return [`${this.Z[t.z].n}`, [t.j16 && `殲-16 ×${t.j16}`, t.j20 && `殲-20 ×${t.j20}`].filter(Boolean).join('　') + (t.solo ? '，單獨逼近' : '')]; if (t.k === 'fleet') { const n = q => t.v.filter(v => v.t === q && v.hp > 0).length; return [`${this.Z[t.z].n}：登陸艦隊`, `登陸艦 ×${n('l')}　護衛艦 ×${n('e')}${t.sup ? '，雷達受壓制' : ''}`]; } if (t.k === 'bm') return [t.chip ? '新竹科學園區' : `${this.C.bases[t.base][0]}基地`, `東風-16 ${t.n} 枚來襲${t.chip ? '，高階晶片廠在目標區' : ''}`]; return [`${this.Z[t.z].n}：無人機群`, '貼著海面飛來']; },
   tabs(t) { const w = this.war, A = w.arms(t, t.k || 'air'), o = []; if (A.some(k => ARMS[k].src !== 'unit' && !ARMS[k].uav)) o.push('msl'); if (A.some(k => ARMS[k].uav)) o.push('uav'); if (t.k !== 'bm') o.push('jet', 'sea'); else if (!t.chip) o.push('jet'); o.push('hold'); return o; },
