@@ -1,4 +1,5 @@
 // 戰役流程：把狀態機的每個狀態接到畫面
+import { live } from './live.js';
 import { Machine, initialState, applyEffects, missionMods } from './state.js';
 import { localGame, FACTIONS } from './room.js';
 import { MODE_INFO, DUEL, REGIONAL, widen } from './intervention.js';
@@ -42,7 +43,7 @@ export class Campaign {
   replay() { return this.fsm.go('MISSION'); }
   show(...ids) { for (const i of ['say', 'dec', 'tm', 'card2', 'skip', 'vars', 'sum']) $(i).hidden = !ids.includes(i); }
   // 背景圖：data/campaign.json 的 backdrops 填了路徑才顯示，沒填就維持 3D 場景
-  bg(k) { const u = this.d.backdrops?.[k] || '', e = $('sbg'); if (e.dataset.u === u) return; e.dataset.u = u; if (u) e.style.backgroundImage = `url("${u}")`; e.classList.toggle('on', !!u); }
+  bg(k) { const u = this.d.backdrops?.[k] || '', e = $('sbg'); if (e.dataset.u === u) return; e.dataset.u = u; if (u) e.style.backgroundImage = `url("${u}")`; e.classList.toggle('on', !!u); live(e, u); }
   enter(s, from) {
     const o = this.o, d = this.d; this.t = 0;
     this.bg(['ESTABLISH', 'BRIEFING', 'DECISION', 'ALERT', 'TRANSITION', 'SUMMARY'].includes(s) ? 'room_' + this.side : null); if (s !== 'SANDBOX') this.sb?.stop(); const nb = ['BRIEFING', 'DECISION', 'TRANSITION', 'SANDBOX', 'SUMMARY'].includes(s); $('natb').hidden = !nb || s === 'SANDBOX'; $('nat').hidden = !nb || !(this.natOn ?? (s === 'DECISION' && innerWidth > 1100)) || s === 'TRANSITION';
