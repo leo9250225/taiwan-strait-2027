@@ -10,7 +10,7 @@ const tri = (c, x, y, a, s, col, edge) => { c.save(); c.translate(x, y); c.rotat
 
 export class Hunt {
   constructor() { this.twin = new Twin(); this.reset(); this.duo = true; }
-  reset() { this.tg = null; this.w = 0; this.off = null; this.hold = 0; this.range = 3000; this.t = 0; this.act = false; }
+  reset() { this.snap = 0; this.tg = null; this.w = 0; this.off = null; this.hold = 0; this.range = 3000; this.t = 0; this.act = false; }
   // 目標：最近的敵機，沒有敵機才是軍艦；手動換過後 5 秒內不自動換
   pick(foes, P, lock, lockT, dt) {
     this.t += dt; this.hold -= dt; const live = foes.filter(e => !e.dead && !e.T.st), air = live.filter(e => !e.T.sf), L = air.length ? air : live.filter(e => e.k === 's'), D = e => e.m.position.distanceTo(P.pos); if (!L.includes(this.tg)) this.set(null); const n = L.length ? L.reduce((a, b) => D(a) <= D(b) ? a : b) : null;
@@ -18,7 +18,9 @@ export class Hunt {
   }
   set(e) { if (e !== this.tg) { this.tg = e; } }
   next(P) { const L = [...(this.list || [])].filter(e => !e.dead).sort((a, b) => a.m.position.distanceTo(P.pos) - b.m.position.distanceTo(P.pos)); if (L.length < 2) return this.tg; this.set(L[(L.indexOf(this.tg) + 1) % L.length]); this.hold = 5; return this.tg; }
-  // 按住「追敵」：自動把機頭轉向目標
+  // 點一下「追敵」：自動轉到目標出現在前方才交回操控
+  chase(P, held, dt) { if (held) this.snap = 6; else if (this.snap > 0) { const b = this.tg && bear(P, this.tg.m.position); this.snap = !b || (Math.abs(b.yaw) < .3 && Math.abs(b.pitch) < .35) ? 0 : this.snap - dt; } return this.snap > 0; }
+  // 機頭轉向目標
   steer(P) { const e = this.tg; if (!e) return null; const p = e.m.position.clone(); if (e.vel) p.addScaledVector(e.vel, Math.min(1, p.distanceTo(P.pos) / 1200)); const b = bear(P, p); return [-clamp(b.yaw * 2.6, -1, 1), clamp(b.pitch * 2.6, -1, 1)]; }
   // 接近敵機時鏡頭轉向敵機，但一定從玩家機後看出去；敵機在後方就開後視小窗
   camera(cam, P, chase, look, floor, dt) {
