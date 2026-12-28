@@ -26,6 +26,8 @@ function terrain(touch, noise) {
 }
 
 const QUIET = { snd: { boom() { }, gun() { }, shoot() { }, noise() { }, tone() { } } };
+// 台北纏鬥繞著 101 打
+const ARENA = w => w.tower ? { mid: [w.tower.x + 330, w.tower.z + 250], half: 480, alt: 430, hit: w.hit, gh: w.gh } : {};
 export class Field {
   constructor(x) { this.x = x; this.on = false; this.cam = new THREE.PerspectiveCamera(60, 1, .5, 34000); this.key = {}; this.mouse = { x: 0, y: 0 }; this.stick = { x: 0, y: 0 }; this.ui(); this.keys(); }
   // place：場景。登陸戰固定在海灘，纏鬥可以換到其他戰場上空
@@ -40,12 +42,12 @@ export class Field {
   open() { $('fpick').hidden = false; $('field').hidden = false; $('fhud').hidden = true; $('fend').hidden = true; this.on = 'menu'; $('fpick').querySelector('button').focus(); }
   start(side) {
     this.clip(false);
-    this.x.snd.init(); { const c = this.cfg, dog = !c && this.mode === 'DOG' && [$('fjb').value, $('fjr').value]; this.build(dog ? this.arena : 'beach'); this.clear(); this.cam.clearViewOffset(); this.dog = !!dog; this.sim = new FieldSim({ seed: 1 + Math.floor(Math.random() * 1e6), mode: c?.mode || (dog ? DUEL : this.mode), world: c?.world, dog, h: this.world.h }); } $('ftabs').hidden = this.dog; if (this.view) this.view = {}; this.side = side; this.t = 0; this.sh = 0; this.view = {}; this.tags = []; this.paused = false; this.zoom = 0; this.acc = 0; this.hudT = 0; this.warnT = 0; this.stats = { kills: 0, by: {} }; this.on = 'play'; $('fpick').hidden = $('fend').hidden = $('fpause').hidden = true; $('fhud').hidden = false; $('ffeed').innerHTML = ''; this.x.enter(this.scene, this.cam, this.world.cfg.exp);
+    this.x.snd.init(); { const c = this.cfg, dog = !c && this.mode === 'DOG' && [$('fjb').value, $('fjr').value]; this.build(dog ? this.arena : 'beach'); this.clear(); this.cam.clearViewOffset(); this.dog = !!dog; this.sim = new FieldSim({ seed: 1 + Math.floor(Math.random() * 1e6), mode: c?.mode || (dog ? DUEL : this.mode), world: c?.world, dog, h: this.world.h, ...(dog ? ARENA(this.world) : {}) }); } $('ftabs').hidden = this.dog; if (this.view) this.view = {}; this.side = side; this.t = 0; this.sh = 0; this.view = {}; this.tags = []; this.paused = false; this.zoom = 0; this.acc = 0; this.hudT = 0; this.warnT = 0; this.stats = { kills: 0, by: {} }; this.on = 'play'; $('fpick').hidden = $('fend').hidden = $('fpause').hidden = true; $('fhud').hidden = false; $('ffeed').innerHTML = ''; this.x.enter(this.scene, this.cam, this.world.cfg.exp);
     this.send('JOIN', { faction: side, country: this.cfg?.country }); this.say(this.dog ? '繞到對手後方，用機砲或近距離飛彈。先擊落對手兩次獲勝。' : side === 'BLUE' ? '守住海灘，別讓 5 輛紅軍車輛突破防線。' : '掩護登陸部隊，讓 5 輛車突破防線。', 7);
   }
   // 大廳背景：兩架飛機由電腦駕駛，在選定的場景裡即時纏鬥
   demo(place, my, foe) {
-    this.cfg = null; this.arena = place; this.build(place); this.clear(); this.pair = [my, foe]; const b = ARSENAL[my].faction === 'BLUE', dog = b ? [my, foe] : [foe, my]; this.side = ARSENAL[my].faction; this.dog = true; this.sim = new FieldSim({ seed: 1 + Math.floor(Math.random() * 1e6), mode: DUEL, dog, h: this.world.h }); for (const u of this.sim.units) { u.z = u.z / 3 - 900; u.x *= 1.6; u.yaw = u.key === my ? 0 : .25; if (u.key !== my) u.z -= 190; else u.z += 150; }
+    this.cfg = null; this.arena = place; this.build(place); this.clear(); this.pair = [my, foe]; const b = ARSENAL[my].faction === 'BLUE', dog = b ? [my, foe] : [foe, my]; this.side = ARSENAL[my].faction; this.dog = true; this.sim = new FieldSim({ seed: 1 + Math.floor(Math.random() * 1e6), mode: DUEL, dog, h: this.world.h, ...ARENA(this.world) }); const [mx, mz] = this.sim.mid; for (const u of this.sim.units) { const o = u.key === my; u.x = mx + (o ? -110 : 110); u.z = mz + (o ? 420 : 60); u.yaw = o ? 0 : .25; }
     this.t = this.sh = 0; this.tags = []; this.paused = false; this.over = 0; this.dc = null; this.on = 'demo';
   }
   stopDemo() { if (this.on === 'demo') { this.on = false; this.cam.clearViewOffset(); this.clear(); } }
@@ -176,6 +178,7 @@ export class Field {
     // 空戰：畫面外最近的敵機用箭頭指方向
     if (T === 'jet') { const n = S.near(u, e => e.type === 'jet', 3500); if (n) { let [x, y, b] = this.proj(this.p(n.e)); if (b || x < 10 || x > W - 10 || y < 10 || y > H - 10) { let dx = x - W / 2, dy = y - H / 2; if (b) { dx = -dx; dy = -dy; } const a = Math.atan2(dy, dx), r = Math.min(W, H) * .36; x = W / 2 + Math.cos(a) * r; y = H / 2 + Math.sin(a) * r; c.save(); c.translate(x, y); c.fillStyle = TINT[n.e.faction]; c.font = '600 11px "Barlow Condensed","Noto Sans TC",sans-serif'; c.fillText(`[${n.e.country}] ${(n.d / 1000).toFixed(1)}km`, 0, a > 0 ? -14 : 22); c.rotate(a); c.beginPath(); c.moveTo(13, 0); c.lineTo(-7, -8); c.lineTo(-3, 0); c.lineTo(-7, 8); c.fill(); c.restore(); } } }
     // 來襲警告
+    if (u?.near && !(this.nw > this.t)) { this.nw = this.t + 1; this.say('前方建築，拉起或轉開！', 1); this.x.snd.tone(980, .1, .08); }
     const inb = u && S.inbound(u); if (inb && inb.d < 2600) { const [x, y, b] = this.proj(v(inb.m.x, inb.m.y, inb.m.z)); if (!b) { c.strokeStyle = '#ff4b33'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 9, y); c.lineTo(x, y + 9); c.lineTo(x - 9, y); c.closePath(); c.stroke(); } if ((this.warnT -= dt) <= 0) { this.warnT = clamp(inb.d / 2600, .1, .6); this.x.snd.tone(980, .07, .08); } }
     const fl = this.flash = Math.max(0, (this.flash || 0) - dt * 1.7), low = u && u.hp / u.maxHp < .3 ? .22 + Math.sin(this.t * 7) * .14 : 0; $('fflash').style.opacity = Math.max(fl, low).toFixed(2); if (low && (this.lowT = (this.lowT || 0) - dt) <= 0) { this.lowT = 1.1; this.x.snd.tone(420, .16, .05); }
     this.radar(c, W, H, u); if ((this.hudT -= dt) > 0) return; this.hudT = .1; const left = Math.max(0, TIME - S.t); $('fobj').innerHTML = this.dog ? `<span>你</span><b>${S.wins[this.side]}</b><b>${S.wins[this.side === 'BLUE' ? 'RED' : 'BLUE']}</b><span>對手</span><span>剩 ${Math.max(0, Math.ceil(180 - S.t))} 秒</span>` : `<span>${MODE_INFO[S.mode][0]}</span><b>${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</b><span>突破 <b class="${S.breach >= NEED - 2 ? 'hot' : ''}">${S.breach}/${NEED}</b></span>`; $('fwarn').textContent = inb && inb.d < 2200 ? `${inb.m.n || '飛彈'} 來襲　${(inb.d / 1000).toFixed(1)} km` : '';

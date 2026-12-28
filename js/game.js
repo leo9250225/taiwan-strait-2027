@@ -9,10 +9,12 @@ import * as A from './aircraft.js';
 import * as FL from './fleet.js';
 import { noiseTex, Particles, Tracers, Ribbon } from './fx.js';
 import { World, MAPS } from './world.js';
+import { crash } from './crash.js';
 import { Lobby } from './lobby.js';
 import { ARSENAL } from './arsenal.js';
 import { Campaign } from './campaign.js';
-import { buildAirbase, jetliner } from './extra.js';
+import { jetliner } from './extra.js';
+import { buildSongshan } from './songshan.js';
 import { makeMission } from './blue.js';
 import { Field } from './field.js';
 import { ident, drawTag, drawKill, wordOf, modelOf } from './tags.js';
@@ -64,7 +66,7 @@ function wake(p, w, l, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 
 const parkJ = (g, id, x, z, r, y) => { const j = A.JETS[id].build(); j.root.position.set(x, y + j.gearH, z); j.root.rotation.y = r; j.folds.forEach(f => f.g.rotation.z = f.s * 2.05); j.burners.forEach(b => b.visible = false); j.hook.visible = false; g.add(j.root); };
 const WORDS = { CN: { to: '返艦', on: '著艦', home: '航艦', go: '彈射', deck: '平安降回甲板', man: { launch: '電磁彈射起飛' } }, US: { to: '返艦', on: '著艦', home: '航艦', go: '彈射', deck: '平安降回甲板', man: { launch: '蒸汽彈射起飛' } }, TW: { to: '返場', on: '降落', home: '基地', go: '起飛', deck: '平安降回跑道', man: { launch: '跑道起飛', fold: 0, land: '跑道降落', refuel: 0 } } };
 const HOMES = {}, buildHome = side => {
-  const g = new THREE.Group(), s = side === 'TW' ? buildAirbase() : side === 'US' ? FL.buildWashington(touch ? 14 : 24) : FL.buildFujian(touch ? 14 : 24), E = []; g.add(s); scene.add(g);
+  const g = new THREE.Group(), s = side === 'TW' ? buildSongshan(touch) : side === 'US' ? FL.buildWashington(touch ? 14 : 24) : FL.buildFujian(touch ? 14 : 24), E = []; g.add(s); scene.add(g);
   if (side !== 'TW') { wake(s, 190, 900, -165); [[-330, -260], [360, 40]].forEach(([x, z], i) => { const d = side === 'US' ? FL.UNITS[i ? 'mccampbell' : 'shoup'].build() : i ? FL.RED.s052('172') : FL.RED.s055('101'); d.position.set(x, 0, z); g.add(d); wake(d, 80, 420, -80); E.push({ m: d, cd: rnd(4, 12) }); }); parkJ(s, side === 'US' ? 'fa18e' : 'j15t', 24.5, side === 'US' ? 112 : 80, -1.3, s.deckY); parkJ(s, side === 'US' ? 'f35c' : 'j15t', 22.5, side === 'US' ? 136 : 106, -1.3, s.deckY); }
   return { g, s, E, side };
 };
@@ -118,7 +120,7 @@ function spawn(k, i, boss, id) {
   const F = FL.FORCES[G.mis?.force || G.force][k], U = FL.UNITS[id || F[(G.sn[k] = (G.sn[k] ?? -1) + 1) % F.length]], T = { ...TYPES[k], ...(U.hp && { hp: U.hp }), ...(U.spd && { spd: U.spd }) }, m = U.build(), e = { k, T, U, n: U.n + (boss && k === 's' ? '（旗艦）' : ''), hp: T.hp * (boss ? 2.6 : 1), r: U.r || T.r, m, yaw: 0, pitch: 0, roll: 0, vel: v(0, 0, 0), cd: rnd(3, 9), gcd: rnd(1, 3), brk: 0, boss, ph: rnd(9), scale: 1 };
   e.max = e.hp; const city = mapId === 'city', a = i * 1.3 - 1.4;
   if (k === 's') m.position.set(city ? -1200 + i * 900 : [-700, 700, -1700, 1900, 100][i % 5], 0, city ? -1500 : -2050 - (i % 3) * 420);
-  else { const d = k === 'h' ? 0 : 900; m.position.set(P.pos.x * .3 + a * 620, k === 'h' ? 380 + i * 50 : k === 'b' ? 800 + i * 90 : 560 + i * 70, (city ? -3600 : -3300) - d - Math.abs(a) * 220); m.position.y = Math.max(m.position.y, world.h(m.position.x, m.position.z) + 160); }
+  else { const d = k === 'h' ? 0 : 900; m.position.set(P.pos.x * .3 + a * 620, k === 'h' ? 380 + i * 50 : k === 'b' ? 800 + i * 90 : 560 + i * 70, (city ? -3500 : -3300) - (city ? d * .5 : d) - Math.abs(a) * 220); m.position.y = Math.max(m.position.y, world.h(m.position.x, m.position.z) + 160); }
   const B = G.mis?.from; if (B && k !== 's') { const s = Math.sign(B[1]); m.position.x = B[0] * .6 + a * 620; m.position.z = (G.mis.start[2] + B[1]) / 2 + s * Math.abs(a) * 220; m.position.y = Math.max(560 + i * 70, world.h(m.position.x, m.position.z) + 160); } if (B && k === 's' && G.mis.fleetAt) m.position.set(G.mis.fleetAt[0] + (i % 3 - 1) * 800, 0, G.mis.fleetAt[1] - (i % 2) * 300);
   e.yaw = k === 's' ? (i % 2 ? 1.2 : -1.3) : B && B[1] > 0 ? 0 : Math.PI; m.rotation.order = 'YXZ'; m.rotation.y = e.yaw; if (k === 's') U.small ? wake(m, 34, 260, -28) : wake(m, 80, 420, -80); if (k !== 's' && k !== 'b') m.scale.multiplyScalar(1.25); scene.add(m); foes.push(e);
 }
@@ -198,13 +200,16 @@ function updFly(dt) {
     if (k >= 1) { P.man = null; if (M.k === 'inv' || M.k === 'brk') P.oz = 0, oz = 0; }
   } else { if (!iy) pr_ = -P.pitch * .35; if (P.oz > 3) P.oz = 0; }
   // 地形規避
-  const la = 1.5, px = P.pos.x + P.dir.x * P.spd * la, pz = P.pos.z + P.dir.z * P.spd * la, g0 = Math.max(0, world.h(P.pos.x, P.pos.z)), g1 = Math.max(0, world.h(px, pz), world.h(P.pos.x + P.dir.x * P.spd * .7, P.pos.z + P.dir.z * P.spd * .7)), clr = 16, need = g1 + clr + 14 - (P.pos.y + P.dir.y * P.spd * la);
+  const la = 1.5, px = P.pos.x + P.dir.x * P.spd * la, pz = P.pos.z + P.dir.z * P.spd * la, wg = world.gh || world.h, g0 = Math.max(0, wg(P.pos.x, P.pos.z)), g1 = Math.max(0, wg(px, pz), wg(P.pos.x + P.dir.x * P.spd * .7, P.pos.z + P.dir.z * P.spd * .7)), clr = 16, need = g1 + clr + 14 - (P.pos.y + P.dir.y * P.spd * la);
   G.pull = need > 0; if (need > 0) pr_ = Math.max(pr_, clamp((clamp(need * .012, .05, 1.25) - P.pitch) * 4, 0, 2.2)); if (P.pos.y > 2600) pr_ = Math.min(pr_, -(P.pitch + .1) * 1.5);
   P.pr = damp(P.pr || 0, pr_, 5, dt); P.yr = damp(P.yr || 0, yr, 4, dt); P.pitch = clamp(P.pitch + P.pr * dt, -1.2, 1.5); P.yaw += P.yr * dt; P.roll = damp(P.roll, rollT, 4.5, dt);
   P.ox = damp(P.ox, ox, 7, dt); P.oz = M && (M.k === 'inv' || M.k === 'brk') ? oz : damp(P.oz, oz, 7, dt); if (!P.man && Math.abs(P.oz) > 5) P.oz = 0;
   spdT -= Math.sin(P.pitch) * 45; if (P.fuel <= 0) spdT = Math.min(spdT, 140); P.spd = damp(P.spd, spdT, .9, dt); P.dir.copy(dirOf(P.yaw, P.pitch)); P.pos.addScaledVector(P.dir, P.spd * dt);
   if (P.pos.y < g0 + clr) { if (g0 + clr - P.pos.y > 45) damage(26 * dt, P.pos); P.pos.y = damp(P.pos.y, g0 + clr, 7, dt); }
-  if (world.tower) { const T = world.tower, dx = P.pos.x - T.x, dz = P.pos.z - T.z, r = Math.hypot(dx, dz); if (P.pos.y < 520 && r < 48) { damage(30); P.inv = 1.2; P.pos.x = T.x + dx / r * 62; P.pos.z = T.z + dz / r * 62; P.yaw = Math.atan2(-dx, -dz); fx.boom(P.pos, .8); } }
+  if (world.hit) {
+    G.bc = Math.max(0, (G.bc || 0) - dt); const b = P.alive && G.mode === 'fly' && world.hit(P.pos.x, P.pos.y, P.pos.z); if (b) { const c = crash(b, P.pos, P.yaw, P.pitch, P.spd); fx.boom(P.pos, .7); snd.boom(.6); P.yaw = c.yaw; P.pitch = c.pitch; P.spd *= .78; P.man = null; if (!G.bc) { G.bc = .6; P.inv = 0; G.crash = 1; damage(c.dmg); if (P.alive) { G.crash = 0; tip('撞上建築，機體受損。', 2); } } }
+    else { const q = s => world.hit(P.pos.x + P.dir.x * P.spd * s, P.pos.y + P.dir.y * P.spd * s, P.pos.z + P.dir.z * P.spd * s, 7); if ((q(.5) || q(1) || q(1.5)) && !(G.bw > G.clock)) { G.bw = G.clock + 1; tip('前方建築，拉起或轉開！', 1); snd.tone(980, .1, .08); } }
+  }
   const far = Math.hypot(P.pos.x, P.pos.z + 2600); if (far > 7600) { const a = Math.atan2(P.pos.x, P.pos.z + 2600); P.yaw += clamp(wrap(a - P.yaw), -1, 1) * dt * 1.8; if (!G.edge || G.edge < G.clock) { G.edge = G.clock + 6; tip('離開戰區，自動轉回。', 3); } }
   P.ab = damp(P.ab, boost || M?.k === 'zoom' ? 1 : .28, 5, dt); P.fuel = Math.max(0, P.fuel - dt * (boost ? .85 : .28)); if (P.fuel < 20 && !G.lowf) { G.lowf = 1; tip(W_().man.refuel === 0 ? `燃油不足，${touch ? '按「返場補給」' : '按 L 返場'}。` : '燃油不足，按 R 呼叫加油機。'.replace('按 R', touch ? '按「加油」' : '按 R'), 5); } if (P.fuel > 30) G.lowf = 0;
   for (const k of ['gunCd', 'mCd', 'skCd', 'sk', 'inv', 'bay']) P[k] = Math.max(0, (P[k] || 0) - dt); G.refCd -= dt; G.emCd -= dt;
@@ -259,15 +264,15 @@ const cinem = (p, l, fov, dt, k = 99) => { camP.lerp(p, 1 - Math.exp(-k * dt)); 
 let fov = 55; function setFov(f, dt) { if (W < H) f = Math.min(92, f * 1.35); fov = damp(fov, f, 4, dt); if (Math.abs(cam.fov - fov) > .02) { cam.fov = fov; cam.updateProjectionMatrix(); } }
 
 function airborne() {
-  const S = far && (G.mis?.start || [0, 620, 0, 0]); if (S) { P.pos.set(S[0], S[1], S[2]); P.yaw = S[3]; P.pitch = .02; P.spd = 210; msl.forEach(m => { if (!m.own) m.lost = 1; }); rib.forEach(r => r.clear()); } G.mode = 'fly'; P.inv = 2; P.ab = 1; P.roll = P.pr = P.yr = 0; jet.gearK = 0; pose(); P.dir.copy(dirOf(P.yaw, P.pitch)); if (S) { camP.copy(P.pos).addScaledVector(P.dir, -40).add(v(0, 9, 0)); camL.copy(P.pos).addScaledVector(P.dir, 70); } done('launch'); G.nextW = 1.2;
+  const S = far && (G.mis?.start || (mapId === 'city' ? [-160, 600, -1750, -.08] : [0, 620, 0, 0])); if (S) { P.pos.set(S[0], S[1], S[2]); P.yaw = S[3]; P.pitch = .02; P.spd = 210; msl.forEach(m => { if (!m.own) m.lost = 1; }); rib.forEach(r => r.clear()); } G.mode = 'fly'; P.inv = 2; P.ab = 1; P.roll = P.pr = P.yr = 0; jet.gearK = 0; pose(); P.dir.copy(dirOf(P.yaw, P.pitch)); if (S) { camP.copy(P.pos).addScaledVector(P.dir, -40).add(v(0, 9, 0)); camL.copy(P.pos).addScaledVector(P.dir, 70); } done('launch'); G.nextW = 1.2;
   const sd = home(), wj = A.JETS[sd === 'CN' ? jetId === 'j35' ? 'j15dt' : 'j35' : sd === 'US' ? jetId === 'f35c' ? 'fa18e' : 'f35c' : 'f16v'], w = wj.build(); if (G.wing) scene.remove(G.wing.m); w.gear.visible = false; w.hook.visible = false; w.burners.forEach(b => b.flame.scale.y = .5); w.root.position.copy(P.pos).add(v(-60, 20, 60)); scene.add(w.root); G.wing = { m: w.root, cd: 9, n: wj.name, w: wj.w[0] }; if (S) { tip(G.mis ? G.mis.objectives.join('；') + '。' : '已抵達戰區。', 7); if (G.wave < 0) G.arr = 1; }
 }
 function step(dt, raw) {
   G.t += dt; if (G.q?.length) { const due = []; G.q = G.q.filter(x => (x.s -= dt) > 0 || !due.push(x)); due.forEach(x => x.f()); } G.clock = (G.clock || 0) + dt; ship.jbd.position.y = dY + .17 - Math.sin(ship.jbd.rotation.x) * 2.4; A.M.flame.uniforms.t.value = G.clock; const c = at(ship.cat);
   escorts.forEach((e, i) => { e.m.rotation.z = Math.sin(G.clock * .5 + i) * .012; });
   if (G.mode === 'menu') {
-    const c = at(ship.stage || ship.cat), base = v(c.x, dY + jet.gearH, c.z), big = jet.L < 16 ? .74 : 1; jet.holder.position.copy(base); jet.holder.rotation.set(0, 0, 0); jet.root.rotation.set(0, 0, 0); jet.fold = damp(jet.fold, Math.sin(G.t * .35 - 1.1) > .55 ? 1 : 0, 2.2, dt); if (jet.doors) jet.bayK = 0; pose(); burn(0); ship.jbd.rotation.x = 0;
-    const a = -.62 + Math.sin(G.t * .13) * .35 + spin, r = (W < H ? 40 : 29) * big, off = W > H ? -2.5 : 0; const p = v(c.x + Math.sin(a) * r, dY + 4.6 + Math.sin(G.t * .17) * 1.4, c.z - Math.cos(a) * r), l = base.clone().add(v(-Math.cos(a) * -off * -1, W < H ? -5 : -.2, -Math.sin(a) * -off * -1)); if (off) { l.set(base.x + Math.cos(a) * off, base.y, base.z + Math.sin(a) * off); } if (G.t < .1) { camP.copy(p); camL.copy(l); } cinem(p, l, 46, dt, 5); P = null; world.update(dt, cam, base);
+    const c = at(ship.stage || ship.cat), base = v(c.x, dY + jet.gearH, c.z), big = jet.L < 16 ? .74 : 1; jet.holder.position.copy(base); jet.holder.rotation.set(0, ship.stageYaw || 0, 0); jet.root.rotation.set(0, 0, 0); jet.fold = damp(jet.fold, Math.sin(G.t * .35 - 1.1) > .55 ? 1 : 0, 2.2, dt); if (jet.doors) jet.bayK = 0; pose(); burn(0); ship.jbd.rotation.x = 0;
+    const SY = ship.stageYaw || 0, a = SY - .62 + Math.sin(G.t * .13) * (SY ? .1 : .35) + spin, r = (W < H ? 40 : 29) * big, off = W > H ? $('title').hidden ? -2.5 : 4.5 : 0; const p = v(c.x + Math.sin(a) * r, dY + 4.6 + Math.sin(G.t * .17) * 1.4, c.z - Math.cos(a) * r), l = base.clone().add(v(-Math.cos(a) * -off * -1, W < H ? -5 : -.2, -Math.sin(a) * -off * -1)); if (off) { l.set(base.x + Math.cos(a) * off, base.y, base.z + Math.sin(a) * off); } if (SY) l.y += W < H ? .6 : 1.9; if (G.t < .1) { camP.copy(p); camL.copy(l); } cinem(p, l, 46, dt, 5); P = null; world.update(dt, cam, base);
   } else if (G.mode === 'deck') {
     jet.fold = Math.max(0, jet.fold - dt * .75); pose(); syncJet(); burn(clamp(G.t - 1, 0, .4)); ship.jbd.rotation.x = damp(ship.jbd.rotation.x, -.95, 2, dt); snd.engine(.4 + .2 * Math.min(1, G.t)); $('launch').style.opacity = jet.fold > .05 ? .45 : 1;
     cinem(P.pos.clone().add(v(9 + Math.sin(G.t * .2) * 3, 4.2, 25)), P.pos.clone().add(v(0, 1.5, -14)), 58, dt, 2.6); if (jet.jd !== 1 && jet.fold <= 0) { jet.jd = 1; snd.tone(660, .12, .08, 'sine'); }
@@ -299,7 +304,7 @@ function step(dt, raw) {
 }
 function end(win) {
   if (G.over) return; G.over = 1; G.mode = 'over'; snd.engine(0); $('hud').hidden = true; const n = Object.keys(G.man).length, J = A.JETS[jetId], tot = Math.round(G.pts + (win ? 300 + P.hp * 2 : 0)), k = jetId + (G.mis?.id || mapId), b = store.get('best', {}), nb = tot > (b[k] || 0); if (nb) { b[k] = tot; store.set('best', b); }
-  const T = G.lost ? G.lost : win ? '任務完成' : '座機被擊落'; $('rechoose').hidden = !G.mis; $('nexts').hidden = true; $('endt').textContent = T; $('ends').textContent = win ? `${J.name} ${W_().deck}。` : `你撐到第 ${G.wave + 1} 波。留意來襲警告，早一點放熱焰彈。`; $('endd').innerHTML = [['擊毀敵軍', G.kills], ['飛行動作', n + '/' + MANS().length], ['總分', tot], ['最佳紀錄', b[k] + (nb ? '（新）' : '')]].map(([a, c]) => `<dt>${a}</dt><dd>${c}</dd>`).join(''); if (G.why) $('ends').textContent = G.why; $('end').hidden = false; $('again').focus(); if (G.mis) CAMP.missionEnd(win, G.m.result());
+  const T = G.lost ? G.lost : win ? '任務完成' : G.crash ? '撞上建築墜毀' : '座機被擊落'; $('rechoose').hidden = !G.mis; $('nexts').hidden = true; $('endt').textContent = T; $('ends').textContent = win ? `${J.name} ${W_().deck}。` : `你撐到第 ${G.wave + 1} 波。${G.crash ? '低空飛越市區時留意「前方建築」警告，提早拉起。' : '留意來襲警告，早一點放熱焰彈。'}`; $('endd').innerHTML = [['擊毀敵軍', G.kills], ['飛行動作', n + '/' + MANS().length], ['總分', tot], ['最佳紀錄', b[k] + (nb ? '（新）' : '')]].map(([a, c]) => `<dt>${a}</dt><dd>${c}</dd>`).join(''); if (G.why) $('ends').textContent = G.why; $('end').hidden = false; $('again').focus(); if (G.mis) CAMP.missionEnd(win, G.m.result());
 }
 
 /* ---------- HUD ---------- */
@@ -402,6 +407,7 @@ FIELD = new Field({ snd, touch, noise, ov: o2, fade, env: w => envOf(w).texture,
   enter(s, c, e) { $('menu').hidden = $('hud').hidden = true; if (G.mode !== 'field') { clearAll(); G = { mode: 'field', t: 0 }; } rpass.scene = s; rpass.camera = c; R.toneMappingExposure = e; bloom.strength = .42; },
   leave() { o2.clearRect(0, 0, W, H); snd.engine(0); rpass.scene = scene; rpass.camera = cam; R.toneMappingExposure = world.cfg.exp; },
   exit() { CAMP?.toMenu(); rpass.scene = scene; rpass.camera = cam; R.toneMappingExposure = world.cfg.exp; toMenu(); } }); $('fieldb').onclick = () => FIELD.menu(); demoK = ''; drawMenu();
-$('tgo').onclick = () => { snd.init(); $('title').classList.add('off'); setTimeout(() => $('title').hidden = true, 600); };
+if (jetId !== 'f16v') setJet('f16v', 1); // 開場固定是松山機場與 F-16V
+$('tgo').onclick = () => { snd.init(); setJet(store.get('jet', 'f16v')); drawMenu(); $('title').classList.add('off'); setTimeout(() => $('title').hidden = true, 600); };
 window.__game = { get FIELD() { return FIELD; }, field(s, dt = 1 / 30) { manual = true; for (let i = 0; i < s / dt; i++) FIELD.frame(dt); comp.render(); }, hurt, still() { manual = true; world.update(.05, cam, cam.position); comp.render(); }, get CAMP() { return CAMP; }, renderCamp(s, dt = 1 / 20) { manual = true; for (let i = 0; i < s / dt; i++) CAMP.update(dt); if (CAMP.gl) comp.render(); }, sim: d => step(d * slow, d), get G() { return G; }, get P() { return P; }, get foes() { return foes; }, get jet() { return jet; }, key, start, launch, land, refuel, manoeuvre, shootMissile, skill, setMap, setJet, cam, scene, R, clean, hurt, run(s, dt = 1 / 30) { manual = true; for (let i = 0; i < s / dt; i++) step(dt * slow, dt); hud(1); comp.render(); }, view(p, l, f = 45) { manual = true; cam.position.set(...p); cam.up.set(0, 1, 0); cam.lookAt(...l); cam.fov = f; cam.updateProjectionMatrix(); world.sea_.position.set(p[0], 0, p[2]); comp.render(); } };
 requestAnimationFrame(t => { last = t; frame(.016); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); requestAnimationFrame(loop); });

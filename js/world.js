@@ -4,8 +4,27 @@ import * as THREE from 'three';
 const fract = x => x - Math.floor(x), hash = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
 export function vn(x, y) { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }
 export const fbm = (x, y, o = 5) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * vn(x, y); x = x * 2.03 + 17; y = y * 2.03 + 9; a *= .5; } return s; };
-const ridge = (x, y) => { let s = 0, a = .5; for (let i = 0; i < 5; i++) { s += a * (1 - Math.abs(vn(x, y) * 2 - 1)); x = x * 2.1 + 5; y = y * 2.1 + 3; a *= .5; } return s; };
+export const ridge = (x, y) => { let s = 0, a = .5; for (let i = 0; i < 5; i++) { s += a * (1 - Math.abs(vn(x, y) * 2 - 1)); x = x * 2.1 + 5; y = y * 2.1 + 3; a *= .5; } return s; };
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+// 城市建築外牆：窗格與少數亮燈
+export function cityMat(sx, sy, o = { roughness: .55, metalness: .25 }) {
+  const m = new THREE.MeshStandardMaterial(o); sx = sx.toFixed(2); sy = sy.toFixed(2);
+  m.onBeforeCompile = s => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 bq=vec4(position,1.);\n#ifdef USE_INSTANCING\nbq=instanceMatrix*bq;\n#endif\nbW=(modelMatrix*bq).xyz;bN=normal;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;float bG=0.;float bh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}').replace('#include <color_fragment>', `#include <color_fragment>
+        if(abs(bN.y)<.7){vec2 q=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/vec2(${sx},${sy});vec2 f=fract(q),w=fwidth(q);float a=smoothstep(.14,.2,f.x)*smoothstep(.14,.2,1.-f.x)*smoothstep(.22,.3,f.y)*smoothstep(.1,.16,1.-f.y);a=mix(a,.5,smoothstep(.25,.7,max(w.x,w.y)));float r=bh(floor(q));bG=a*step(.965,r)*(1.-smoothstep(.3,.8,w.x));diffuseColor.rgb*=mix(1.,.34+r*.3,a)*(.6+.4*smoothstep(0.,60.,bW.y));}else diffuseColor.rgb*=.62;`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.5,.85,.4)*bG*.9;');
+  };
+  m.customProgramCacheKey = () => 'city' + sx + sy; return m;
+}
+// 台北 101：八段式，高約 508 公尺
+export function buildTower101() {
+  const tm = cityMat(3.6, 4.2, { color: '#4d7c78', roughness: .28, metalness: .6 });
+    const tg = new THREE.Group(); /* 1 單位 1 公尺，塔高約 508 公尺 */ const fr = (r0, r1, h, y, m = tm) => { const e = new THREE.Mesh(new THREE.CylinderGeometry(r1 * 1.414, r0 * 1.414, h, 4, 1), m); e.geometry = e.geometry.toNonIndexed(); e.geometry.computeVertexNormals(); e.geometry.rotateY(Math.PI / 4); e.position.y = y + h / 2; tg.add(e); return y + h; };
+    const trim = tg.trim = new THREE.MeshStandardMaterial({ color: '#8fa8a2', roughness: .4, metalness: .5 }); let y = fr(38, 28, 112, 0); y = fr(30, 30, 4, y, trim); for (let i = 0; i < 8; i++) { y = fr(24.5, 30, 33, y); y = fr(31.5, 31.5, 1.8, y, trim); } y = fr(17, 17, 18, y); y = fr(12, 10, 14, y, trim); y = fr(6, 5, 16, y); const sp = new THREE.Mesh(new THREE.CylinderGeometry(.5, 3, 62, 8), trim); sp.position.y = y + 31; tg.add(sp);
+  return tg;
+}
 
 export const MAPS = {
   kinma: { name: '金門、馬祖', sub: '第一戰場', geo: 'kinma', zen: [.07, .19, .42], hor: [.6, .7, .78], sunC: [3.2, 2.9, 2.4], sun: [-.5, .5, -.6], fog: .00008, deep: [.008, .04, .055], cloud: .5, amb: 1, sunI: 3.3, exp: .82, dark: 0 },
@@ -135,26 +154,22 @@ export class World {
     const hf = (x, z) => { const c = sm(-2520, -2640, z), rv = sm(95, 170, river(x, z)); const m = sm(-6700, -9300, z + Math.abs(x) * .16 + (fbm(x * .0005, 4, 3) - .5) * 1500); const side = sm(4300, 7400, Math.abs(x)) * sm(-2700, -4400, z); return -22 + c * 27 * (.05 + rv * .95) + ridge(x * .00042, z * .00042) ** 1.5 * 1250 * Math.max(m, side * .75) + fbm(x * .004, z * .004, 4) * 90 * m; };
     this.h = (x, z) => Math.max(hf(x, z), this.bh(x, z));
     this.terrain(0, -7400, 26000, 9800, touch ? 170 : 240, touch ? 90 : 130, hf, (x, y, z, ny) => { const f = fbm(x * .006, z * .006, 3); return y < 14 ? f > .47 ? [.03, .05, .025] : [.045 + f * .04, .047 + f * .04, .05 + f * .04] : [.04 + f * .05, .065 + f * .05, .04 + f * .03]; });
-    const cell = 82, grid = new Map(), key = (x, z) => Math.round(x / cell) + ',' + Math.round(z / cell); this.bh = (x, z) => grid.get(key(x, z)) ?? -99;
-    const B = [], T = this.tower = new THREE.Vector3(420, 4, -3750);
+    const cell = 82, grid = new Map(), key = (x, z) => Math.round(x / cell) + ',' + Math.round(z / cell); const T = this.tower = new THREE.Vector3(420, 4, -3750); this.bh = (x, z) => Math.hypot(x - T.x, z - T.z) < 46 ? 470 : grid.get(key(x, z)) ?? -99;
+    const B = [], cells = new Map(), put = b => { const k = key(b[0], b[2]); (cells.get(k) || cells.set(k, []).get(k)).push(b); };
+    // 碰撞：gh 是不含建築的地面；hit 傳回撞到的建築面法線與陷入深度
+    this.gh = hf; this.hit = (x, y, z, r = 5) => {
+      const box = (cx, cz, w, d, top) => { const dx = x - cx, dz = z - cz, px = w + r - Math.abs(dx), pz = d + r - Math.abs(dz), py = top + r * .5 - y; if (px <= 0 || pz <= 0 || py <= 0) return null; return py < 9 && py < px && py < pz ? { nx: 0, ny: 1, nz: 0, d: py } : px < pz ? { nx: Math.sign(dx) || 1, ny: 0, nz: 0, d: px } : { nx: 0, ny: 0, nz: Math.sign(dz) || 1, d: pz }; };
+      if (y < 540 && Math.hypot(x - T.x, z - T.z) < 90) { const q = y - T.y, hw = q < 116 ? 38 - q * .09 : q < 396 ? 29 : q < 430 ? 14 : 4; return box(T.x, T.z, hw, hw, 512); }
+      if (y > 330) return null; const i = Math.round(x / cell), j = Math.round(z / cell); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of cells.get((i + a) + ',' + (j + b)) || []) { const h = box(q[0], q[2], q[3] / 2, q[4] / 2, q[1] + 2); if (h) return h; } return null; };
     for (let i = -58; i <= 58; i++) for (let j = 33; j <= 92; j++) {
       const x = i * cell, z = -j * cell; if (hf(x, z) < 3 || hf(x, z) > 60 || river(x, z) < 210 || Math.hypot(x - T.x, z - T.z) < 190) continue; if (i % 7 === 0 || j % 6 === 0 || (Math.abs(x - 500) < 540 && Math.abs(z + 2950) < 200)) continue;
       const den = fbm(x * .0009 + 3, z * .0009, 3), near = Math.exp(-((x - T.x) ** 2 + (z - T.z) ** 2) / 2.4e6), r = hash(i, j), h = 16 + 38 * r + Math.max(0, den - .42) * 240 * r + near * 90 * r * r + (r > .975 ? 85 : 0);
       const n = r < .4 && !touch ? 2 : 1; for (let k = 0; k < n; k++) { const w = (n > 1 ? 30 : 42) + hash(j, i + k) * 24, d = (n > 1 ? 30 : 42) + hash(j + 7, i + k) * 24; B.push([x + (n > 1 ? (k - .5) * 36 : 0), h * (1 - k * .3), z + (hash(i + k, j + 3) - .5) * 14, w, d, hash(i * 3 + k, j)]); }
       grid.set(key(x, z), h + 5);
     }
-    const mat = new THREE.MeshStandardMaterial({ roughness: .55, metalness: .25 });
-    const win = (sx, sy, base) => s => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 bq=vec4(position,1.);\n#ifdef USE_INSTANCING\nbq=instanceMatrix*bq;\n#endif\nbW=(modelMatrix*bq).xyz;bN=normal;`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;float bG=0.;float bh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}').replace('#include <color_fragment>', `#include <color_fragment>
-        if(abs(bN.y)<.7){vec2 q=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/vec2(${sx},${sy});vec2 f=fract(q),w=fwidth(q);float a=smoothstep(.14,.2,f.x)*smoothstep(.14,.2,1.-f.x)*smoothstep(.22,.3,f.y)*smoothstep(.1,.16,1.-f.y);a=mix(a,.5,smoothstep(.25,.7,max(w.x,w.y)));float r=bh(floor(q));bG=a*step(.965,r)*(1.-smoothstep(.3,.8,w.x));diffuseColor.rgb*=mix(1.,.34+r*.3,a)*(.6+.4*smoothstep(0.,60.,bW.y));}else diffuseColor.rgb*=.62;`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.5,.85,.4)*bG*.9;');
-    }; mat.onBeforeCompile = win('4.2', '3.9');
+    B.forEach(put); const mat = cityMat(4.2, 3.9);
     const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), mat, B.length), o = new THREE.Object3D(), pal = ['#a7a59f', '#8f949a', '#b8b2a5', '#77808a', '#9c8f84', '#c1c3c2']; B.forEach((b, i) => { o.position.set(b[0], 2, b[2]); o.scale.set(b[3], b[1], b[4]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color(pal[b[5] * 6 | 0]).multiplyScalar(.62 + b[5] * .3)); }); im.frustumCulled = false; this.g.add(im);
-    // 八段式摩天塔
-    const tm = new THREE.MeshStandardMaterial({ color: '#4d7c78', roughness: .28, metalness: .6 }); tm.onBeforeCompile = win('3.6', '4.2'); tm.customProgramCacheKey = () => 'tower';
-    const tg = new THREE.Group(); tg.position.copy(T); /* 1 單位 1 公尺，塔高約 508 公尺 */ this.g.add(tg); const fr = (r0, r1, h, y, m = tm) => { const e = new THREE.Mesh(new THREE.CylinderGeometry(r1 * 1.414, r0 * 1.414, h, 4, 1), m); e.geometry = e.geometry.toNonIndexed(); e.geometry.computeVertexNormals(); e.geometry.rotateY(Math.PI / 4); e.position.y = y + h / 2; tg.add(e); return y + h; };
-    const trim = this.trim = new THREE.MeshStandardMaterial({ color: '#8fa8a2', roughness: .4, metalness: .5 }); let y = fr(38, 28, 112, 0); y = fr(30, 30, 4, y, trim); for (let i = 0; i < 8; i++) { y = fr(24.5, 30, 33, y); y = fr(31.5, 31.5, 1.8, y, trim); } y = fr(17, 17, 18, y); y = fr(12, 10, 14, y, trim); y = fr(6, 5, 16, y); const sp = new THREE.Mesh(new THREE.CylinderGeometry(.5, 3, 62, 8), trim); sp.position.y = y + 31; tg.add(sp);
+    const tg = buildTower101(); tg.position.copy(T); this.g.add(tg); this.trim = tg.trim;
     for (const [x, z, w, h] of [[-1500, -3300, 62, 1150], [-750, -4300, 46, 1300], [1500, -3500, 120, 1500], [1980, -3150, 74, 950], [2700, -4500, 58, 1100], [-3100, -4700, 56, 1200], [-150, -5600, 46, 1100], [3600, -3600, 50, 950], [-3900, -3300, 60, 1050]]) { let b = Math.max(this.bh(x, z), 8); this.column(x, b - 8, z, w, h); }
     this.islands = []; this.places = [['台北 101', 420, 540, -3750], ['松山機場', 500, 90, -2950], ['淡水河', -2290, 60, -2900]];
   }

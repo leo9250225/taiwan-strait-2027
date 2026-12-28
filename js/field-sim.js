@@ -1,5 +1,6 @@
 // 聯合戰場的權威模擬：純資料、不碰畫面，可直接在 Node 伺服器執行。
 // 座標單位公尺。z > 0 是台灣西岸（虛構海灘），z < -4600 是對岸。yaw 0 朝 -z
+import { crash } from './crash.js';
 import { ARSENAL, SUPPORT, CREW } from './arsenal.js';
 import { active, DUEL, REGIONAL, GLOBAL, widen } from './intervention.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
@@ -20,8 +21,8 @@ const BIAS = { DUEL_ONLY: { BLUE: [.34, 1.9], RED: [.45, 1.6] }, REGIONAL_WAR: {
 
 export class FieldSim {
   // mode：介入程度；world：戰略層數值（可省略），影響飛彈存量、補彈、防空網與盟軍抵達時間
-  constructor({ seed = 7, bias = { BLUE: .7, RED: 1.25 }, mode = GLOBAL, world: w = {}, dog = null, h = ground } = {}) {
-    this.dog = dog; this.h = h; this.wins = { BLUE: 0, RED: 0 };
+  constructor({ seed = 7, bias = { BLUE: .7, RED: 1.25 }, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null } = {}) {
+    this.dog = dog; this.hit = hit; this.gh = gh; this.h = h; this.mid = mid; this.half = half; this.alt = alt; this.zc = dog && mid[1] !== -1100 ? mid[1] : null; this.wins = { BLUE: 0, RED: 0 };
     this.bias = bias; this.mode = mode; this.w = { ammo: w.Red_Ammo_Stockpile ?? 100, energy: w.Blue_Energy_Level ?? 100, net: w.Taiwan_Air_Defense || 'INTACT', ac: w.Initial_Air_Control ?? 50, hours: w.Coalition_Response_Hours ?? 0, korea: w.Korea_US_Forces || 'AVAILABLE' }; this.allyAt = mode === DUEL ? Infinity : Math.min(130, Math.max(0, this.w.hours - 6) * 3);
     this.rs = seed; this.t = 0; this.id = 0; this.units = []; this.shots = []; this.ev = []; this.players = {}; this.seq = 0; this.breach = 0; this.over = null; this.fxT = { scanB: 0, scanR: 0, jamB: 0 }; this.pool = { z05: 13, t99a: 7, m1a2t: 6, cm34: 5, type10: 3 }; this.kills = { BLUE: 0, RED: 0 }; this.queue = []; this.sup = SUPPORT.filter(s => s.do).map(s => ({ ...s, next: s.at })); this.landT = 20; this.raidT = 24; this.ammoT = 0;
     const S = (k, x, z, y, yaw) => { const c = ARSENAL[k].country; if (c === 'TW' || c === 'CN') this.spawn(k, x, z, y, yaw); else this.allies.push([k, x, z, y, yaw]); };
@@ -36,7 +37,7 @@ export class FieldSim {
     if (this.allyAt <= 0) this.arrive();
   }
   // 雙機纏鬥：迎頭進入，先擊落對手兩次的人獲勝
-  round() { this.units = []; this.shots = []; this.nextR = 0; [[this.dog[0], -70, -700, 0], [this.dog[1], 70, -1500, Math.PI]].forEach(([k, x, z, yaw]) => { const u = this.spawn(k, x, z, 720, yaw); u.w = CLOSE[k]; u.msl = 2; u.cm = 6; u.inv = 2; u.cd.m = 7; }); }
+  round() { this.units = []; this.shots = []; this.nextR = 0; const [cx, cz] = this.mid, e = this.half; [[this.dog[0], cx - 70, cz + e, 0], [this.dog[1], cx + 70, cz - e, Math.PI]].forEach(([k, x, z, yaw]) => { const u = this.spawn(k, x, z, this.alt, yaw); u.w = CLOSE[k]; u.msl = 2; u.cm = 6; u.inv = 2; u.cd.m = 7; }); }
   has(c) { return active(this.mode, c); }
   // 盟軍進場：開局就到，或等外部介入倒數結束
   arrive() { this.allied = true; for (const a of this.allies) if (this.has(ARSENAL[a[0]].country) && !(a[0] === 'fa18e' && this.w.korea !== 'AVAILABLE')) this.spawn(...a); this.allies = this.allies.filter(a => !this.has(ARSENAL[a[0]].country)); }
@@ -120,18 +121,23 @@ export class FieldSim {
   inbound(u) { let b = null; for (const m of this.shots) if (m.tgt === u.id && !m.lost && m.k === 'msl') { const d = hyp(m.x - u.x, m.y - u.y, m.z - u.z); if (!b || d < b.d) b = { m, d }; } return b; }
   move(u, dt) { const f = dirOf(u.yaw, u.pitch); u.vx = f[0] * u.spd; u.vy = f[1] * u.spd; u.vz = f[2] * u.spd; u.x += u.vx * dt; u.y += u.vy * dt; u.z += u.vz * dt; return f; }
   // 貼地保護：看前方 1.4 秒
-  floor(u, clr) { const f = dirOf(u.yaw, 0), a = u.spd * 1.4; const h = this.h; return Math.max(0, h(u.x, u.z), h(u.x + f[0] * a, u.z + f[2] * a), h(u.x + f[0] * a * .5, u.z + f[2] * a * .5)) + clr; }
+  floor(u, clr) { const f = dirOf(u.yaw, 0), a = u.spd * 1.4, h = (u.ctl && this.gh) || this.h; return Math.max(0, h(u.x, u.z), h(u.x + f[0] * a, u.z + f[2] * a), h(u.x + f[0] * a * .5, u.z + f[2] * a * .5)) + clr; }
   jet(u, dt) {
     const D = this.D(u); let yr, pr, spT, rl; u.g ??= 1; const lo = this.floor(u, 22);
     if (u.ctl) { const I = this.players[u.ctl].inp, ab = I.boost && (u.abf ?? 100) > 0; u.abf = clamp((u.abf ?? 100) + (ab ? -9 : 6) * dt, 0, 100); u.ab = ab; const G = I.hard && u.spd > 115 ? 1.85 : 1; yr = -I.x * .84 * D.turn * G; pr = I.y ? I.y * .82 * D.turn * G : -u.pitch * .35; rl = -I.x * (G > 1 ? 1.5 : 1.2); spT = (ab ? 325 : I.brake ? 110 : 205) * D.speed - Math.sin(u.pitch) * 45 - (G > 1 ? (Math.abs(I.x) + Math.abs(I.y)) * 85 : 0); u.cd.gun = Math.max(0, (u.cd.gun || 0) - dt); if (I.gun && D.gun && u.cd.gun <= 0) { u.cd.gun = .055; this.gun(u, dirOf(u.yaw, u.pitch), { range: this.dog ? 420 : 1400, dmg: this.dog ? 3.6 : 5, assist: .994, ap: .25 }); } }
     else { // AI 纏鬥：咬尾、被咬就急轉，不刻意拉開
       let t = this.U(u.tg); if (!t || (u.rt = (u.rt || 0) - dt) < 0) { u.rt = this.rnd(3, 6); const n = this.near(u, e => (e.type === 'jet' && !(e.ctl && this.hunt(e, u) > 1)) || e.type === 'heavy' || e.type === 'uav' || (e.type === 'missile' && !this.D(e).bm)); u.tg = n?.e.id; t = n?.e; } const inb = this.inbound(u); if (inb && inb.d < 1100 && u.cm > 0 && u.cd.c <= 0 && this.rnd(0, 1) < dt * .9) this.counter(u);
       let ty = u.yaw, tp = 0, d = 9e9; if (t) { const dx = t.x + (t.vx || 0) * .5 - u.x, dy = t.y - u.y, dz = t.z + (t.vz || 0) * .5 - u.z; d = hyp(dx, dy, dz); ty = Math.atan2(-dx, -dz); tp = clamp(Math.atan2(dy, hyp(dx, dz)), -.7, .7); const f = dirOf(u.yaw, u.pitch), c = (dx * f[0] + dy * f[1] + dz * f[2]) / d; if (c > .9 && d < D.range * this.see(u, t) && d > (this.dog ? 110 : 260) && u.cd.m <= 0 && u.msl > 0) { u.msl--; u.cd.m = this.rnd(9, 15); this.launch(u, t); } if (D.gun && c > .988 && d < (this.dog ? 360 : 650) && u.cd.g <= 0) { u.cd.g = .07; this.gun(u, f, { range: this.dog ? 420 : 800, dmg: 3.2, assist: .992 }); if (this.rnd(0, 1) < .05) u.cd.g = this.rnd(1.2, 2.6); } if (d < 70) u.brk = this.rnd(1, 2); }
-      u.brk = Math.max(0, (u.brk || 0) - dt); if (inb && inb.d < 900) { ty = Math.atan2(-inb.m.dx, -inb.m.dz) + 1.5; tp = Math.sin(this.t + u.ph) * .4; } else if (u.brk > 0) { ty = u.yaw + Math.sin(u.ph) * 1.6; tp = .25; } if (hyp(u.x, u.z + 1500) > 5200) { ty = Math.atan2(u.x, u.z + 1500); tp = 0; } yr = clamp(wrap(ty - u.yaw) * 2, -1, 1) * .68 * D.turn; pr = clamp((tp - u.pitch) * 2, -.6, .6); rl = clamp(yr * 1.8, -1.3, 1.3); spT = d < 1300 && t ? clamp((t.spd || 150) * (this.dog && d > 250 ? 1.12 : 1.02), 120, 230) : 205 * D.speed;
+      u.brk = Math.max(0, (u.brk || 0) - dt); if (inb && inb.d < 900) { ty = Math.atan2(-inb.m.dx, -inb.m.dz) + 1.5; tp = Math.sin(this.t + u.ph) * .4; } else if (u.brk > 0) { ty = u.yaw + Math.sin(u.ph) * 1.6; tp = .25; } const near = this.zc !== null, ox = near ? this.mid[0] : 0, oz = near ? this.zc : -1500; if (hyp(u.x - ox, u.z - oz) > (near ? 1500 : 5200)) { ty = Math.atan2(u.x - ox, u.z - oz); tp = 0; } yr = clamp(wrap(ty - u.yaw) * 2, -1, 1) * .68 * D.turn; pr = clamp((tp - u.pitch) * 2, -.6, .6); rl = clamp(yr * 1.8, -1.3, 1.3); spT = d < 1300 && t ? clamp((t.spd || 150) * (this.dog && d > 250 ? 1.12 : 1.02), 120, 230) : 205 * D.speed;
     }
-    const need = lo - (u.y + Math.sin(u.pitch) * u.spd * 1.4); if (need > 0) pr = Math.max(pr, clamp((clamp(need * .012, .05, 1.2) - u.pitch) * 4, 0, 2.2)); if (u.y > 2300) pr = Math.min(pr, -(u.pitch + .12) * 1.5); if (u.ctl && hyp(u.x, u.z + 1800) > 6600) { yr = clamp(wrap(Math.atan2(u.x, u.z + 1800) - u.yaw), -1, 1) * 1.6; }
-    u.pr = damp(u.pr || 0, pr, 5, dt); u.yr = damp(u.yr || 0, yr, 4, dt); u.pitch = clamp(u.pitch + u.pr * dt, -1.2, 1.4); u.yaw = wrap(u.yaw + u.yr * dt); u.roll = damp(u.roll, rl, 4.5, dt); u.spd = damp(u.spd, spT, .9, dt); u.g = 1 + hyp(u.yr * Math.cos(u.pitch), u.pr) * u.spd / 30; this.move(u, dt); if (u.y < lo - 14) u.y = damp(u.y, lo - 14, 7, dt);
+    const need = lo - (u.y + Math.sin(u.pitch) * u.spd * 1.4); if (need > 0) pr = Math.max(pr, clamp((clamp(need * .012, .05, 1.2) - u.pitch) * 4, 0, 2.2)); if (u.y > 2300) pr = Math.min(pr, -(u.pitch + .12) * 1.5); const Zc = this.zc ?? -1800, Xc = this.zc === null ? 0 : this.mid[0]; if (u.ctl && hyp(u.x - Xc, u.z - Zc) > (this.zc === null ? 6600 : 3000)) { yr = clamp(wrap(Math.atan2(u.x - Xc, u.z - Zc) - u.yaw), -1, 1) * 1.6; }
+    u.pr = damp(u.pr || 0, pr, 5, dt); u.yr = damp(u.yr || 0, yr, 4, dt); u.pitch = clamp(u.pitch + u.pr * dt, -1.2, 1.4); u.yaw = wrap(u.yaw + u.yr * dt); u.roll = damp(u.roll, rl, 4.5, dt); u.spd = damp(u.spd, spT, .9, dt); u.g = 1 + hyp(u.yr * Math.cos(u.pitch), u.pr) * u.spd / 30; this.move(u, dt); if (u.y < lo - 14) u.y = damp(u.y, lo - 14, 7, dt); if (this.hit) this.wall(u, dt);
     for (const e of this.units) if (e !== u && !e.dead && e.type === 'jet') { const dx = u.x - e.x, dy = u.y - e.y, dz = u.z - e.z, d = hyp(dx, dy, dz); if (d < (this.dog ? 40 : 24) && d > .1) { const k = ((this.dog ? 40 : 24) - d) / d * Math.min(1, dt * 5); if (!u.ctl || this.dog) { u.x += dx * k; u.y += dy * k; u.z += dz * k; } } }
+  }
+  // 撞上建築（玩家與電腦都適用）
+  wall(u, dt) {
+    u.bc = Math.max(0, (u.bc || 0) - dt); u.near = false; const b = this.hit(u.x, u.y, u.z); if (!b) { if (u.ctl) { const f = dirOf(u.yaw, u.pitch), q = s => this.hit(u.x + f[0] * u.spd * s, u.y + f[1] * u.spd * s, u.z + f[2] * u.spd * s, 7); u.near = !!(q(.5) || q(1) || q(1.5)); } return; }
+    const c = crash(b, u, u.yaw, u.pitch, u.spd); u.yaw = c.yaw; u.pitch = c.pitch; u.spd *= .78; this.emit('boom', { x: u.x, y: u.y, z: u.z, s: .7 }); if (u.bc) return; u.bc = .6; u.inv = 0; this.hurt(u, u.ctl ? c.dmg / .5 : c.dmg, null, '撞上建築');
   }
   hunt(e, me) { return this.units.filter(q => q !== me && !q.dead && q.tg === e.id).length; }
   cruiseAir(u, dt) { const D = this.D(u), b = u.faction === 'BLUE', cz = D.role === 'agm' ? (b ? 500 : -500) : b ? 2100 : FAR - 1300, r = D.role === 'agm' ? 900 : 1900, a = Math.atan2(u.x, u.z - cz), ty = Math.atan2(-(Math.sin(a + .5) * r - u.x), -(cz + Math.cos(a + .5) * r - u.z)), k = clamp(wrap(ty - u.yaw) * 1.5, -1, 1) * D.turn; u.yaw = wrap(u.yaw + k * dt); u.roll = damp(u.roll, k * 1.2, 2, dt); const alt = D.type === 'heavy' ? 1500 : D.role === 'scan' ? 1100 : 560; u.pitch = clamp((Math.max(alt, this.floor(u, 120)) - u.y) * .002, -.2, .25); this.move(u, dt); const inb = this.inbound(u); if (inb && inb.d < 1000 && u.cm > 0 && u.cd.c <= 0) this.counter(u); if (D.role === 'agm' && u.cd.m <= 0 && u.msl > 0) { const n = this.near(u, e => e.type === 'tank' || e.type === 'ifv' || (e.type === 'sam' && !b), D.range); if (n) { u.msl--; u.cd.m = this.rnd(11, 17); this.launch(u, n.e, { agm: 1, dmg: 62 }); } } }
