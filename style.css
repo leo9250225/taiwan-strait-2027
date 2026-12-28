@@ -362,3 +362,5 @@ body:has(#aa:not([hidden])) #turn{left:auto;right:12px;top:calc(136px + env(safe
 .frs{display:flex;align-items:center;gap:12px;min-height:56px;background:#10222d;border:1px solid var(--ln);border-radius:4px;padding:8px 12px}.frs strong{font-size:25px;font-weight:900;white-space:nowrap}.frs p{display:flex;flex-wrap:wrap;gap:0 11px}.frs b{color:#ff8a72;font-size:16.5px;white-space:nowrap}
 @media(max-height:520px) and (orientation:landscape){.frs{padding:4px 8px;gap:8px;min-height:44px}.frs strong{font-size:20px}.frs b{font-size:14.5px}}
 #cmp:has(.frt):has(.okd) .ls{display:none}
+@media(max-height:520px) and (orientation:landscape){#cmp:has(.rw)>h2,#cmp:has(.rw)>.okd{display:none!important}#cmp:has(.rw) .frs{min-height:34px;padding:2px 8px}}
+@media(orientation:portrait){#aa.fleet #aah{bottom:auto;top:216px}}@media(orientation:landscape) and (min-height:521px){#aa.fleet #aah{bottom:96px}}
