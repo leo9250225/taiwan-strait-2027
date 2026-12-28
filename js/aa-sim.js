@@ -60,7 +60,7 @@ export class AASim {
     for (const e of this.foes) if (this.live(e)) this[this.kind === 'air' ? 'jet' : this.kind === 'fleet' ? 'ship' : this.kind](e, dt);
     if (this.late && this.t >= this.late[0]) { const e = this.late[1]; this.late = null; if (this.live(e)) this.launch(e); } // 敵機少的時候連發兩枚
     for (const m of this.inb) if (this.live(m)) this.missile(m, dt); this.inb = this.inb.filter(m => m.hp > 0 && !m.gone);
-    const T = this.U(this.tgt); if (!T) { if (this.tgt) { this.tgt = 0; this.wt = .9; } if ((this.wt = (this.wt || 0) - dt) <= 0) this.auto(); } else if (len(T) < this.range(T)) this.lk = Math.min(1, this.lk + dt / this.K.lock / (T.k === 'j20' ? 1.35 : 1)); else this.lk = Math.max(0, this.lk - dt);
+    const T = this.U(this.tgt); if (!T) { if (this.tgt) { this.tgt = 0; this.wt = .9; } if ((this.wt = (this.wt || 0) - dt) <= 0) this.auto(); } else if (len(T) < this.range(T) && !this.off) this.lk = Math.min(1, this.lk + dt / this.K.lock / (T.k === 'j20' ? 1.35 : 1)); else this.lk = Math.max(0, this.lk - dt);
     if (T) this.la = [Math.atan2(-T.x, -T.z), Math.atan2(T.y, Math.hypot(T.x, T.z))];
     for (const s of this.shots) this.shot(s, dt); this.shots = this.shots.filter(s => !s.gone);
     // 近迫火砲：按住才開火，自動瞄最近的威脅；連續射擊會過熱

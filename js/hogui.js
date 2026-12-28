@@ -1,6 +1,6 @@
 // 刺蝟戰略的浮窗：從畫面下方滑出，時間停住，由玩家決定用飛彈、飛機、船艦還是保留戰力
 import { ARMS, QN, EVN, CLUES } from './hog.js';
-import { cut } from './media.js';
+import { cut, loading } from './media.js';
 import { KIT, hullOf } from './aa-sim.js';
 const $ = i => document.getElementById(i), TAB = { msl: '飛彈', uav: '無人機', jet: '飛機', sea: '船艦', hold: '保留戰力' };
 const tone = c => c >= 55 ? '#6fd0ff' : c >= 30 ? '#ffc65a' : '#ff6a4d', un = w => ARMS[w].uav ? w === 'kq' ? '艘' : '架' : '枚', PARK = [121.01, 24.78];
@@ -85,7 +85,7 @@ export const HogUI = {
   pilot(b) {
     const w = this.war, n = w.count(b), me = b.me, cap = `${this.U[me].n} 飛往${this.Z[b.z].n}`; this.cutting = 1; $('hg').classList.remove('up');
     if (n === 1) return this.away(this.K.M.dog, cap, 3, { dog: [me, b.j20 ? 'j20' : 'j16'], arena: this.arena(b.z), done: win => { w.flown(b, { win: !!win, kills: +!!win, lost: win ? 0 : 1, sam: 0, nav: 0, dog: 1 }); this.show(this.Z[b.z]); } });
-    this.glide(this.look(b.z, 3), .7); setTimeout(() => cut(document.body, this.K.M.scramble, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly(this.mission(b)); }, cap, this.tag(2)), 380);
+    this.glide(this.look(b.z, 3), .7); setTimeout(() => loading(document.body, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly(this.mission(b)); }, cap, this.tag(2)), 380);
   },
   crew(b) { this.war.auto(b, 1); this.save(); this.cutting = 1; this.o.snd.noise(.8, 400, 90, .5); $('hg').classList.remove('up'); cut(document.body, this.K.M.scramble, () => { this.cutting = 0; this.after(); }, `${this.U[b.me].n} 飛往${this.Z[b.z].n}`, this.tag(2)); },
   /* ---------- 地圖上的動態 ---------- */

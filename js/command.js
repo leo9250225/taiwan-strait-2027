@@ -2,7 +2,7 @@
 import { War, SIDES, SAMMAX, saveKey } from './war.js';
 import { DUEL } from './intervention.js';
 import { HogUI } from './hogui.js';
-import { MEDIA, MEDIA_US, backdrop, cut } from './media.js';
+import { MEDIA, MEDIA_US, backdrop, cut, loading, preload } from './media.js';
 const $ = i => document.getElementById(i), M = { x: 120.3, y1: 26.7, w: 2560, h: 1440, k: 1440 / 5.6 }, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), two = n => String(n).padStart(2, '0'), ease = t => t * t * (3 - 2 * t);
 const tone = c => c >= 55 ? '#6fd0ff' : c >= 30 ? '#ffc65a' : '#ff6a4d', J = i => Object.assign(new Image(), { src: i }), COAST = { x: 120.3, y: 24.1 };
 // 各陣營的畫面、文字與地圖取景；wall 是牆面螢幕離畫面中心的比例
@@ -19,7 +19,7 @@ const BIG = {
 export class Command {
   // o：store、snd、fly(任務)、fade、menu、hide
   constructor(o) {
-    this.o = o; this.active = false; setTimeout(() => J(MEDIA.entrance), 2500); this.fxs = []; this.g = $('cmc').getContext('2d'); this.red = J('img/j_j20.webp');
+    this.o = o; this.active = false; cut.on = () => o.snd.on; setTimeout(() => { J(MEDIA.entrance); J(MEDIA.gate0); preload(MEDIA.gate); }, 1500); this.fxs = []; this.g = $('cmc').getContext('2d'); this.red = J('img/j_j20.webp');
 this.setSide('TW');
     $('cmd').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || this.drag > 8 && b.closest('#cmt')) return; const d = b.dataset; if (d.u) this.unit(d.u); else if (d.z) this.zone(d.z); else if (d.a) this.act(d.a, d.v); });
     const m = $('cmm'), pt = new Map(); let pin = 0; this.drag = 0;
@@ -75,17 +75,17 @@ this.setSide('TW');
     if (a === 'go' && w.s.phase === 'plan') return this.execute(); if (a === 'close') { this.pz = this.rep = null; return this.ui(); } if (a === 'home') { this.send(this.sel, this.U[this.sel].b); this.sel = null; return this.ui(); }
     if (a === 'send') { const u = w.s.units[v]; this.send(v, (u.to || u.at) === this.pz ? u.at === this.pz ? this.U[v].b : u.at : this.pz); return this.ui(); } if (a === 'refill') { if (w.refill(v)) { this.o.snd.tone(340, .15, .08, 'sine'); this.save(); } return this.ui(); }
     if (!b) return; if (a === 'staff') { const f = w.lead(b), r = w.auto(b); this.save(); this.o.snd.noise(.8, 400, 90, .5); this.cutting = 1; const m = r.nav ? ['ship', `${this.U[Object.keys(r.nv)[0]].n}加入接戰`] : r.sam ? ['sam', `${this.C.sams[this.Z[b.z].sam][0]}攔截`] : f ? ['scramble', `${this.U[f].n} 飛往${this.Z[b.z].n}`] : ['']; return cut(document.body, this.K.M[m[0]], () => { this.cutting = 0; this.after(); }, m[1], this.tag(2)); } if (a === 'left') { w.retreat(b); return this.after(); } if (a === 'join') { if (w.reinforce(b, v)) { this.save(); this.o.snd.tone(760, .08, .06, 'sine'); this.place(); this.ui(); } return; }
-    if (a === 'fly' && !w.canFly(b)) { this.save(); this.cutting = 1; this.glide(this.look(b.z, 3), .7); setTimeout(() => cut(document.body, this.K.M.scramble, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly(this.mission(b)); }, `${this.U[w.lead(b)].n} 飛往${this.Z[b.z].n}`, this.tag(2)), 380); }
+    if (a === 'fly' && !w.canFly(b)) { this.save(); this.cutting = 1; this.glide(this.look(b.z, 3), .7); setTimeout(() => loading(document.body, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly(this.mission(b)); }, `${this.U[w.lead(b)].n} 飛往${this.Z[b.z].n}`, this.tag(2)), 380); }
   }
   execute() { const s = this.war.s, from = Object.fromEntries(Object.entries(s.units).map(([k, u]) => [k, u.at])), red = s.plan.map(p => ({ ...p })); this.sel = this.pz = this.rep = null; this.tip(''); this.war.execute(); this.save(); this.mv = { t: 0, from, red }; this.o.snd.noise(1.6, 500, 140, .35); this.ui(); }
   // 帶去別的戰場（纏鬥、守灘），打完再回到同一張地圖
-  away(img, cap, step, c) { this.save(); this.cutting = 1; cut(document.body, img, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.field({ story: 1, side: 'BLUE', country: this.side, ...c }); }, cap, this.tag(step)); }
+  away(img, cap, step, c) { this.save(); this.cutting = 1; loading(document.body, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.field({ story: 1, side: 'BLUE', country: this.side, ...c }); }, cap, this.tag(step)); }
   arena(z) { return this.K.arena[z] || 'penghu'; }
   ace() { const z = this.war.s.pend; const a = this.C.ace; this.away(this.K.M.dog, `${a.foe === 'j20' ? '殲-20' : '殲-15T'} 領隊咬上來了`, 3, { dog: [a.me, a.foe], arena: this.arena(z), done: win => { this.war.duel(win); this.show(this.Z[z]); } }); }
   // 登陸、反潛、航艦決戰：親自打或交給參謀
   beach(self) {
     const w = this.war, k = w.s.what, B = BIG[k], im = this.K.M[B.im], st = k === 'sub' ? 2 : 4; if (self && k === 'beach') return this.away(im, B.cap, st, { mode: DUEL, world: w.landing(), bias: w.punch, done: win => { w.landed(!!win); this.show(B.p); } });
-    if (self) { this.save(); this.cutting = 1; return cut(document.body, im, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly(this.special(k)); }, B.cap, this.tag(st)); }
+    if (self) { this.save(); this.cutting = 1; return loading(document.body, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly(this.special(k)); }, B.cap, this.tag(st)); }
     w.landed(w.rnd() * 100 < w.landOdds(), 'staff'); this.save(); this.cutting = 1; cut(document.body, im, () => { this.cutting = 0; this.after(); }, B.cap, this.tag(st));
   }
   // 美國線的兩場特殊任務，座機、架數、艦隊狀況都由地圖帶入
