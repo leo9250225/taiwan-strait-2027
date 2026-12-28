@@ -1,12 +1,12 @@
 // 飛行模式的追敵：目前目標、雙機同框鏡頭、雷達、畫面指示
 import * as THREE from 'three';
 import { Twin } from './mirror.js';
+import { rFoe, rNums, rRing, rTag, rMe } from './tags.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), dirOf = (y, p) => V(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)), RED = '#ff4b33', fnt = (s, w = 700) => `${w} ${s}px "Barlow Condensed","Noto Sans TC",sans-serif`;
 export const NEAR = 1500; // 進到這個距離就切成雙機同框
 const bear = (P, q) => { const dx = q.x - P.pos.x, dy = q.y - P.pos.y, dz = q.z - P.pos.z, h = Math.hypot(dx, dz); return { d: Math.hypot(h, dy), h, dy, yaw: wrap(Math.atan2(-dx, -dz) - P.yaw), pitch: Math.atan2(dy, h) - P.pitch }; };
 export function where(b) { const a = Math.abs(b.yaw), s = b.yaw > 0 ? '左' : '右'; return (a < .3 ? '正前方' : a < 1.2 ? s + '前方' : a < 1.95 ? '正' + s + '側' : a < 2.8 ? s + '後方' : '正後方') + (b.d < 6000 && b.dy > 80 ? '，較高' : b.d < 6000 && b.dy < -80 ? '，較低' : ''); }
-const tri = (c, x, y, a, s, col, edge) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -s); c.lineTo(s * .74, s * .8); c.lineTo(0, s * .4); c.lineTo(-s * .74, s * .8); c.closePath(); c.fillStyle = col; c.fill(); if (edge) { c.strokeStyle = edge; c.lineWidth = s * .16; c.stroke(); } c.restore(); };
 
 export class Hunt {
   constructor() { this.twin = new Twin(); this.reset(); this.duo = true; }
@@ -16,6 +16,8 @@ export class Hunt {
     this.t += dt; this.hold -= dt; const live = foes.filter(e => !e.dead && !e.T.st), air = live.filter(e => !e.T.sf), L = air.length ? air : live.filter(e => e.k === 's'), D = e => e.m.position.distanceTo(P.pos); if (!L.includes(this.tg)) this.set(null); const n = L.length ? L.reduce((a, b) => D(a) <= D(b) ? a : b) : null;
     if (!this.tg) this.set(n); else if (this.hold <= 0) { if (lock && lockT > .7 && L.includes(lock) && D(lock) < D(this.tg)) this.set(lock); else if (n !== this.tg && D(n) < D(this.tg) * (this.act ? .25 : .5)) { this.set(n); this.hold = 2.5; }; } this.list = L; return this.tg;
   }
+  // 其他敵機的編號，從 2 開始；雷達、標籤、畫面邊緣箭頭共用
+  num(e) { let n = 1; if (e === this.tg) return 0; for (const q of this.list || []) if (q !== this.tg && !q.dead) { n++; if (q === e) return n; } return 0; }
   set(e) { if (e !== this.tg) { this.tg = e; } }
   next(P) { const L = [...(this.list || [])].filter(e => !e.dead).sort((a, b) => a.m.position.distanceTo(P.pos) - b.m.position.distanceTo(P.pos)); if (L.length < 2) return this.tg; this.set(L[(L.indexOf(this.tg) + 1) % L.length]); this.hold = 5; return this.tg; }
   // 點一下「追敵」：自動轉到目標出現在前方才交回操控
@@ -54,7 +56,7 @@ export class Hunt {
     m.clearRect(0, 0, 300, 300); m.save(); m.beginPath(); m.arc(150, 150, 146, 0, 7); m.clip(); m.fillStyle = 'rgba(8,20,30,.45)'; m.fillRect(0, 0, 300, 300); m.fillStyle = 'rgba(120,150,120,.45)'; for (const i of o.islands) { const [x, y] = xy(i); m.beginPath(); m.arc(x, y, i.r * S * .85, 0, 7); m.fill(); } if (o.tower) { const [x, y] = xy(o.tower); m.fillStyle = 'rgba(200,205,200,.6)'; m.fillRect(x - 6, y - 6, 12, 12); }
     m.fillStyle = 'rgba(159,216,255,.17)'; m.beginPath(); m.moveTo(150, 150); m.arc(150, 150, 146, -PI / 2 - .45, -PI / 2 + .45); m.fill(); m.strokeStyle = 'rgba(200,222,236,.4)'; m.lineWidth = 2.5; for (const r of [72, 145]) { m.beginPath(); m.arc(150, 150, r, 0, 7); m.stroke(); }
     for (const q of o.marks) { const [x, y] = xy(q.p); m.fillStyle = q.f ? '#7fe0b4' : '#ffd23e'; m.fillRect(x - 6, y - 6, 12, 12); } if (o.ship) { const [x, y] = xy(o.ship); m.fillStyle = '#9fd8ff'; m.fillRect(x - 6, y - 12, 12, 24); }
-    const foe = (q, big) => { const [x, y, out] = rim(q.m.position), s = big ? 25 : 17; if (big) { m.strokeStyle = RED; m.lineWidth = 4; m.setLineDash([11, 8]); m.beginPath(); m.moveTo(150, 150); m.lineTo(x, y); m.stroke(); m.setLineDash([]); const k = this.t * 1.1 % 1; m.globalAlpha = 1 - k; m.beginPath(); m.arc(x, y, 16 + k * 26, 0, 7); m.stroke(); m.globalAlpha = 1; } if (q.T.sf) { m.fillStyle = RED; m.fillRect(x - s * .55, y - s * .55, s * 1.1, s * 1.1); if (big) { m.strokeStyle = '#fff'; m.lineWidth = 4; m.strokeRect(x - s * .55, y - s * .55, s * 1.1, s * 1.1); } } else tri(m, x, y, out ? Math.atan2(x - 150, 150 - y) : -(q.yaw - P.yaw), s, RED, big && '#fff'); };
-    for (const q of o.foes) if (!q.dead && q !== e) foe(q, 0); if (e && !e.dead) foe(e, 1); for (const p of o.msl) { const [x, y] = rim(p, R - 8); m.fillStyle = '#ffd23e'; m.beginPath(); m.arc(x, y, 8, 0, 7); m.fill(); } m.restore(); tri(m, 150, 150, 0, 19, '#fff');
+    const N = [], up = !!e && Math.abs(bear(P, e.m.position).yaw) > 2.2; rTag(m, 150, 150, 27, up); const foe = (q, big) => { const [x, y, out] = rim(q.m.position, big ? R - 34 : R - 18), s = big ? 22 : 18; if (big) { m.strokeStyle = RED; m.lineWidth = 4; m.setLineDash([11, 8]); m.beginPath(); m.moveTo(150, 150); m.lineTo(x, y); m.stroke(); m.setLineDash([]); rRing(m, x, y, s, this.t); } if (q.T.sf) { m.fillStyle = RED; m.fillRect(x - s * .55, y - s * .55, s * 1.1, s * 1.1); } else rFoe(m, x, y, out ? Math.atan2(x - 150, 150 - y) : -(q.yaw - P.yaw), s); N.push([x, y, big ? 0 : this.num(q)]); };
+    for (const q of o.foes) if (!q.dead && q !== e) foe(q, 0); if (e && !e.dead) foe(e, 1); for (const p of o.msl) { const [x, y] = rim(p, R - 8); m.fillStyle = '#ffd23e'; m.beginPath(); m.arc(x, y, 8, 0, 7); m.fill(); } rMe(m, 150, 150, 27); rNums(m, N, 150, 150, 146, 17, [[150, 150], [150, up ? 98 : 198]]); m.restore();
   }
 }

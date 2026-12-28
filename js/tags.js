@@ -29,7 +29,7 @@ export function drawTag(c, x, y, u, dist, o = {}) {
   c.font = font(s); c.textBaseline = 'middle'; const t = `${o.lab ? o.lab + ' ' : ''}[${u.country}] ${u.model}`, p = `${Math.ceil(k * 100)}%`, d = o.own ? '' : `${(dist / 1000).toFixed(1)}km`, a = c.measureText(t).width, b = c.measureText(p).width, e = d ? c.measureText(d).width + 5 : 0, bw = cells * 5, w = 15 + a + 5 + bw + 3 + b + 4 + e, h = s + 5, X0 = Math.max(4, Math.min(W0 - w - 4, x - w / 2)), Y0 = y - 9 - h;
   if (o.box) { if (o.box.some(q => X0 < q[2] && X0 + w > q[0] && Y0 < q[3] && Y0 + h > q[1])) { c.restore(); return; } o.box.push([X0, Y0, X0 + w, Y0 + h]); }
   c.globalAlpha = o.alpha ?? 1; c.fillStyle = 'rgba(6,14,21,.74)'; c.fillRect(X0, Y0, w, h); c.strokeStyle = o.hot ? '#ffd23e' : col; c.lineWidth = o.hot ? 1.6 : 1; c.strokeRect(X0 + .5, Y0 + .5, w - 1, h - 1); c.drawImage(flag(u.country), X0 + 3, Y0 + h / 2 - 3.4, 10, 6.8); c.textAlign = 'left'; let q = X0 + 15; c.fillStyle = col; c.fillText(t, q, Y0 + h / 2 + .5); q += a + 5;
-  for (let i = 0; i < cells; i++) { c.fillStyle = k * cells > i + .02 ? k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : col : 'rgba(255,255,255,.18)'; c.fillRect(q + i * 5, Y0 + h / 2 - 2.5, 4, 5); } q += bw + 3; c.fillStyle = '#eef4f6'; c.fillText(p, q, Y0 + h / 2 + .5); if (d) { c.fillStyle = 'rgba(238,244,246,.7)'; c.fillText(d, q + b + 5, Y0 + h / 2 + .5); } c.restore();
+  for (let i = 0; i < cells; i++) { c.fillStyle = k * cells > i + .02 ? k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : col : 'rgba(255,255,255,.18)'; c.fillRect(q + i * 5, Y0 + h / 2 - 2.5, 4, 5); } q += bw + 3; c.fillStyle = '#eef4f6'; c.fillText(p, q, Y0 + h / 2 + .5); if (d) { c.fillStyle = 'rgba(238,244,246,.7)'; c.fillText(d, q + b + 5, Y0 + h / 2 + .5); } c.restore(); return true;
 }
 // 擊落（KILLED）或摧毀（DESTROYED）的灰色標籤；age 秒，前一秒閃爍
 export function drawKill(c, x, y, u, dist, age, size = 11, box) {
@@ -43,3 +43,15 @@ export const wordOf = u => AIR.includes(u.type) ? 'KILLED' : 'DESTROYED';
 export function drawOwn(c, x, y, name, k, touch) {
   c.save(); c.font = font(touch ? 11 : 12); c.textBaseline = 'middle'; const t = `${name}　${Math.ceil(k * 100)}%`, a = c.measureText(t).width, w = 24 + a + 8, h = 18, X = Math.max(4, Math.min(innerWidth - w - 4, x - w / 2)); c.fillStyle = 'rgba(6,14,21,.78)'; c.fillRect(X, y, w, h); c.fillStyle = '#4db4ff'; c.fillRect(X, y, 19, h); c.fillStyle = '#04121d'; c.textAlign = 'center'; c.fillText('你', X + 9.500, y + h / 2 + 1); c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(t, X + 24, y + h / 2 + 1); c.fillStyle = 'rgba(6,13,19,.78)'; c.fillRect(X, y + h, w, 5); c.fillStyle = k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a'; c.fillRect(X, y + h, w * k, 4); c.restore();
 }
+
+// 雷達共用畫法（空戰、聯合戰場、纏鬥）：自己＝藍色箭頭加「你」；敵機＝純紅箭頭；鎖定的加紅圈；其他敵機寫編號，和畫面邊緣的箭頭一致
+export const FOE = '#ff4b33', ME = '#4db4ff';
+const dart = (c, x, y, a, s, col) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -s); c.lineTo(s * .74, s * .8); c.lineTo(0, s * .4); c.lineTo(-s * .74, s * .8); c.closePath(); c.fillStyle = col; c.fill(); c.restore(); };
+const face = s => `700 ${s}px "Barlow Condensed","Noto Sans TC",sans-serif`;
+export function rNum(c, x, y, n, f) { c.save(); c.font = face(f); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = f * .3; c.strokeStyle = 'rgba(4,12,18,.95)'; c.strokeText(n, x, y); c.fillStyle = '#fff'; c.fillText(n, x, y); c.restore(); }
+export const rFoe = (c, x, y, a, s) => dart(c, x, y, a, s, FOE);
+// 編號最後一起寫：每個編號挑一個不壓到敵機、也不壓到別的編號的位置。L：[[x, y, 編號]…]，K：其他要避開的點
+export function rNums(c, L, cx, cy, R, s, K = []) { const f = s * 1.7, P = [...L, ...K]; for (const [x, y, n] of L) if (n) { const a0 = Math.atan2(cy - y, cx - x); let best = null, bs = -1; for (const k of [1.8, 2.7, 3.6]) for (let i = 0; i < 8; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .785, X = x + Math.cos(a) * s * k, Y = y + Math.sin(a) * s * k; if (Math.hypot(X - cx, Y - cy) > R - f * .5) continue; let m = f; for (const q of P) if (q[0] !== x || q[1] !== y) m = Math.min(m, Math.hypot(X - q[0], Y - q[1])); if (m > bs + s * .2) { bs = m; best = [X, Y]; } } if (best) { P.push(best); rNum(c, ...best, n, f); } } }
+export function rRing(c, x, y, s, t) { c.save(); c.strokeStyle = FOE; c.lineWidth = s * .17; c.beginPath(); c.arc(x, y, s * 1.35, 0, 7); c.stroke(); const k = t * 1.1 % 1; c.globalAlpha = 1 - k; c.beginPath(); c.arc(x, y, s * (1.35 + k), 0, 7); c.stroke(); c.restore(); }
+export function rTag(c, x, y, s, up) { const f = s * 1.15, w = f * 1.35, Y = up ? y - s * 1.15 - w : y + s * 1.05; c.save(); c.fillStyle = ME; c.fillRect(x - w / 2, Y, w, w); c.fillStyle = '#04121d'; c.font = face(f); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('你', x, Y + w / 2 + f * .06); c.restore(); }
+export const rMe = (c, x, y, s) => dart(c, x, y, 0, s, ME);
