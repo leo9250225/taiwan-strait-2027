@@ -33,7 +33,10 @@ export const Hog = {
   stock(w, z) { const W = ARMS[w]; return W.src === 'bat' ? this.s.sam[z ? this.sam(z) : 'c'] : W.src === 'gun' ? 99 : W.src === 'unit' ? this.s.units[W.u].n > 0 ? this.s.units[W.u][W.f] : 0 : this.s.ar[w]; },
   spend(w, z, n) { const W = ARMS[w]; if (W.src === 'bat') this.s.sam[this.sam(z)] -= n; else if (W.src === 'unit') this.s.units[W.u][W.f] -= n; else if (W.src === 'ar') this.s.ar[w] -= n; },
   // 這次能用哪些武器。艦艇要在同一片海域才打得到
-  arms(t, kind) { return Object.keys(ARMS).filter(w => { const W = ARMS[w]; return W.pk[kind] && !(W.once && t.used?.[w]) && (W.src !== 'unit' || this.s.units[W.u].n > 0 && this.s.units[W.u].at === t.z); }); },
+  arms(t, kind) { return Object.keys(ARMS).filter(w => { const W = ARMS[w]; return W.pk[kind] && !(W.once && t.used?.[w]) && (W.src !== 'unit' || this.ship(t, W.u)); }); },
+  // 軍艦在現場就能打；不在現場可以調過來，每艘船每回合只能換一次海域
+  ship(t, k) { const u = this.s.units[k]; return u.n > 0 && t.k !== 'bm' && (u.at === t.z || u.mv !== this.s.turn && !(this.s.battles || []).some(b => b.z === u.at && b.st === 'open' && b !== t)); },
+  sail(t, w) { const W = ARMS[w]; if (W.src !== 'unit') return; const u = this.s.units[W.u]; if (u.at !== t.z) { u.at = t.z; u.mv = this.s.turn; u.fat = Math.min(4, u.fat + 1); } },
   count(t) { return t.k === 'fleet' ? t.v.filter(v => v.hp > 0).length : t.k ? t.n : t.j16 + t.j20; },
   salvo(t, w, q) { const W = ARMS[w], n = this.count(t), want = W.fix ? W.fix[q] : W.src === 'unit' ? Math.ceil(this.s.units[W.u].n * W.each * [.5, 1, 1.6][q]) : Math.ceil(n * W.per[q]); return Math.min(want, this.stock(w, t.z)); },
   pk(t, w) { const W = ARMS[w], k = t.k || 'air'; let p = W.pk[k] * (w === 'tk3' && this.s.doc === 'shield' ? 1.22 : 1); if (k === 'fleet' && W.dmg) p *= 1 - Math.max(0, t.v.filter(v => v.t === 'e' && v.hp > 0).length - t.sup) * .1; if (k === 'fleet') p *= 1 - this.s.fl.guide * .05; return clamp(p, .05, .95); },
@@ -42,7 +45,7 @@ export const Hog = {
   // 同一種陸上飛彈連續發射，陣地可能被反制
   risk(t, w) { const W = ARMS[w]; return (W.src === 'bat' || W.src === 'ar' && !W.uav) && t.used?.[w] ? this.s.doc === 'porcupine' ? 12 : 35 : 0; },
   volley(t, w, q) {
-    const W = ARMS[w], n = this.salvo(t, w, q), out = { w, n, hit: 0, sunk: 0, back: 0 }; if (n < 1) return null; const risk = this.risk(t, w), p = this.pk(t, w); this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n;
+    const W = ARMS[w], n = this.salvo(t, w, q), out = { w, n, hit: 0, sunk: 0, back: 0 }; if (n < 1) return null; this.sail(t, w); const risk = this.risk(t, w), p = this.pk(t, w); this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n;
     for (let i = 0; i < n; i++) {
       if (!this.count(t)) break; if (this.rnd() >= p) continue; out.hit++;
       if (t.k === 'fleet') { if (!W.dmg) { t.sup++; continue; } const A = t.v.filter(v => v.hp > 0), L = A.filter(v => v.t === 'l'), v = L.length && this.rnd() < .7 ? L[Math.floor(this.rnd() * L.length)] : A[Math.floor(this.rnd() * A.length)]; v.hp = Math.max(0, +(v.hp - W.dmg).toFixed(2)); if (v.hp < .05) { v.hp = 0; out.sunk++; } }
@@ -54,9 +57,9 @@ export const Hog = {
   },
   // 親自操作飛彈陣地、軍艦打完一場的結果。敵機沒擊退時留在戰場上，可以再換別的裝備接手
   manned(t, w, o) {
-    const W = ARMS[w], n = Math.min(o.used, this.stock(w, t.z)), out = { w, n, hit: o.kills, back: 0 }; if (W.src !== 'gun') this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n; (t.did ??= {})[w] = 1; t.act = (t.act || 0) + 1;
+    this.sail(t, w);     const W = ARMS[w], n = Math.min(o.used, this.stock(w, t.z)), out = { w, n, hit: o.kills, back: 0 }; if (W.src !== 'gun') this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n; (t.did ??= {})[w] = 1; t.act = (t.act || 0) + 1;
     if (o.dead) { if (W.src === 'unit') { const u = this.s.units[W.u]; u.n--; out.lost = this.C.units[W.u].n; if (u.n <= 0) { u.n = 0; u.at = this.C.units[W.u].b; } } else if (W.src !== 'gun') { out.back = Math.min(5, this.stock(w, t.z)); this.spend(w, t.z, out.back); } }
-    if (t.k) { t.n = Math.max(0, t.n - o.kills); out.left = t.n; this.evEnd(); } else { t.j16 = Math.max(0, t.j16 - o.j16); t.j20 = Math.max(0, t.j20 - o.j20); t.kk = (t.kk || 0) + o.kills; out.left = this.count(t); if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } return out;
+    if (t.k === 'fleet') { for (const [i, hp] of o.ships) t.v[i].hp = hp; out.sunk = o.kills; out.left = this.count(t); if (!out.left || t.act >= LIMIT.fleet) this.evEnd(); } else if (t.k) { t.n = Math.max(0, t.n - o.kills); out.left = t.n; this.evEnd(); } else { t.j16 = Math.max(0, t.j16 - o.j16); t.j20 = Math.max(0, t.j20 - o.j20); t.kk = (t.kk || 0) + o.kills; out.left = this.count(t); if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } return out;
   },
   hold(b) { if (b.st === 'open') this.settle(b, { win: false, kills: 0, lost: {}, sam: 0, nav: 0 }, 'hold'); },
   usedText(t) { return Object.entries(t.used || {}).filter(([w]) => ARMS[w].src !== 'gun').map(([w, n]) => `${ARMS[w].n} ${n} ${w === 'kq' ? '艘' : ARMS[w].uav ? '架' : '枚'}`).join('、'); },

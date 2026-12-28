@@ -119,4 +119,4 @@ export const FORCES = {
   mix: { f: ['f16v', 'f35c'], h: ['mh60r'], s: ['shoup'], b: ['e2d'] },
   clash: { f: ['f35c', 'fa18e', 'f35b'], h: ['mh60r'], s: ['shoup', 'maya', 'mccampbell'], b: ['e2d'] },
 };
-export const RED = { kj600: () => awacs(1), h6k: () => h6(0), wz7, gj11, s055: no => vessel('s055', no), s052: no => vessel('s052', no), ccg: no => vessel('ccg', no), supply };
+export const RED = { kj600: () => awacs(1), h6k: () => h6(0), wz7, gj11, s055: no => vessel('s055', no), s052: no => vessel('s052', no), s071: no => vessel('s071', no), ccg: no => vessel('ccg', no), supply };
