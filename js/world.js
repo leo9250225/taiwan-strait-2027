@@ -36,6 +36,7 @@ export const MAPS = {
   ocean_d: { name: '西太平洋（日）', hidden: 1, open: 1, zen: [.04, .18, .46], hor: [.5, .68, .84], sunC: [3.6, 3.1, 2.3], sun: [.5, .46, -.66], fog: .000065, deep: [.003, .035, .075], cloud: .5, amb: 1.05, sunI: 3.5, exp: .82, dark: 0 },
   ocean_n: { name: '西太平洋（夜）', hidden: 1, open: 1, zen: [.008, .014, .034], hor: [.055, .085, .15], sunC: [.46, .54, .72], sun: [.42, .4, -.75], fog: .00007, deep: [.002, .009, .02], cloud: .45, amb: 1.25, sunI: 1, exp: 1.25, dark: 1 },
   beach: { name: '台灣西岸（虛構海灘）', hidden: 1, open: 1, zen: [.09, .22, .44], hor: [.66, .7, .72], sunC: [3.8, 3, 2.1], sun: [-.6, .5, .42], fog: .000085, deep: [.012, .05, .06], cloud: .58, amb: 1.4, sunI: 3.4, exp: .82, dark: .1 },
+  beach_n: { name: '馬祖（夜，藍眼淚）', hidden: 1, open: 1, blue: 1, zen: [.02, .034, .085], hor: [.2, .15, .17], sunC: [.46, .54, .72], sun: [.4, .5, .55], fog: .00009, deep: [.002, .009, .02], cloud: .5, amb: 3.4, sunI: 2.6, exp: 1.25, dark: 1, lc: [.7, .8, 1], stars: 1 },
   city: { name: '台北', sub: '第三戰場', zen: [.13, .17, .22], hor: [.56, .52, .47], sunC: [4.2, 2.6, 1.25], sun: [-.78, .16, -.6], fog: .000115, deep: [.014, .024, .032], cloud: .82, amb: .8, sunI: 2.7, exp: .86, dark: 1 },
   sea: { name: '火山群島', sub: '虛構場景', zen: [.05, .17, .42], hor: [.52, .66, .8], sunC: [3.4, 2.9, 2.2], sun: [-.55, .42, -.62], fog: .00007, deep: [.004, .032, .066], cloud: .5, amb: 1, sunI: 3.4, exp: .82, dark: 0 }
 };
@@ -62,9 +63,9 @@ export class World {
     const isl = this.islands.slice(0, 8).map(i => new THREE.Vector4(i.x, i.z, i.r, 0)); while (isl.length < 8) isl.push(new THREE.Vector4(1e6, 1e6, 1, 0));
     const g = new THREE.RingGeometry(.5, 26000, 72, 40); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), k = (r / 26000) ** 2.2 * 26000 / Math.max(r, .01); p.setXYZ(i, x * k, 0, -y * k); }
     this.sea_ = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { ...this.u, deep: { value: new THREE.Vector3(...this.cfg.deep) }, isl: { value: isl }, fogK: { value: this.cfg.fog }, coast: { value: this.id === 'city' ? 1 : 0 } },
+      uniforms: { ...this.u, deep: { value: new THREE.Vector3(...this.cfg.deep) }, isl: { value: isl }, fogK: { value: this.cfg.fog }, coast: { value: this.id === 'city' ? 1 : 0 }, blue: { value: this.cfg.blue ? 1 : 0 } },
       vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: SKY + `uniform vec3 deep;uniform vec4 isl[8];uniform float fogK,coast;varying vec3 w;
+      fragmentShader: SKY + `uniform vec3 deep;uniform vec4 isl[8];uniform float fogK,coast,blue;varying vec3 w;
       void main(){vec3 v=cameraPosition-w;float L=length(v);v/=L;float t=time;
         vec2 W1=mat2(.8,.6,-.6,.8)*w.xz,W2=mat2(.34,.94,-.94,.34)*w.xz,W3=mat2(-.57,.82,-.82,-.57)*w.xz;vec4 a=texture2D(nz,W1*.0047+vec2(t*.008,t*.005)),b=texture2D(nz,W2*.0213-vec2(t*.012,-t*.015)),c=texture2D(nz,W3*.081+vec2(-t*.03,t*.024)),e=texture2D(nz,W2*.00083+t*.001),a2=texture2D(nz,W3*.0031-t*.004);a=mix(a,a2,.5);
         float f1=1./(1.+L*L*.000012),f2=1./(1.+L*.0011);
@@ -74,7 +75,8 @@ export class World {
         for(int i=0;i<8;i++){float d=distance(w.xz,isl[i].xy)-isl[i].z+(a.r-.5)*isl[i].z*.22;float k=1.-smoothstep(0.,isl[i].z*.3,d);body=mix(body,vec3(.03,.26,.27),k*.6);foam+=smoothstep(.93,1.,k)*smoothstep(.4,.75,c.g+b.r*.5);}
         if(coast>.5){float d=w.z+2560.+(a.r-.5)*160.;foam+=(1.-smoothstep(0.,60.,abs(d)))*smoothstep(.55,.9,c.g+b.r*.4)*.6;}
         vec3 col=mix(body,skyBase(R),F);vec3 H=normalize(v+sun);float sp=pow(max(dot(N,H),0.),mix(420.,130.,clamp(L/5000.,0.,1.)));col+=sunC*sp*1.6;
-        foam+=smoothstep(.82,1.,b.r*.62+c.b*.46)*.34*f2;col=mix(col,vec3(.8,.85,.88)*(1.-coast*.4),clamp(foam,0.,.85));
+        foam+=smoothstep(.82,1.,b.r*.62+c.b*.46)*.34*f2;col=mix(col,vec3(.8,.85,.88)*(1.-coast*.4),clamp(foam,0.,.85)*(1.-blue*.92));
+        if(blue>.5){float g=0.,k=smoothstep(.36,.72,b.r*.55+c.g*.35+a.g*.25),d=-w.z+(a.r-.5)*70.;g=exp(-max(d-6.,0.)/34.)*(.45+.55*sin(d*.11+t*.9+a.g*9.))+.5*exp(-max(d,0.)/260.)*smoothstep(.52,.74,a.b*.5+b.g*.5);for(int i=0;i<8;i++){float q=distance(w.xz,isl[i].xy)-isl[i].z+(a.r-.5)*26.;g+=exp(-max(q,0.)/24.)*(.6+.4*sin(q*.22-t*1.1+a.b*8.));}g+=.35*smoothstep(.6,.8,b.r*.5+a.g*.5)*exp(-max(d,0.)/420.);col+=vec3(0.,.26,1.25)*min(max(g,0.),1.1)*(.22+k*.95)+vec3(.02,.3,.4)*pow(clamp(g*k,0.,1.),3.);}
         float fg=1.-exp(-L*L*fogK*fogK);col=mix(col,skyBase(normalize(vec3(-v.x,.01,-v.z))),fg);gl_FragColor=vec4(col,1.);}` })); this.sea_.frustumCulled = false; this.g.add(this.sea_);
   }
   cloudPuffs(noise, touch) {
