@@ -3,13 +3,58 @@
 <title>台海風雲 2027</title>
 <meta name="claude:search" content="A 3D carrier-jet air combat game in the browser, in Traditional Chinese. Pick a J-15T, J-15DT or J-35, launch by catapult from a carrier, fight enemy jets, helicopters and warships over a volcano archipelago or a smoke-covered city, perform twelve flight manoeuvres and land back on deck. Realistic arcade flight shooter with keyboard, mouse and touch controls; accepts GLB models. Titled Taiwan Strait 2027: a fictional campaign with a bunker prologue, three branching missions, a carrier battle and a tactical-table defence game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="preload" as="image" href="img/t_port.webp" media="(orientation:portrait)" fetchpriority="high">
+<link rel="preload" as="image" href="img/t_land.webp" media="(orientation:landscape)" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="modulepreload" href="js/game.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="vendor/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="vendor/shaders/CopyShader.js">
+<link rel="modulepreload" href="vendor/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="vendor/postprocessing/Pass.js">
+<link rel="modulepreload" href="vendor/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="vendor/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="vendor/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="vendor/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="vendor/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="vendor/shaders/OutputShader.js">
+<link rel="modulepreload" href="vendor/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="js/aircraft.js">
+<link rel="modulepreload" href="js/fleet.js">
+<link rel="modulepreload" href="js/navy.js">
+<link rel="modulepreload" href="js/armor.js">
+<link rel="modulepreload" href="js/air.js">
+<link rel="modulepreload" href="js/fx.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/crash.js">
+<link rel="modulepreload" href="js/lobby.js">
+<link rel="modulepreload" href="js/tags.js">
+<link rel="modulepreload" href="js/arsenal.js">
+<link rel="modulepreload" href="js/field-sim.js">
+<link rel="modulepreload" href="js/intervention.js">
+<link rel="modulepreload" href="js/field.js">
+<link rel="modulepreload" href="js/field-models.js">
+<link rel="modulepreload" href="js/extra.js">
+<link rel="modulepreload" href="js/campaign.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/room.js">
+<link rel="modulepreload" href="js/phase1.js">
+<link rel="modulepreload" href="js/nations.js">
+<link rel="modulepreload" href="js/prologue.js">
+<link rel="modulepreload" href="js/geo.js">
+<link rel="modulepreload" href="js/tactical.js">
+<link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/sandbox.js">
+<link rel="modulepreload" href="js/songshan.js">
+<link rel="modulepreload" href="js/blue.js">
+<link rel="modulepreload" href="js/mission.js">
 </head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
-<div id="load"><p id="loadt">正在準備航艦甲板</p></div>
-<div id="title"><div><h1>台海風雲 2027</h1><p>Taiwan Strait 2027</p><p class="tpl">台北松山機場　F-16V（台灣）</p><button id="tgo" class="go">開始遊戲</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
+<div id="title" class="wait"><picture id="tpost"><source media="(orientation:portrait)" srcset="img/t_port.webp"><img src="img/t_land.webp" alt="" fetchpriority="high"></picture><div><h1>台海風雲 2027</h1><p>Taiwan Strait 2027</p><p class="tpl">台北松山機場　F-16V（台灣）</p><button id="tgo" class="go">載入中</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
 
 <main id="menu" hidden data-mode="fly">
   <div id="mbg"></div>
