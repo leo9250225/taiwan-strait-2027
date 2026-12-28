@@ -151,6 +151,7 @@ export function decal(kind, w, h) {
   DT[kind] ||= new THREE.MeshStandardMaterial({
     transparent: true, roughness: .6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, depthWrite: false, side: 2, map: decalTex((g, W, H) => {
       if (kind === 'red') { g.fillStyle = '#d8371f'; g.fillRect(8, 48, 240, 32); g.fillStyle = '#eebb3c'; g.fillRect(8, 61, 240, 6); g.fillStyle = '#d8371f'; star(g, 128, 66, 54); g.fill(); g.strokeStyle = '#eebb3c'; g.lineWidth = 5; g.stroke(); }
+      if (kind === 'star') { star(g, 128, 66, 58); g.fillStyle = '#c4301f'; g.fill(); g.strokeStyle = '#e5b63a'; g.lineWidth = 6; g.stroke(); }
       if (kind === 'low') { g.strokeStyle = 'rgba(214,220,226,.8)'; g.lineWidth = 6; star(g, 128, 66, 50); g.stroke(); g.strokeRect(10, 52, 66, 26); g.strokeRect(180, 52, 66, 26); }
       if (kind === 'us') { g.fillStyle = 'rgba(70,78,86,.85)'; g.fillRect(10, 52, 236, 26); g.beginPath(); g.arc(128, 65, 46, 0, 7); g.fill(); g.fillStyle = '#a4adb3'; g.fillRect(16, 60, 62, 10); g.fillRect(178, 60, 62, 10); star(g, 128, 65, 44); g.fill(); }
       if (kind === 'tw') { g.fillStyle = 'rgba(66,74,86,.9)'; g.beginPath(); g.arc(128, 64, 56, 0, 7); g.fill(); g.fillStyle = '#b4bcc2'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(128 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); g.lineTo(128 + Math.cos(a + .22) * 26, 64 + Math.sin(a + .22) * 26); g.lineTo(128 + Math.cos(a - .22) * 26, 64 + Math.sin(a - .22) * 26); g.fill(); } g.beginPath(); g.arc(128, 64, 21, 0, 7); g.fill(); }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as A from './aircraft.js';
 import * as FL from './fleet.js';
 import { jetliner } from './extra.js';
+import { m1a2t, t99a, t10, cm34, z05, launcher, radarCar, gunMount } from './armor.js';
 const { M, at, box, cyl, ball, cone, merge, loft, wing, missileGeo, pilot, nozzle, mesh, burner, decal } = A, PI = Math.PI, Gr = () => new THREE.Group();
 const tap = (w, h, d, kx, kz, c, x, y, z, dz = 0) => { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * kx); p.setZ(i, p.getZ(i) * kz + dz); } const f = g.toNonIndexed(); f.computeVertexNormals(); return A.prim(f, c, at(x, y + h / 2, z)); };
 const mark = (r, k, w, x, y, z, side) => { for (const s of [1, -1]) { const d = decal(k, w, w / 2); if (side) { d.position.set(x * s, y, z); d.rotation.set(0, s * PI / 2, 0); if (side !== 1) d.rotateX(side); } else { d.position.set(x * s, y, z); d.rotation.x = -PI / 2; } r.add(d); } };
@@ -51,67 +52,11 @@ function loit(k) {
 }
 
 /* ---------- 車輛 ---------- */
-let CM; const camo = () => CM ||= A.hullMat({ rough: .86, metal: .04, panel: .35, size: .9 });
-const wheels = (q, n, r, x, z0, dz, c = '#1a1c1d', w = .5) => { for (const s of [1, -1]) for (let i = 0; i < n; i++) q.push(cyl(r, r, w, c, at(x * s, r, z0 + i * dz, 0, 0, PI / 2), 18), cyl(r * .5, r * .5, w + .04, '#5d6256', at(x * s, r, z0 + i * dz, 0, 0, PI / 2), 12)); };
-const track = (q, x, len, h, w, n, c) => { for (const s of [1, -1]) { q.push(loft([[0, w / 2, .16, .16, h * .62, 5], [.5, w / 2, h * .42, h * .42, h * .5, 5], [len - .5, w / 2, h * .42, h * .42, h * .5, 5], [len, w / 2, .16, .16, h * .66, 5]], len, { x: x * s, color: '#24262a', seg: 16, sub: 2 })); for (let i = 0; i < n; i++) q.push(cyl(.33, .33, w + .06, c, at(x * s, .36, -len / 2 + .95 + i * (len - 1.9) / (n - 1), 0, 0, PI / 2), 14)); } };
-// 組裝：車體、砲塔（可轉）、砲管（可俯仰）
-function armor(hq, tq, gq, ty, tz, gy, gz) { const r = Gr(); mesh(merge(hq), camo(), r); r.turret = Gr(); r.turret.position.set(0, ty, tz); mesh(merge(tq), camo(), r.turret); r.gun = Gr(); r.gun.position.set(0, gy, gz); mesh(merge(gq), camo(), r.gun); r.turret.add(r.gun); r.add(r.turret); return r; }
-// M1A2T：低矮楔形大砲塔、側裙七片、車長獨立觀瞄鏡、120 公厘砲與排煙筒
-function m1a2t() {
-  const c = '#66684a', d = '#53553d', e = '#3c3e30', h = [box(3.5, .8, 6.9, c, at(0, 1.02, .5)), tap(3.5, .62, 1.7, 1, .1, c, 0, .82, -3.6, .7), tap(2.4, .5, 1.1, 1, 1.5, d, 0, .4, -3.3, -.25), box(3.55, .12, 4.6, d, at(0, 1.48, 1.3)), box(2.6, .3, .08, '#17191a', at(0, 1.1, 3.98))]; track(h, 1.5, 7.9, 1.25, .62, 7, d); for (const s of [1, -1]) for (let i = 0; i < 7; i++) h.push(box(.07, .72, 1.02, i % 2 ? c : d, at(1.84 * s, .98, -3.2 + i * 1.06)));
-  const t = [tap(3.3, .82, 3.2, .86, .92, c, 0, 0, .2), tap(3, .74, 1.7, .92, .35, c, 0, .02, -2, .5), box(3.2, .62, 1.5, d, at(0, .36, 2.3)), cyl(.42, .46, .3, d, at(.62, .95, .3), 14), box(.5, .55, .4, e, at(-.7, 1.1, -.6)), box(.4, .1, .3, '#1c2b33', at(.75, .92, -1.1)), cyl(.03, .03, 1.5, '#1b1d1e', at(.62, 1.3, -.4, PI / 2), 6), cyl(.012, .012, 2.4, '#1b1d1e', at(-1.2, 2, 2.4), 4), cyl(.012, .012, 2.4, '#1b1d1e', at(1.2, 2, 2.4), 4)];
-  return armor(h, t, [box(.7, .6, .7, d, at(0, 0, -.2)), cyl(.09, .1, 4.9, e, at(0, 0, -2.9, PI / 2), 14), cyl(.17, .17, .8, e, at(0, 0, -2.6, PI / 2), 14)], 1.52, -.1, .42, -2.2);
-}
-// 99A：箭簇形砲塔前裝甲、六對負重輪、雷射壓制裝置、125 公厘砲
-function t99a() {
-  const c = '#5d6350', d = '#474d3f', e = '#33382f', h = [box(3.3, .72, 6, c, at(0, 1, .6)), tap(3.3, .56, 1.7, 1, .1, c, 0, .82, -3.1, .72), tap(2.2, .45, 1.1, 1, 1.5, d, 0, .42, -2.9, -.25), box(3.3, .14, 2.3, d, at(0, 1.42, 2.4)), cyl(.22, .22, 3, d, at(0, 1.2, 3.9, 0, 0, PI / 2), 12)]; track(h, 1.42, 7.2, 1.2, .58, 6, d); for (const s of [1, -1]) for (let i = 0; i < 6; i++) h.push(box(.09, .6, 1.08, i < 3 ? d : c, at(1.76 * s, 1.02, -2.8 + i * 1.12)));
-  const t = [tap(2.9, .74, 2.9, .84, .9, c, 0, 0, .3), box(3, .5, 1, d, at(0, .38, 2.1)), box(.44, .4, .4, e, at(-.62, .98, .5)), box(.5, .42, .5, '#2a3034', at(.7, .98, -.4)), cyl(.36, .4, .24, d, at(.6, .86, .5), 14), cyl(.03, .03, 1.4, '#1b1d1e', at(.6, 1.2, -.2, PI / 2), 6)]; for (const s of [1, -1]) { t.push(tap(1.5, .72, 1.5, .8, .6, d, .72 * s, .02, -1.5, .3), box(1.3, .5, .5, c, at(.74 * s, .36, -2.1, 0, .5 * s))); for (let i = 0; i < 5; i++) t.push(cyl(.07, .07, .34, e, at(1.42 * s, .5, .3 + i * .2, 0, 0, .7 * -s), 8)); }
-  return armor(h, t, [box(.6, .5, .6, d, at(0, 0, -.1)), cyl(.085, .1, 5.4, e, at(0, 0, -3, PI / 2), 14), cyl(.17, .17, .9, e, at(0, 0, -3.4, PI / 2), 14)], 1.46, 0, .36, -1.9);
-}
-// 10 式：小巧方正砲塔、五對負重輪、短車體、兩色迷彩
-function t10() {
-  const c = '#5b5a3e', d = '#47502f', e = '#33351f', h = [box(3.2, .72, 5.7, c, at(0, 1, .45)), tap(3.2, .56, 1.4, 1, .12, d, 0, .82, -2.9, .6), tap(2.2, .45, 1, 1, 1.5, c, 0, .42, -2.7, -.25), box(3.2, .12, 2, d, at(0, 1.42, 2.2))]; track(h, 1.36, 6.7, 1.2, .56, 5, d); for (const s of [1, -1]) for (let i = 0; i < 4; i++) h.push(box(.09, .66, 1.5, i % 2 ? c : d, at(1.7 * s, 1, -2.3 + i * 1.54)));
-  const t = [box(2.7, .72, 2.6, c, at(0, .38, .2)), box(2.8, .56, 1.2, d, at(0, .36, 1.9)), box(.46, .5, .46, e, at(.5, 1, .2)), box(.4, .34, .5, e, at(-.6, .9, -.8)), cyl(.03, .03, 1.4, '#1b1d1e', at(-.6, 1.15, .3, PI / 2), 6)]; for (const s of [1, -1]) t.push(tap(1.3, .7, 1.2, .95, .55, d, .7 * s, .04, -1.5, .2));
-  return armor(h, t, [box(.6, .5, .6, d, at(0, 0, -.1)), cyl(.085, .09, 4.6, e, at(0, 0, -2.6, PI / 2), 14), cyl(.15, .15, .7, e, at(0, 0, -2.4, PI / 2), 14)], 1.46, -.1, .36, -1.7);
-}
-// CM-34 雲豹：八輪、楔形車首、雙人砲塔、30 公厘鏈砲
-function cm34() {
-  const c = '#5f6846', d = '#4a5238', e = '#2f3428', h = [box(2.7, .95, 6.4, c, at(0, 1.55, .3)), tap(2.7, .95, 1.5, .94, .1, c, 0, 1.08, -3.6, .7), tap(2.2, .4, 6.2, 1, 1, d, 0, .75, .1), box(2.74, .1, 6.3, d, at(0, 1.42, .2)), box(.7, .3, .1, '#1c2b33', at(-.7, 2, -3.2, -.7))]; wheels(h, 4, .58, 1.15, -2.5, 1.55, '#1a1c1d', .42);
-  const t = [tap(2, .7, 2.5, .8, .86, c, 0, 0, 0), box(.42, .42, .42, e, at(.5, .9, .1)), box(.32, .3, .5, '#1c2b33', at(-.6, .82, -.7)), cyl(.012, .012, 2, '#1b1d1e', at(-.8, 1.6, 1), 4)]; for (const s of [1, -1]) for (let i = 0; i < 4; i++) t.push(cyl(.06, .06, .3, e, at(1 * s, .4, -.2 + i * .2, 0, 0, -.7 * s), 8));
-  return armor(h, t, [box(.4, .36, .8, d, at(0, 0, -.2)), cyl(.045, .055, 2.9, e, at(0, 0, -1.9, PI / 2), 10), cyl(.09, .09, .3, e, at(0, 0, -3.3, PI / 2), 10)], 2.02, .2, .36, -1);
-}
-// 05 式兩棲步戰車：船形車體、前方大型滑水板、30 公厘砲塔
-function z05() {
-  const c = '#5a6f7c', d = '#445865', e = '#2c383f', h = [box(3.2, 1.15, 8, c, at(0, 1.42, .4)), tap(3.2, 1.1, 2, .96, .1, c, 0, .92, -4.6, .9), box(3, .08, 2.6, d, at(0, 2.02, -4.2, .42)), box(3.24, .12, 7.9, d, at(0, 1.7, .4)), box(1, .8, .3, e, at(.9, 1.1, 4.45)), box(1, .8, .3, e, at(-.9, 1.1, 4.45))]; track(h, 1.36, 7.4, 1.1, .48, 6, d);
-  const t = [tap(1.9, .66, 2.3, .78, .84, c, 0, 0, 0), box(.36, .34, .36, e, at(.5, .8, .2)), box(.34, .22, 1.2, e, at(1.15, .5, -.2)), box(.34, .22, 1.2, e, at(-1.15, .5, -.2))];
-  return armor(h, t, [box(.4, .34, .7, d, at(0, 0, -.2)), cyl(.045, .055, 2.7, e, at(0, 0, -1.8, PI / 2), 10)], 2, .1, .34, -.9);
-}
-
 /* ---------- 防空飛彈 ---------- */
-// 卡車底盤加可俯仰的發射箱；r.launch 繞 x 軸起豎、r.turret 轉方位
-function tel(o) {
-  const h = [box(2.7, .5, o.L, o.d, at(0, 1.25, 0)), tap(2.8, 1.9, 2.3, .92, .8, o.c, 0, 1.3, -o.L / 2 + 1.2, .1), box(2.3, .6, .08, '#141c21', at(0, 2.5, -o.L / 2 + .08, -.16))]; wheels(h, o.ax, .62, 1.2, -o.L / 2 + 1.5, (o.L - 2.8) / (o.ax - 1), '#17191a', .46); if (o.extra) o.extra(h);
-  const r = Gr(); mesh(merge(h), camo(), r); r.turret = Gr(); r.turret.position.set(0, 1.6, o.tz); r.launch = Gr(); r.launch.position.set(0, .4, o.pz || 0); const q = [box(o.w || 2.4, .25, o.tl * .8, o.d, at(0, -.1, -o.tl * .2))]; for (const [x, y] of o.tubes) q.push(o.round ? cyl(o.tr, o.tr, o.tl, o.tc, at(x, y, -o.tl * .28, PI / 2), 18) : box(o.tr * 2, o.tr * 2, o.tl, o.tc, at(x, y, -o.tl * .28)), o.round ? cyl(o.tr * .96, o.tr * .96, .06, '#2a2f31', at(x, y, -o.tl * .28 - o.tl / 2 - .02, PI / 2), 18) : box(o.tr * 1.8, o.tr * 1.8, .06, '#2b3032', at(x, y, -o.tl * .28 - o.tl / 2 - .02))); mesh(merge(q), camo(), r.launch); r.turret.add(r.launch); r.add(r.turret); r.lift = o.lift; r.scale.setScalar(1.25); return r;
-}
-const grid = (nx, ny, s, y0) => Array.from({ length: nx * ny }, (_, i) => [(i % nx - (nx - 1) / 2) * s, y0 + Math.floor(i / nx) * s]);
-// 相位陣列雷達車
-function radar(c, d, w, hgt, y = 4.4) { const h = [box(2.6, .5, 8, d, at(0, 1.2, 0)), tap(2.7, 1.8, 2, .92, .8, c, 0, 1.25, -3, .1), box(2.4, 1.6, 3, c, at(0, 2.2, 2))]; wheels(h, 3, .6, 1.2, -2.8, 2.7, '#17191a', .46); const r = Gr(); mesh(merge(h), camo(), r); r.dish = Gr(); r.dish.position.set(0, y, 1); mesh(merge([box(w, hgt, .35, c, at(0, 0, 0, .18)), box(w * .9, hgt * .9, .05, '#3b4245', at(0, 0, -.2, .18)), cyl(.3, .4, 2, d, at(0, -hgt / 2 - .4, .2), 10)]), camo(), r.dish); r.add(r.dish); return r; }
-// 近迫砲：台灣 35 公厘雙管快砲；陸盾-2000 為 30 公厘七管砲塔
-function aaa(k) {
-  const r = Gr(), h = [], t = [], g = []; if (k === 'tw') { h.push(box(2.2, .4, 3.6, '#4f573f', at(0, .8, 0)), cyl(1, 1.2, .5, '#4f573f', at(0, 1.1, 0), 18), box(4.4, .16, .3, '#40482f', at(0, .5, 0))); t.push(box(1.8, 1, 2, '#5b6448', at(0, .6, .5)), box(.5, .5, .4, '#1b2328', at(.5, 1.35, .4))); for (const s of [1, -1]) g.push(cyl(.05, .07, 4, '#2b2f2a', at(.55 * s, 0, -2.2, PI / 2), 10), cyl(.1, .1, .4, '#2b2f2a', at(.55 * s, 0, -4.1, PI / 2), 10), box(.4, .5, 1.6, '#4a523b', at(.55 * s, 0, .2))); }
-  else { h.push(box(2.6, .5, 8, '#475040', at(0, 1.2, 0)), tap(2.7, 1.9, 2.1, .92, .8, '#59634e', 0, 1.3, -3, .1)); wheels(h, 4, .6, 1.2, -2.9, 1.9, '#17191a', .46); t.push(cyl(1.1, 1.3, 1.2, '#7c867a', at(0, 2.1, 1.4), 20), box(2, 1.3, 1.8, '#848e82', at(0, 3.2, 1.6)), ball(.55, '#b9c0b6', at(.6, 4.3, 1.8)), box(.5, .7, .5, '#20282c', at(-.6, 4.1, 1.4))); g.push(cyl(.2, .2, 2.6, '#33383a', at(0, 0, -1.4, PI / 2), 14), cyl(.26, .26, .3, '#33383a', at(0, 0, -2.5, PI / 2), 14)); }
-  mesh(merge(h), camo(), r); r.turret = Gr(); r.turret.position.y = k === 'tw' ? 1.3 : 0; mesh(merge(t), camo(), r.turret); r.gun = Gr(); r.gun.position.set(0, k === 'tw' ? .8 : 3.3, k === 'tw' ? -.3 : .8); mesh(merge(g), camo(), r.gun); r.turret.add(r.gun); r.add(r.turret); r.scale.setScalar(1.2); return r;
-}
-const G1 = '#5a6348', G2 = '#454c38', R1 = '#56604e', R2 = '#40483b';
-const TEL = {
-  pac3: () => tel({ L: 10, c: G1, d: G2, ax: 4, tz: 1.6, pz: 1.4, tl: 5.4, tubes: [...grid(2, 2, 1.12, .5)], tr: .53, tc: '#6b735a', lift: .66 }), tk3: () => tel({ L: 11, c: '#5f684c', d: '#48503a', ax: 4, tz: 1.8, pz: 2, tl: 5.8, tubes: grid(2, 2, 1.02, .5), tr: .48, tc: '#7a8265', lift: 1.5 }),
-  hq9b: () => tel({ L: 12.4, c: R1, d: R2, ax: 4, tz: 1.6, pz: 2.8, tl: 7, tubes: grid(2, 2, 1.04, .55), tr: .5, round: 1, tc: '#6d7763', lift: 1.5 }), hq16: () => tel({ L: 9.4, c: '#667059', d: '#4a5341', ax: 3, tz: 1.4, pz: 2, tl: 4.8, w: 2.6, tubes: grid(3, 2, .82, .45), tr: .38, tc: '#7a846c', lift: 1.5 }),
-  ls2: () => tel({ L: 7.6, c: '#5b6346', d: '#434a33', ax: 3, tz: 1.4, pz: .8, tl: 3.8, tubes: grid(4, 1, .6, .4), tr: .27, tc: '#737b5e', lift: .42 }),
-};
 // 一個陣地：兩具發射車、雷達車、近迫砲（玩家操控的就是這裡）
 function site(k) {
-  const r = Gr(), tw = ['pac3', 'tk3'].includes(k), n = k === 'ls2' ? 1 : 2; r.tel = []; for (let i = 0; i < n; i++) { const t = TEL[k](); t.position.set(n > 1 ? (i ? 11 : -11) : 0, 0, i ? 3 : 0); r.add(t); r.tel.push(t); } if (k === 'ls2') return r;
-  r.rad = radar(tw ? G1 : R1, tw ? G2 : R2, ...(k === 'pac3' ? [2.5, 2.5, 4.6] : k === 'tk3' ? [3.1, 2.4, 4.5] : k === 'hq9b' ? [2.6, 3.2, 5] : [2.4, 2, 4.3])); r.rad.position.set(0, 0, 16); r.add(r.rad); r.aaa = aaa(tw ? 'tw' : 'cn'); r.aaa.position.set(0, 0, -9); r.add(r.aaa);
+  const r = Gr(), tw = ['pac3', 'tk3'].includes(k), n = k === 'ls2' ? 1 : 2; r.tel = []; for (let i = 0; i < n; i++) { const t = launcher(k); t.position.set(n > 1 ? (i ? 11 : -11) : 0, 0, i ? 3 : 0); r.add(t); r.tel.push(t); } r.lod = v => { for (const o of [...r.tel, r.rad, r.aaa]) o?.lod(v); }; if (k === 'ls2') return r;
+  r.rad = radarCar(k, ...(k === 'pac3' ? [2.5, 2.5, 4.6] : k === 'tk3' ? [3.1, 2.4, 4.5] : k === 'hq9b' ? [2.6, 3.2, 5] : [2.4, 2, 4.3])); r.rad.position.set(0, 0, 16); r.add(r.rad); r.aaa = gunMount(tw ? 'tw' : 'cn'); r.aaa.position.set(0, 0, -9); r.add(r.aaa);
   const b = []; for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2; if (Math.abs(Math.sin(a)) > .2) b.push(box(2.3, 1, 1, i % 2 ? '#8b7f5f' : '#7d7255', at(Math.cos(a) * 25, .4, Math.sin(a) * 23 + 2, 0, -a, 0))); } mesh(merge(b), M.plain, r); return r;
 }
 // 刺針飛彈組：沙包掩體、兩名射手扛發射筒
@@ -122,4 +67,4 @@ const msl = (k) => { const r = Gr(); if (k === 'df16') mesh(merge([cone(.6, 2.6,
 
 const JB = { idf, m2000: mirage, typhoon, su35, j16d, h6n, mq9b: () => male('mq9b'), teng: () => male('teng'), m1a2t, t99a, type10: t10, cm34, z05, sting, patrol, altius: () => loit('altius'), loiterCN: () => loit('loiterCN'), loiterKP: () => loit('loiterKP'), p8a: () => jetliner(false), stingTW: sting, wz7: () => FL.RED.wz7(), gj11: () => FL.RED.gj11(), burke: () => FL.UNITS.mccampbell.build(), maya: () => FL.UNITS.maya.build(), tuo: () => FL.UNITS.tuo618.build(), j15t: () => FL.UNITS.j15r.build(), cj10: () => msl('cj10'), df16: () => msl('df16'), tlam: () => msl('tlam'), atacms: () => msl('atacms') };
 export function buildUnit(k) { const r = ['pac3', 'tk3', 'hq9b', 'hq16', 'ls2'].includes(k) ? site(k) : (JB[k] || FL.UNITS[k].build)(); r.rotation.order = 'YXZ'; return r; }
-export const buildAAA = aaa;
+export const buildAAA = gunMount;
