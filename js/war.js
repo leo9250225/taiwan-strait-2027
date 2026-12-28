@@ -10,7 +10,7 @@ export const SIDES = {
     zones: { penghu: { n: '澎湖空域', x: 119.45, y: 23.62, r: .5, w: .46, k: 1.3, sam: 'c' }, north: { n: '北部海空域', x: 120.95, y: 25.62, r: .46, w: .28, k: 1, sam: 'n' }, south: { n: '西南空域', x: 119.22, y: 22.25, r: .46, w: .26, k: .9, sam: 's' } }, z0: { penghu: 58, north: 76, south: 62 },
     units: {
       f16v: { n: 'F-16V', b: 'hualien', c: 8, q: 1, w: 'AIM-120', img: 'img/j_f16v.webp' }, m2000: { n: '幻象 2000-5', b: 'hsinchu', c: 6, q: .86, w: 'MICA', img: 'img/j_m2000.webp' },
-      idf: { n: '經國號', b: 'taichung', c: 6, q: .78, w: '天劍二型', img: 'img/j_idf.webp' }, tuo: { n: '沱江級', b: 'zuoying', c: 2, sea: 1, q: 0, w: '海劍二', am: 24, as: 16, img: 'img/u_tuo.webp' },
+      idf: { n: '經國號', b: 'taichung', c: 6, q: .78, w: '天劍二型', img: 'img/j_idf.webp' }, tuo: { n: '沱江級', b: 'zuoying', on: 'penghu', c: 2, sea: 1, q: 0, w: '海劍二', am: 24, as: 16, img: 'img/u_tuo.webp' },
       kh6: { n: '光華六號', b: 'zuoying', c: 4, sea: 1, q: 0, w: '雄風二型', as: 16, img: 'img/s_kh6.svg' }, kee: { n: '基隆級', b: 'suao', c: 2, sea: 1, q: 0, w: '標準二型', am: 20, as: 8, img: 'img/s_kee.svg' }
     }, sea: 'tuo', hog: 1, lead: ['f16v', 'm2000', 'idf'],
     sn: '天弓三型', ss: '天弓', sams: { n: ['北部天弓三型', 121.42, 25.02], c: ['中部天弓三型', 120.5, 24.1], s: ['南部天弓三型', 120.33, 22.78] },
@@ -37,7 +37,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export class War {
   constructor(saved, seed = Date.now() % 1e9, side = 'TW') {
     const C = this.C = SIDES[saved ? saved.side || 'TW' : side];
-    this.s = saved || { v: 1, side, turn: 0, hours: HOURS, seed, supply: 5, sam: { n: 25, c: 25, s: 25 }, red: { f: C.rf, lost: 0 }, blueLost: 0, zones: { ...C.z0 }, units: Object.fromEntries(Object.entries(C.units).map(([k, u]) => [k, { n: u.c, at: u.b, to: null, fat: 0, am: u.am || 0 }])), phase: 'plan', battles: [], log: [], over: null };
+    this.s = saved || { v: 1, side, turn: 0, hours: HOURS, seed, supply: 5, sam: { n: 25, c: 25, s: 25 }, red: { f: C.rf, lost: 0 }, blueLost: 0, zones: { ...C.z0 }, units: Object.fromEntries(Object.entries(C.units).map(([k, u]) => [k, { n: u.c, at: u.on || u.b, to: null, fat: 0, am: u.am || 0 }])), phase: 'plan', battles: [], log: [], over: null };
     const d = this.s; d.what ??= 'beach'; d.doc ??= ''; d.land ??= 0; d.ace ??= -9; d.pend ??= null; if (C.convoy) { d.dist ??= C.convoy; d.cv ??= 100; d.sub ??= 0; d.adv ??= 0; } if (C.hog) this.hogInit(); if (!saved) this.plan();
   }
   rnd() { let t = this.s.seed = (this.s.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }

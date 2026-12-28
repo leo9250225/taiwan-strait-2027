@@ -100,6 +100,6 @@ export const Hog = {
   },
   // 部署建議：一支主力去最可能被打的空域，其餘照顧掌握度低的地方
   advise() { const s = this.s, C = this.C, J = Object.keys(C.units).filter(k => !C.units[k].sea && s.units[k].n > 0).sort((a, b) => s.units[a].fat - s.units[b].fat || s.units[b].n - s.units[a].n), T = [...s.plan].sort((a, b) => b.hi - a.hi); J.forEach((k, i) => this.order(k, s.units[k].fat > 2 && J.length > 1 || !T.length ? C.units[k].b : T[i === 1 && T[1] ? 1 : 0].z)); if (T[0]) for (const k of ['tuo', 'kee']) if (s.units[k].n > 0) this.order(k, s.units[k].am > 5 ? T[0].z : C.units[k].b); if (s.units.kh6.n > 0) this.order('kh6', s.evp?.k === 'fleet' ? s.evp.z : C.units.kh6.b); },
-  bare() { const s = this.s; return s.plan.filter(p => !Object.values(s.units).some(u => u.n > 0 && (u.to || u.at) === p.z)); },
+  bare() { const s = this.s; return s.plan.filter(p => !Object.entries(s.units).some(([k, u]) => !this.C.units[k].sea && u.n > 0 && (u.to || u.at) === p.z)); },
   himars() { const s = this.s; if (s.phase !== 'land' || s.ar.hms < 2) return false; s.ar.hms -= 2; s.fl.hm++; return true; }
 };
