@@ -195,3 +195,14 @@ summary{cursor:pointer;min-height:36px;display:list-item;padding:6px 0}details p
 
 #tpost{position:absolute;inset:0;transition:opacity .6s}#title #tpost img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
 #title.wait #tgo{position:relative;overflow:hidden;background:#33434e;color:#e8eef1}#title.wait #tgo::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:3px;background:var(--red);animation:ld 1.1s linear infinite}@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+
+/* 飛行模式：雷達放大可點、血條高度跟著字走（手機放大文字也不會切掉） */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.tc #map{width:116px!important;height:116px!important;pointer-events:auto}body:not(.tc) #map{width:190px;height:190px;pointer-events:auto;cursor:pointer}
+#hud #stat :is(#hpb,#fub){height:auto!important}#hud #stat :is(#hpb,#fub) span{line-height:1.35!important;padding-top:1px;padding-bottom:1px;white-space:nowrap}
+.tc #hud #mis,.tc #hud #mis:not([hidden]){right:144px}
+#btns [data-a=hard]{border-color:#ff4b33}#btns [data-a=hard]:active{background:#ff4b33;color:#1a0603}
+@media(max-width:700px) and (orientation:portrait){.tc #hud #banner,.tc:has(#mis:not([hidden])) #hud #banner{top:calc(222px + env(safe-area-inset-top))}.tc #hud #warn,.tc:has(#mis:not([hidden])) #hud #warn{top:calc(262px + env(safe-area-inset-top))}}
+@media(max-width:700px) and (orientation:portrait){.tc #hud:has(#mis[hidden]) #tip{bottom:auto;left:14px;right:178px;top:calc(140px + env(safe-area-inset-top));transform:none;width:auto;max-width:196px;text-align:left}.tc #hud:has(#mis:not([hidden])) #tip{bottom:auto;top:calc(254px + env(safe-area-inset-top))}.tc #hud #warn,.tc:has(#mis:not([hidden])) #hud #warn{top:auto;bottom:calc(232px + env(safe-area-inset-bottom))}}
+body.mir #hud #feed,body.mir.tc #hud:has(#mis[hidden]) #tip{visibility:hidden}
+body.mir.tc #ftip{visibility:hidden}

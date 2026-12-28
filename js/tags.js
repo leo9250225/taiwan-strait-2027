@@ -26,7 +26,7 @@ const font = s => `600 ${s}px "Barlow Condensed","Noto Sans TC",sans-serif`, cel
 // 畫一枚標籤。箭頭尖端在 (x, y)。o：full 完整、hot 鎖定中、size 字級、box 已占用的區塊（避免疊字）
 export function drawTag(c, x, y, u, dist, o = {}) {
   const col = TINT[u.faction], s = o.size || 11, W0 = innerWidth, k = Math.max(0, Math.min(1, u.hp / u.maxHp)); c.save(); c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 4, y - 6); c.lineTo(x + 4, y - 6); c.fill(); if (o.full === false) { c.restore(); return; }
-  c.font = font(s); c.textBaseline = 'middle'; const t = `[${u.country}] ${u.model}`, p = `${Math.ceil(k * 100)}%`, d = o.own ? '' : `${(dist / 1000).toFixed(1)}km`, a = c.measureText(t).width, b = c.measureText(p).width, e = d ? c.measureText(d).width + 5 : 0, bw = cells * 5, w = 15 + a + 5 + bw + 3 + b + 4 + e, h = s + 5, X0 = Math.max(4, Math.min(W0 - w - 4, x - w / 2)), Y0 = y - 9 - h;
+  c.font = font(s); c.textBaseline = 'middle'; const t = `${o.lab ? o.lab + ' ' : ''}[${u.country}] ${u.model}`, p = `${Math.ceil(k * 100)}%`, d = o.own ? '' : `${(dist / 1000).toFixed(1)}km`, a = c.measureText(t).width, b = c.measureText(p).width, e = d ? c.measureText(d).width + 5 : 0, bw = cells * 5, w = 15 + a + 5 + bw + 3 + b + 4 + e, h = s + 5, X0 = Math.max(4, Math.min(W0 - w - 4, x - w / 2)), Y0 = y - 9 - h;
   if (o.box) { if (o.box.some(q => X0 < q[2] && X0 + w > q[0] && Y0 < q[3] && Y0 + h > q[1])) { c.restore(); return; } o.box.push([X0, Y0, X0 + w, Y0 + h]); }
   c.globalAlpha = o.alpha ?? 1; c.fillStyle = 'rgba(6,14,21,.74)'; c.fillRect(X0, Y0, w, h); c.strokeStyle = o.hot ? '#ffd23e' : col; c.lineWidth = o.hot ? 1.6 : 1; c.strokeRect(X0 + .5, Y0 + .5, w - 1, h - 1); c.drawImage(flag(u.country), X0 + 3, Y0 + h / 2 - 3.4, 10, 6.8); c.textAlign = 'left'; let q = X0 + 15; c.fillStyle = col; c.fillText(t, q, Y0 + h / 2 + .5); q += a + 5;
   for (let i = 0; i < cells; i++) { c.fillStyle = k * cells > i + .02 ? k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : col : 'rgba(255,255,255,.18)'; c.fillRect(q + i * 5, Y0 + h / 2 - 2.5, 4, 5); } q += bw + 3; c.fillStyle = '#eef4f6'; c.fillText(p, q, Y0 + h / 2 + .5); if (d) { c.fillStyle = 'rgba(238,244,246,.7)'; c.fillText(d, q + b + 5, Y0 + h / 2 + .5); } c.restore();
@@ -38,3 +38,8 @@ export function drawKill(c, x, y, u, dist, age, size = 11, box) {
 }
 const AIR = ['jet', 'heavy', 'uav', 'heli', 'loiter', 'missile'];
 export const wordOf = u => AIR.includes(u.type) ? 'KILLED' : 'DESTROYED';
+
+// 玩家自己的飛機：機身下方的藍底「你」標，和敵機的紅框標籤形狀不同，一眼就能分辨
+export function drawOwn(c, x, y, name, k, touch) {
+  c.save(); c.font = font(touch ? 11 : 12); c.textBaseline = 'middle'; const t = `${name}　${Math.ceil(k * 100)}%`, a = c.measureText(t).width, w = 24 + a + 8, h = 18, X = Math.max(4, Math.min(innerWidth - w - 4, x - w / 2)); c.fillStyle = 'rgba(6,14,21,.78)'; c.fillRect(X, y, w, h); c.fillStyle = '#4db4ff'; c.fillRect(X, y, 19, h); c.fillStyle = '#04121d'; c.textAlign = 'center'; c.fillText('你', X + 9.500, y + h / 2 + 1); c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(t, X + 24, y + h / 2 + 1); c.fillStyle = 'rgba(6,13,19,.78)'; c.fillRect(X, y + h, w, 5); c.fillStyle = k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a'; c.fillRect(X, y + h, w * k, 4); c.restore();
+}

@@ -1,0 +1,30 @@
+// 追逐鏡頭與後視小窗。原則：畫面上最大、最近的永遠是玩家自己的飛機；敵機繞到後方時，另開小窗看它
+import * as THREE from 'three';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x, y, z) => new THREE.Vector3(x, y, z), dirOf = (y, p) => V(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+
+export class Twin {
+  constructor() { this.vy = this.vp = 0; this.behind = false; }
+  // 回傳鏡頭位置 p、方向 f、視角 fov。cut：直接到位，不滑過去
+  aim(pos, yaw, pitch, q, aspect, dt, cut) {
+    const L = q.clone().sub(pos), d = L.length(), off = wrap(Math.atan2(-L.x, -L.z) - yaw), a = Math.abs(off), por = aspect < .8; if (cut) this.behind = a > 1.6; else if (this.behind ? a < 1.4 : a > 1.75) this.behind = !this.behind;
+    const ty = yaw + (this.behind ? 0 : clamp(off, -1.45, 1.45)), tp = this.behind ? clamp(pitch * .85, -.7, .7) : clamp(Math.atan2(L.y, Math.hypot(L.x, L.z)), -.8, .8), er = Math.abs(wrap(ty - this.vy)), k = cut ? 1 : 1 - Math.exp(-(5.5 + clamp(er - .15, 0, .8) * 6) * dt); this.vy = wrap(this.vy + wrap(ty - this.vy) * k); this.vp += (tp - this.vp) * k;
+    const f = dirOf(this.vy, this.vp), B = por ? 50 : 31; return { p: pos.clone().addScaledVector(f, -B).add(V(0, B * .24, 0)).add(V(-f.z, 0, f.x).multiplyScalar(B * .1)), f, d, fov: this.behind ? 62 : clamp(64 - (d - 250) * .02, 42, 64) };
+  }
+}
+
+export class Mirror {
+  constructor() {
+    this.q = null; this.n = 0; this.cam = new THREE.PerspectiveCamera(30, 2, 2, 60000); this.rt = new THREE.WebGLRenderTarget(400, 208, { type: THREE.HalfFloatType });
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.rt.texture } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.quad.frustumCulled = false; this.s2 = new THREE.Scene(); this.s2.add(this.quad); this.c2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  // 小窗位置：直式與橫式手機放左上（資訊欄下方），電腦放正上方
+  rect(under, left = 14) { const W = innerWidth, H = innerHeight, t = W < H, s = H < 520, w = t ? Math.min(190, W * .49) : s ? 176 : 300, h = Math.round(w * .52); return t || s ? [left, under, w, h] : [(W - w) / 2, 92, w, h]; }
+  set(scene, from, to, rect) { const d = from.distanceTo(to), f = to.clone().sub(from).normalize(), c = this.cam; c.position.copy(from).addScaledVector(f, Math.min(12, d * .3)); c.position.y += 2; c.up.set(0, 1, 0); c.lookAt(to); c.fov = clamp(2 * Math.atan(15 / d) * 57.3, 7, 50); c.aspect = rect[2] / rect[3]; c.updateProjectionMatrix(); if (!this.q) this.n = 0; this.q = { scene, rect }; }
+  clear() { this.q = null; }
+  draw(R, scene) {
+    const q = this.q; if (!!q !== !!this.cl) document.body.classList.toggle('mir', this.cl = !!q); if (!q || q.scene !== scene) return; const [x, y, w, h] = q.rect, au = R.shadowMap.autoUpdate, ac = R.autoClear; R.shadowMap.autoUpdate = false; if (this.n++ % 2 === 0) { R.setRenderTarget(this.rt); R.autoClear = true; R.render(scene, this.cam); R.setRenderTarget(null); }
+    const Y = innerHeight - y - h; R.autoClear = false; R.setViewport(x, Y, w, h); R.setScissor(x, Y, w, h); R.setScissorTest(true); R.render(this.s2, this.c2); R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); R.autoClear = ac; R.shadowMap.autoUpdate = au;
+  }
+  frame(c, text) { if (!this.q) return; const [x, y, w, h] = this.q.rect; c.save(); c.strokeStyle = '#ff4b33'; c.lineWidth = 2; c.strokeRect(x, y, w, h); c.font = '700 12px "Barlow Condensed","Noto Sans TC",sans-serif'; const tw = c.measureText(text).width + 12; c.fillStyle = '#ff4b33'; c.fillRect(x, y + h - 18, tw, 18); c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, x + 6, y + h - 8.500); c.restore(); }
+}
+export const MIR = new Mirror();
