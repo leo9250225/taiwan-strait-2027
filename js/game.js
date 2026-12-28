@@ -229,7 +229,7 @@ function updFly(dt) {
 /* ---------- 戰役任務 ---------- */
 const backTip = () => touch ? `按「${W_().to}　完成任務」。` : `按 L 返回${W_().home}，完成任務。`;
 let hold = false; const mctx = { get escorts() { return escorts; }, jam: () => P.sk > 0 && A.JETS[jetId].sk !== 'salvo', scene, fx, snd, touch, wake, feed, banner, tip, later, missile, hurt, world: () => world, G: () => G, P: () => P, foes: () => foes, spawn(k, i, id) { spawn(k, i, 0, id); return foes.at(-1); },
-  win(t) { if (G.won) return; G.won = 1; G.emCd = 999; banner(t, true); tip(backTip(), 0); },
+  win(t) { if (G.won) return; G.won = 1; G.emCd = 999; banner(t, true); if (G.mis?.done) { tip('', 0); return void later(3.2, () => end(true)); } tip(backTip(), 0); },
   lose(why, title) { if (G.won || G.over || !P.alive) return; G.why = why; G.lost = title; tip('', 0); end(false); },
   finish(win) { end(win); },
   choose(t, d, opts, f) { hold = true; for (const k in key) key[k] = false; fire = false; $('c3t').textContent = t; $('c3d').textContent = d; $('c3o').innerHTML = opts.map((o, i) => `<button class="btn" data-i="${i}"><b>${o.label}</b><span>${o.hint}</span></button>`).join(''); $('choice').hidden = false; $('c3o').firstChild.focus(); $('c3o').onclick = e => { const b = e.target.closest('button'); if (!b) return; hold = false; $('choice').hidden = true; f(opts[b.dataset.i]); }; } };
@@ -269,11 +269,11 @@ const cinem = (p, l, fov, dt, k = 99) => { camP.lerp(p, 1 - Math.exp(-k * dt)); 
 let fov = 55; function setFov(f, dt) { if (W < H) f = Math.min(92, f * 1.35); fov = damp(fov, f, 4, dt); if (Math.abs(cam.fov - fov) > .02) { cam.fov = fov; cam.updateProjectionMatrix(); } }
 
 function airborne() {
-  const S = far && (G.mis?.start || (mapId === 'city' ? [-160, 600, -1750, -.08] : [0, 620, 0, 0])); if (S) { P.pos.set(S[0], S[1], S[2]); P.yaw = S[3]; P.pitch = .02; P.spd = 210; msl.forEach(m => { if (!m.own) m.lost = 1; }); rib.forEach(r => r.clear()); } G.mode = 'fly'; P.inv = 2; P.ab = 1; P.roll = P.pr = P.yr = 0; jet.gearK = 0; pose(); P.dir.copy(dirOf(P.yaw, P.pitch)); if (S) { camP.copy(P.pos).addScaledVector(P.dir, -40).add(v(0, 9, 0)); camL.copy(P.pos).addScaledVector(P.dir, 70); } done('launch'); G.nextW = 1.2;
+  const S = far ? G.mis?.start || (mapId === 'city' ? [-160, 600, -1750, -.08] : [0, 620, 0, 0]) : G.mis?.done && G.mis.start; if (S) { P.pos.set(S[0], S[1], S[2]); P.yaw = S[3]; P.pitch = .02; P.spd = 210; msl.forEach(m => { if (!m.own) m.lost = 1; }); rib.forEach(r => r.clear()); } G.mode = 'fly'; P.inv = 2; P.ab = 1; P.roll = P.pr = P.yr = 0; jet.gearK = 0; pose(); P.dir.copy(dirOf(P.yaw, P.pitch)); if (S) { camP.copy(P.pos).addScaledVector(P.dir, -40).add(v(0, 9, 0)); camL.copy(P.pos).addScaledVector(P.dir, 70); } if (!G.mis?.done) done('launch'); G.nextW = 1.2;
   const sd = home(), wj = A.JETS[sd === 'CN' ? jetId === 'j35' ? 'j15dt' : 'j35' : sd === 'US' ? jetId === 'f35c' ? 'fa18e' : 'f35c' : 'f16v'], w = wj.build(); if (G.wing) scene.remove(G.wing.m); w.gear.visible = false; w.hook.visible = false; w.burners.forEach(b => b.flame.scale.y = .5); w.root.position.copy(P.pos).add(v(-60, 20, 60)); scene.add(w.root); G.wing = { m: w.root, cd: 9, n: wj.name, w: wj.w[0] }; if (S) { tip(G.mis ? G.mis.objectives.join('；') + '。' : '已抵達戰區。', 7); if (G.wave < 0) G.arr = 1; }
 }
 // 指揮中心的空戰：座機被擊落後，由中隊下一架接手
-function relieve() { G.mode = 'cine'; P.spd = 0; fade(() => { if (G.mode !== 'cine') return; const J = A.JETS[jetId]; Object.assign(P, { hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, alive: true, man: null, heat: 0 }); jet.holder.visible = true; airborne(); P.inv = 4; G.arr = 0; G.emCd = 5; tip(`下一架 F-16V 接手，我方剩 ${G.m.left} 架。`, 5); }); }
+function relieve() { G.mode = 'cine'; P.spd = 0; fade(() => { if (G.mode !== 'cine') return; const J = A.JETS[jetId]; Object.assign(P, { hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, alive: true, man: null, heat: 0 }); jet.holder.visible = true; airborne(); P.inv = 4; G.arr = 0; G.emCd = 5; tip(`下一架 ${A.JETS[jetId].name} 接手，我方剩 ${G.m.left} 架。`, 5); }); }
 function step(dt, raw) {
   G.t += dt; if (G.q?.length) { const due = []; G.q = G.q.filter(x => (x.s -= dt) > 0 || !due.push(x)); due.forEach(x => x.f()); } G.clock = (G.clock || 0) + dt; ship.jbd.position.y = dY + .17 - Math.sin(ship.jbd.rotation.x) * 2.4; A.M.flame.uniforms.t.value = G.clock; const c = at(ship.cat);
   escorts.forEach((e, i) => { e.m.rotation.z = Math.sin(G.clock * .5 + i) * .012; });
@@ -310,7 +310,7 @@ function step(dt, raw) {
   ambient(dt); fx.update(dt);
 }
 function end(win) {
-  if (G.over) return; G.over = 1; G.mode = 'over'; snd.engine(0); $('hud').hidden = true; if (G.mis?.done) { const m = G.mis, r = { win, ...G.m.result() }; return void setTimeout(() => { clearAll(); G = { mode: 'camp', t: 0 }; $('mis').hidden = $('paused').hidden = true; tip('', 0); m.done(r); }, 420); } const n = Object.keys(G.man).length, J = A.JETS[jetId], tot = Math.round(G.pts + (win ? 300 + P.hp * 2 : 0)), k = jetId + (G.mis?.id || mapId), b = store.get('best', {}), nb = tot > (b[k] || 0); if (nb) { b[k] = tot; store.set('best', b); }
+  if (G.over) return; G.over = 1; G.mode = 'over'; snd.engine(0); $('hud').hidden = true; if (G.mis?.done) { const m = G.mis, r = { win, lost: G.m.shot || 0, ...G.m.result() }; return void setTimeout(() => { clearAll(); G = { mode: 'camp', t: 0 }; $('mis').hidden = $('paused').hidden = true; tip('', 0); m.done(r); }, 420); } const n = Object.keys(G.man).length, J = A.JETS[jetId], tot = Math.round(G.pts + (win ? 300 + P.hp * 2 : 0)), k = jetId + (G.mis?.id || mapId), b = store.get('best', {}), nb = tot > (b[k] || 0); if (nb) { b[k] = tot; store.set('best', b); }
   const T = G.lost ? G.lost : win ? '任務完成' : G.crash ? '撞上建築墜毀' : '座機被擊落'; $('rechoose').hidden = !G.mis; $('nexts').hidden = true; $('endt').textContent = T; $('ends').textContent = win ? `${J.name} ${W_().deck}。` : `你撐到第 ${G.wave + 1} 波。${G.crash ? '低空飛越市區時留意「前方建築」警告，提早拉起。' : '留意來襲警告，早一點放熱焰彈。'}`; $('endd').innerHTML = [['擊毀敵軍', G.kills], ['飛行動作', n + '/' + MANS().length], ['總分', tot], ['最佳紀錄', b[k] + (nb ? '（新）' : '')]].map(([a, c]) => `<dt>${a}</dt><dd>${c}</dd>`).join(''); if (G.why) $('ends').textContent = G.why; $('end').hidden = false; $('again').focus(); if (G.mis) CAMP.missionEnd(win, G.m.result());
 }
 
@@ -359,7 +359,7 @@ function demo(d) {
 }
 const LOB = new Lobby({ jets: A.JETS, maps: MAPS, store, touch, turn: a => { spin -= a; }, demo,
   pickJet(k) { if (k !== jetId) setJet(k); drawMenu(); snd.tone(520, .05, .04, 'sine'); }, pickMap(k) { if (k !== mapId) fade(() => { setMap(k); wakeM.uniforms.time = world.u.time; drawMenu(); }); },
-  play(m, d) { if (m === 'fly') return start(); if (m === 'cmd') { snd.init(); return CMD.open(); } if (m === 'dog') { FIELD.cfg = null; FIELD.mode = 'DOG'; FIELD.arena = d.map; const b = ARSENAL[d.me].faction === 'BLUE'; $('fjb').value = b ? d.me : d.foe; $('fjr').value = b ? d.foe : d.me; return fade(() => { $('field').hidden = false; FIELD.start(b ? 'BLUE' : 'RED'); }); } if (m === 'camp') return $('camp').click(); if (FIELD.mode === 'DOG') FIELD.mode = null; FIELD.menu(); } });
+  play(m, d) { if (m === 'fly') return start(); if (m === 'cmd') { snd.init(); return d === 'CN' ? CAMP.enterAs('CN') : CMD.open(d); } if (m === 'dog') { FIELD.cfg = null; FIELD.mode = 'DOG'; FIELD.arena = d.map; const b = ARSENAL[d.me].faction === 'BLUE'; $('fjb').value = b ? d.me : d.foe; $('fjr').value = b ? d.foe : d.me; return fade(() => { $('field').hidden = false; FIELD.start(b ? 'BLUE' : 'RED'); }); } if (FIELD.mode === 'DOG') FIELD.mode = null; FIELD.menu(); } });
 function drawMenu() {
   LOB.draw(jetId, mapId, store.get('best', {})[jetId + mapId]); for (const i of ['rot', 'flip', 'undo']) $(i).hidden = !custom[jetId];
 }
@@ -404,9 +404,9 @@ function loop(t) {
   if (Q.lock) return; if (Q.f0 && f < Q.f0 * 1.08) { quality(Q.lv - 1); Q.lock = true; return; } if (f < 36 && Q.lv < Q.max) { Q.f0 = f; quality(Q.lv + 1); } else Q.f0 = 0;
 }
 const CMD = new Command({ store, snd, fade, menu: toMenu, hide() { $('menu').hidden = $('end').hidden = $('hud').hidden = true; clearAll(); G = { mode: 'camp', t: 0 }; },
-  field(c) { FIELD.story(c); },
+  field(c) { FIELD.story(c); }, phases: () => CAMP.P,
   // 直接在戰區上空開始，不必每次都從跑道滑行
-  fly(m) { if (jetId !== 'f16v') setJet('f16v', 1); if (mapId !== m.map) { setMap(m.map); wakeM.uniforms.time = world.u.time; } start(m); jet.fold = 0; $('launch').hidden = true; airborne(); } });
+  fly(m) { if (jetId !== (m.jet || 'f16v')) setJet(m.jet || 'f16v', 1); if (mapId !== m.map) { setMap(m.map); wakeM.uniforms.time = world.u.time; } start(m); jet.fold = 0; $('launch').hidden = true; airborne(); } });
 size(); setJet(jetId); toMenu();
 CAMP = new Campaign({ snd, store, touch, fade, jetName: () => A.JETS[jetId].name, go: () => start(G.mis),
   view(b) { rpass.scene = b ? b.scene : scene; rpass.camera = b ? b.cam : cam; R.toneMappingExposure = b ? 1.05 : world.cfg.exp; bloom.strength = b ? .6 : .42; if (b) b.size?.(W / H); },

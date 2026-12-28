@@ -29,6 +29,8 @@ export class Base {
     this.t += dt; for (const e of this.ev) if (!e.done && this.t >= e.at) { e.done = 1; this.x.banner(`${e.time}　${e.text}`); this.x.feed(`${e.time}　${e.text}`); this.x.snd.tone(560, .25, .09, 'sine'); this[e.do]?.(); }
     if (this.hours > 0 && !this.x.G().won) { this.hours -= dt / 12 * (this.m.hourRate ?? 1); if (this.hours <= 0) { this.hours = 0; this.arrive(); } } this.fire(dt); this.tick(dt);
   }
+  // 指揮中心派出的特殊任務：座機被擊落，由下一架接手
+  get left() { return (this.m.jets || 0) - (this.shot || 0); } relief() { if (!this.m.jets) return false; this.shot = (this.shot || 0) + 1; return this.left > 0; }
   arrive() { this.x.banner('外部聯合艦隊介入'); for (let i = 0; i < 3; i++) { const e = this.x.spawn('f', i, i % 2 ? 'fa18e' : 'f35c'); e.m.position.set(3600 + i * 160, 700 + i * 60, -1600 - i * 200); e.yaw = 1.57; } const s = this.x.spawn('s', 1, 'shoup'); s.m.position.set(2900, 0, 900); s.yaw = 1.5; }
   hoursRow() { return ['外部介入', this.hours > 0 ? (this.hours >= 10 ? Math.ceil(this.hours) : this.hours.toFixed(1)) + ' 小時' : '已介入', this.hours < 2]; }
   marks() { return []; } killed() { } result() { return { Coalition_Response_Hours: Math.ceil(this.hours) }; } won() { return true; } action() { } label() { return ''; }

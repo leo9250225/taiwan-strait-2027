@@ -3,14 +3,19 @@ import { flagURL } from './tags.js';
 import { ARSENAL } from './arsenal.js';
 import { CLOSE } from './field-sim.js';
 import { DOGKEYS } from './field.js';
-import { War, STEPS } from './war.js';
+import { War, SIDES, saveKey } from './war.js';
 const $ = i => document.getElementById(i);
 export const MODES = {
-  cmd: { n: '守住海峽', t: '撐過 72 小時，等聯軍抵達。每一步的戰果都會帶到下一步。', go: '開始作戰', bg: 'img/map_tw.webp' },
+  cmd: { },
   fly: { n: '戰機出擊', t: '選一架戰機升空，打完五波敵軍，再平安降落。' },
-  camp: { n: '三方戰役', t: '坐進三個指揮所之一，做出決策，再親自打完每一場戰鬥。', go: '選擇陣營', bg: 'img/room_tw.webp' },
   field: { n: '聯合戰場', t: '300 秒灘頭攻防，戰機、飛彈陣地、戰車、無人機隨時切換。', go: '進入戰場', bg: 'img/bg_landing.webp' },
   dog: { n: '雙機纏鬥', t: '', go: '開始纏鬥', bg: 'img/dogfight.webp' }
+};
+// 主線先選陣營，同一條流程、不同的任務
+export const CMDS = {
+  TW: { s: '台灣', n: '守住海峽', t: '撐過 72 小時，等聯軍抵達。每一步的戰果都會帶到下一步。', go: '開始作戰', bg: 'img/map_tw.webp' },
+  US: { s: '美國', n: '馳援台灣', t: '72 小時內突破封鎖，把船團送進花蓮。每一步的戰果都會帶到下一步。', go: '開始馳援', bg: 'img/title.webp' },
+  CN: { s: '中南海', n: '奪取海峽', t: '五步主線製作中，目前先玩原本的戰役：三選一決策，再逐關作戰。', go: '進入中南海', bg: 'img/room_cn.webp' }
 };
 const NAT = { CN: '中國', TW: '台灣', US: '美國', UK: '英國', JP: '日本', RU: '俄羅斯' }, FIRST = { TW: 0, CN: 2, RU: 2 }, rank = q => FIRST[q[1]] ?? 1, byTW = (a, b) => rank(a) - rank(b), tidy = n => n.split('（')[0].replace(/ 經國號$|-5$|戰機$/, '');
 const DOGS = Object.keys(CLOSE).map(k => [k, ARSENAL[k].country]).sort(byTW).map(q => q[0]), side = k => ARSENAL[k].faction;
@@ -20,11 +25,12 @@ export class Lobby {
     this.o = o; this.mode = 'cmd'; $('bprac').onclick = () => this.set(this.mode === 'cmd' ? 'fly' : 'cmd');
     $('modes').innerHTML = Object.entries(MODES).filter(([k]) => k !== 'cmd').map(([k, m]) => `<button role="radio" data-o="${k}" style="background-image:url(img/m_${k}.webp)"><b>${m.n}</b></button>`).join('');
     const d = o.store.get('dog', {}); this.dog = CLOSE[d.me] && CLOSE[d.foe] && side(d.me) !== side(d.foe) && o.maps[d.map] && !o.maps[d.map].hidden ? d : { me: 'f16v', foe: 'j20', map: 'penghu' };
+    this.side = CMDS[o.store.get('side')] ? o.store.get('side') : 'TW'; $('fac').innerHTML = Object.entries(CMDS).map(([k, m]) => `<button role="radio" data-s="${k}">${m.s}</button>`).join('');
     $('maps').innerHTML = Object.entries(o.maps).filter(([, m]) => !m.hidden).map(([k, m]) => `<button role="radio" data-m="${k}" aria-label="${m.name}，${m.sub}">${m.name.replace('、', '、<wbr>')}</button>`).join('');
     const on = (id, a, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.dataset[a]); });
-    on('modes', 'o', k => this.set(k)); on('jets', 'j', k => this.mode === 'dog' ? this.duel({ me: k }) : o.pickJet(k)); on('foes', 'j', k => this.duel({ foe: k })); on('maps', 'm', k => this.mode === 'dog' ? this.duel({ map: k }) : o.pickMap(k)); $('go').onclick = () => o.play(this.mode, this.dog);
-    for (const id of ['modes', 'jets', 'foes', 'maps']) $(id).addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); this.move(id, d, 1); });
-    addEventListener('keydown', e => { if ($('menu').hidden || !$('title').hidden || document.querySelector('dialog[open]') || e.target.closest?.('button,input,summary,select')) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') this.mode !== 'cmd' && this.move(['fly', 'dog'].includes(this.mode) ? 'jets' : 'modes', e.key === 'ArrowRight' ? 1 : -1); if (e.key === 'Enter') $('go').click(); });
+    on('modes', 'o', k => this.set(k)); on('fac', 's', k => { this.side = k; o.store.set('side', k); this.draw(); }); on('jets', 'j', k => this.mode === 'dog' ? this.duel({ me: k }) : o.pickJet(k)); on('foes', 'j', k => this.duel({ foe: k })); on('maps', 'm', k => this.mode === 'dog' ? this.duel({ map: k }) : o.pickMap(k)); $('go').onclick = () => o.play(this.mode, this.mode === 'cmd' ? this.side : this.dog);
+    for (const id of ['modes', 'jets', 'foes', 'maps', 'fac']) $(id).addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); this.move(id, d, 1); });
+    addEventListener('keydown', e => { if ($('menu').hidden || !$('title').hidden || document.querySelector('dialog[open]') || e.target.closest?.('button,input,summary,select')) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') this.move(this.mode === 'cmd' ? 'fac' : ['fly', 'dog'].includes(this.mode) ? 'jets' : 'modes', e.key === 'ArrowRight' ? 1 : -1); if (e.key === 'Enter') $('go').click(); });
     for (const [b, d] of [['bhelp', 'help'], ['bimp', 'imp']]) { $(b).onclick = () => { $('help').close(); if (b === 'bhelp') { this.keys0 ||= $('keys').innerHTML; $('keys').innerHTML = this.mode === 'dog' ? DOGKEYS(o.touch).map(([a, t]) => `<b>${a}</b><span>${t}</span>`).join('') : this.keys0; } $(d).showModal(); }; $(d).addEventListener('click', e => { if (e.target === $(d) || e.target.closest('.x')) $(d).close(); }); }
     const F = $('bfull'), R = document.documentElement; F.hidden = !document.fullscreenEnabled; F.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : R.requestFullscreen()).catch(() => { F.hidden = true; }); document.addEventListener('fullscreenchange', () => { F.textContent = document.fullscreenElement ? '離開全螢幕' : '全螢幕'; });
     // 在戰機上拖曳就能轉著看
@@ -36,11 +42,11 @@ export class Lobby {
   duel(c) { const d = { ...this.dog, ...c }; if (side(d.me) === side(d.foe)) d.foe = side(d.me) === 'BLUE' ? 'j20' : 'f16v'; this.dog = d; this.o.store.set('dog', d); this.draw(); }
   set(k) { this.mode = k; this.draw(); }
   // 主線進度：看存檔走到哪一步
-  steps() { const sv = this.o.store.get('war', null), w = sv && sv.v === 1 && !sv.over ? new War(sv) : null, i = w ? w.step : 0, c = w?.clock; $('steps').innerHTML = STEPS.map(([n, im], k) => `<li class="${k === i ? 'on' : k < i ? 'ok' : ''}"${k === i ? ' aria-current="step"' : ''} style="background-image:url(img/${im}.webp)"><i>${k + 1}</i><b>${n}</b></li>`).join(''); return w ? `繼續　第 ${c.day} 天 ${String(c.h).padStart(2, '0')}:00` : MODES.cmd.go; }
+  steps() { const S = this.side, go = CMDS[S].go; $('steps').hidden = !SIDES[S]; if (!SIDES[S]) return go; const sv = this.o.store.get(saveKey(S), null), w = sv && sv.v === 1 && !sv.over ? new War(sv) : null, i = w ? w.step : 0, c = w?.clock; $('steps').innerHTML = SIDES[S].steps.map(([n, im], k) => `<li class="${k === i ? 'on' : k < i ? 'ok' : ''}"${k === i ? ' aria-current="step"' : ''} style="background-image:url(img/${im}.webp)"><i>${k + 1}</i><b>${n}</b></li>`).join(''); return w ? `繼續　第 ${c.day} 天 ${String(c.h).padStart(2, '0')}:00` : go; }
   check(id, a, v) { for (const b of $(id).children) { const c = b.dataset[a] === v; b.setAttribute('aria-checked', c); b.tabIndex = c ? 0 : -1; if (c && (id === 'jets' || id === 'foes')) { const p = $(id); if (b.offsetLeft < p.scrollLeft || b.offsetLeft + b.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollLeft = b.offsetLeft - 16; } } }
   draw(jet = this.jet, map = this.map, best = this.best) {
-    this.jet = jet; this.map = map; this.best = best; const m = MODES[this.mode], fly = this.mode === 'fly', dog = this.mode === 'dog', D = this.dog, info = k => [k, ARSENAL[k].country, tidy(ARSENAL[k].name)], J = this.o.jets[jet], bar = (n, x) => `<div><dt>${n}</dt><dd><i><u style="width:${Math.max(8, Math.min(100, x))}%"></u></i></dd></div>`;
-    $('menu').dataset.mode = this.mode; if (m.bg) $('mbg').style.backgroundImage = `url(${m.bg})`; if (fly) this.strip('jets', Object.entries(this.o.jets).map(([k, j]) => [k, j.side, j.name, j.role]).sort(byTW)); if (dog) { this.strip('jets', DOGS.map(info)); this.strip('foes', DOGS.filter(k => side(k) !== side(D.me)).map(info)); } $('jets').hidden = $('maps').hidden = !fly && !dog; $('foes').hidden = $('vs').hidden = $('mine').hidden = !dog;
+    this.jet = jet; this.map = map; this.best = best; const m = this.mode === 'cmd' ? CMDS[this.side] : MODES[this.mode], fly = this.mode === 'fly', dog = this.mode === 'dog', D = this.dog, info = k => [k, ARSENAL[k].country, tidy(ARSENAL[k].name)], J = this.o.jets[jet], bar = (n, x) => `<div><dt>${n}</dt><dd><i><u style="width:${Math.max(8, Math.min(100, x))}%"></u></i></dd></div>`;
+    $('menu').dataset.mode = this.mode; $('menu').dataset.side = this.side; this.check('fac', 's', this.side); if (m.bg) $('mbg').style.backgroundImage = `url(${m.bg})`; if (fly) this.strip('jets', Object.entries(this.o.jets).map(([k, j]) => [k, j.side, j.name, j.role]).sort(byTW)); if (dog) { this.strip('jets', DOGS.map(info)); this.strip('foes', DOGS.filter(k => side(k) !== side(D.me)).map(info)); } $('jets').hidden = $('maps').hidden = !fly && !dog; $('foes').hidden = $('vs').hidden = $('mine').hidden = !dog;
     this.check('modes', 'o', this.mode); this.check('jets', 'j', dog ? D.me : jet); this.check('foes', 'j', D.foe); this.check('maps', 'm', dog ? D.map : map);
     $('mname').textContent = fly ? J.name : dog ? info(D.me)[2] : m.n; $('mrole').innerHTML = fly ? `<img src="${flagURL(J.side)}" alt="" width="24" height="16">${NAT[J.side]}　${J.role}` : dog ? `對決 <img src="${flagURL(ARSENAL[D.foe].country)}" alt="${NAT[ARSENAL[D.foe].country]}" width="24" height="16">${info(D.foe)[2]}<br>180 秒內先擊落對手兩次獲勝` : m.t; $('spec').hidden = $('best').hidden = !fly;
     if (fly) $('spec').innerHTML = bar('速度', (J.speed - .7) * 240) + bar('機動', (J.turn - .7) * 215) + bar('耐久', J.hp / 1.3) + `<div class="w"><dt>掛載</dt><dd>${J.w[0]} ×${J.aam}、${J.w[1]} ×${J.asm}${J.guess ? '（鷹擊-15 為外界推測）' : ''}</dd></div><div class="w"><dt>${J.skill}</dt><dd>${J.skillInfo}</dd></div>`;

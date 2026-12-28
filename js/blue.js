@@ -76,7 +76,7 @@ class Shield extends Blue {
 
 /* 指揮中心派出的空戰：架數、彈藥、敵機都由地圖帶入，結果再帶回去 */
 class Sortie extends Blue {
-  start() { const q = this.q = this.m.q; this.need = q.need; this.ch = q.sam; this.usedSam = this.usedNav = this.lost = this.kills = this.end_ = 0; this.nav = q.nav; this.nc = 5; this.ty = [...q.types]; this.vs = Array.from({ length: q.ships }, (_, i) => { const o = this.add(FL.UNITS.tuo619.build()); o.position.set(-500 + i * 900, 0, -1500 - i * 500); this.x.wake(o, 60, 330, -60); return o; }); }
+  start() { const q = this.q = this.m.q; this.need = q.need; this.ch = q.sam; this.usedSam = this.usedNav = this.lost = this.kills = this.end_ = 0; this.nav = q.nav; this.nc = 5; this.ty = [...q.types]; this.vs = Array.from({ length: q.ships }, (_, i) => { const o = this.add(FL.UNITS[this.us ? i ? 'mccampbell' : 'shoup' : 'tuo619'].build()); o.position.set(-500 + i * 900, 0, -1500 - i * 500); this.x.wake(o, 60, 330, -60); return o; }); }
   type() { return this.ty.shift(); }
   killed(e) { if (e.k === 'f') this.kills++; }
   get left() { return this.q.jets - this.lost; }
@@ -84,14 +84,14 @@ class Sortie extends Blue {
   relief() { this.lost++; return this.left > 0; }
   sam() { return [1]; } ok() { return []; }
   action() {
-    if (this.ch <= 0) return this.x.tip('天弓三型打完了。', 2); if (this.ac > 0) return this.x.tip(`重新接戰，${Math.ceil(this.ac)} 秒。`, 2); const P = this.x.P().pos, T = this.air().sort((a, b) => a.dist - b.dist).slice(0, Math.min(3, this.ch)); if (!T.length) return this.x.tip('附近沒有空中目標。', 2);
-    this.ch -= T.length; this.usedSam += T.length; this.ac = 9; T.forEach((e, i) => this.x.later(i * .3, () => !e.dead && Object.assign(this.x.missile(v(P.x + 2400, 900 + i * 60, P.z + 700), v(-1, .1, -.2), true, e, true, '天弓三型'), { dmg: 45, max: 760, life: 20, hy: 1 }))); this.x.banner(`天弓三型　發射 ${T.length} 枚`, true);
+    if (this.ch <= 0) return this.x.tip(`${this.q.tx.sam}打完了。`, 2); if (this.ac > 0) return this.x.tip(`重新接戰，${Math.ceil(this.ac)} 秒。`, 2); const P = this.x.P().pos, T = this.air().sort((a, b) => a.dist - b.dist).slice(0, Math.min(3, this.ch)); if (!T.length) return this.x.tip('附近沒有空中目標。', 2);
+    this.ch -= T.length; this.usedSam += T.length; this.ac = 9; T.forEach((e, i) => this.x.later(i * .3, () => !e.dead && Object.assign(this.x.missile(v(P.x + 2400, 900 + i * 60, P.z + 700), v(-1, .1, -.2), true, e, true, this.q.tx.sam), { dmg: 45, max: 760, life: 20, hy: 1 }))); this.x.banner(`${this.q.tx.sam}　發射 ${T.length} 枚`, true);
   }
-  label() { return `天弓三型 剩 ${this.ch}${this.ac > 0 ? `　${Math.ceil(this.ac)} 秒` : ''}`; }
-  fire(dt) { this.ac = Math.max(0, this.ac - dt); if (this.vs.length && this.nav > 0 && !this.done && (this.nc -= dt) < 0) { const o = this.vs[this.usedNav % this.vs.length], e = this.air().find(e => e.m.position.distanceTo(o.position) < 3200); this.nc = e ? 11 : 2; if (e) { this.nav--; this.usedNav++; Object.assign(this.x.missile(o.position.clone().add(v(0, 22, 0)), v(0, 1, 0), true, e, false, '海劍二'), { dmg: 26, life: 14 }); this.x.feed('塔江艦　發射海劍二'); } } }
+  label() { return `${this.q.tx.sam} 剩 ${this.ch}${this.ac > 0 ? `　${Math.ceil(this.ac)} 秒` : ''}`; }
+  fire(dt) { this.ac = Math.max(0, this.ac - dt); if (this.vs.length && this.nav > 0 && !this.done && (this.nc -= dt) < 0) { const o = this.vs[this.usedNav % this.vs.length], e = this.air().find(e => e.m.position.distanceTo(o.position) < 3200); this.nc = e ? 11 : 2; if (e) { this.nav--; this.usedNav++; Object.assign(this.x.missile(o.position.clone().add(v(0, 22, 0)), v(0, 1, 0), true, e, false, this.q.tx.nav), { dmg: 26, life: 14 }); this.x.feed(`${this.q.tx.ship}　發射${this.q.tx.nav}`); } } }
   hoursRow() { return null; } arrive() { }
   update(dt) { super.update(dt); if (this.done && (this.end_ += dt) > 3.2 && !this.out) { this.out = 1; this.x.finish(true); } }
-  rows() { return [['敵機', `${Math.max(0, this.need - this.kills)} 架`], ['我方 F-16V', `${this.left} 架`, this.left < 2], ...(this.vs.length ? [['海劍二', this.nav + ' 枚']] : [])]; }
+  rows() { return [['敵機', `${Math.max(0, this.need - this.kills)} 架`], ['我方 ' + this.q.tx.jet, `${this.left} 架`, this.left < 2], ...(this.vs.length ? [[this.q.tx.nav, this.nav + ' 枚']] : [])]; }
   won() { if (!this.done) { this.done = 1; this.x.G().won = 1; this.x.G().emCd = 999; this.x.banner('紅方機群撤退', true); this.x.tip('', 0); } return false; }
   result() { return { lost: this.lost, kills: this.kills, sam: this.usedSam, nav: this.usedNav }; }
 }
@@ -137,7 +137,7 @@ class Hunt extends Blue {
     if (this.con >= 100) { this.con = 0; this.hits++; const f = p.clone(); this.x.later(1.2, () => { this.x.fx.splash(f, 5); this.x.fx.boom(f, 2.4, 1); }); this.x.G().pts += 150; if (this.hits >= this.m.need) return this.x.win('093B 型核潛艦被逼退'); this.x.banner(`魚雷命中　${this.hits}/${this.m.need}`, true); }
     if ((this.gt -= dt) < 0) { this.gt = 22; const r = Math.random() * 6.28, d = 250 + Math.random() * 450; this.guess = v(p.x + Math.cos(r) * d, 40, p.z + Math.sin(r) * d); } if (this.k >= 1) this.x.lose('潛艦通過了防線。在「可疑海域」附近多投幾枚浮標，讓圓圈重疊。', '潛艦穿越');
   }
-  rows() { return [this.hoursRow(), ['潛艦航程', pct(this.k * 100), this.k > .7], ['聲納鎖定', pct(this.con)], ['魚雷命中', `${this.hits}/${this.m.need}`], ['誘敵無人機', `${this.dk}/${this.uav}`]]; }
+  rows() { return [...(this.m.done ? [] : [this.hoursRow()]), ['潛艦航程', pct(this.k * 100), this.k > .7], ['聲納鎖定', pct(this.con)], ['魚雷命中', `${this.hits}/${this.m.need}`], ['誘敵無人機', `${this.dk}/${this.uav}`]]; }
   marks() { const c = this.t - this.heard < 3; return [...(c ? [{ p: this.sub.position.clone().add(v(0, 30, 0)), t: '093B 型核潛艦', hot: 1 }] : this.guess ? [{ p: this.guess, t: `可疑海域 ${km(this.guess.distanceTo(this.x.P().pos))}` }] : [])]; }
 }
 export const makeMission = (x, m) => new { ...KINDS, shield: Shield, escort: Escort, hunt: Hunt, sortie: Sortie }[m.kind](x, m);

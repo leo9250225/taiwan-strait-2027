@@ -27,6 +27,8 @@ export class Campaign {
   slotName(f) { return Object.values(this.d.sides).find(s => s.faction === f).name; }
   drawSlots() { $('slots').innerHTML = FACTIONS.map(f => { const s = this.view.slots[f]; return `<span class="${s.isReady ? 'ok' : ''}">${this.slotName(f)}　${s.isYou ? '你' : s.isAI ? 'AI' : s.isOccupied ? '玩家' : '空位'}${s.isReady ? '　已鎖定' : ''}</span>`; }).join(''); }
   reveal() { const v = this.view, nm = f => { const s = Object.values(this.d.sides).find(s => s.faction === f); return this.P[s.prologue].choices.find(c => c.id === v.slots[f].lockedChoice)?.label.split('：')[1]; }; const [mn, mt] = MODE_INFO[v.interventionMode]; $('rev').innerHTML = FACTIONS.map(f => `<p><b>${this.slotName(f)}</b>${nm(f)}</p>`).join('') + v.combos.map(c => `<p class="cb"><b>${c.name}</b>${c.text}</p>`).join('') + `<p class="cb"><b>${mn}</b>${mt}</p>`; }
+  // 大廳直接指定陣營
+  async enterAs(s) { try { await this.ready; } catch (e) { console.warn(e); return; } this.o.snd.init(); this.setSide(s); this.begin(); }
   setSide(s) { this.side = s; this.S = this.d.sides[s]; this.pro = this.P[this.S.prologue]; }
   pickSide() { $('sdo').innerHTML = Object.entries(this.d.sides).map(([k, s]) => `<button data-s="${k}" style="--sc:${s.color}"><b>${s.name}</b><em>${s.room}</em><span>${s.text}</span></button>`).join(''); $('sides').hidden = false; $('sdo').firstChild.focus(); }
   save(clear) { this.sv = clear ? null : { interventionMode: this.view.interventionMode, start: this.view.start, mods: this.view.mods, state: this.state, node: this.node, side: this.side }; this.o.store.set('camp2', this.sv); this.cont(); }
