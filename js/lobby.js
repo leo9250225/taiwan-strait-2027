@@ -1,10 +1,11 @@
-// 大廳：五種玩法全部直接可見，選好後由同一顆主按鈕開始
+// 大廳：六種玩法全部直接可見，選好後由同一顆主按鈕開始
 import { flagURL } from './tags.js';
 import { ARSENAL } from './arsenal.js';
 import { CLOSE } from './field-sim.js';
 import { DOGKEYS } from './field.js';
 const $ = i => document.getElementById(i);
 export const MODES = {
+  cmd: { n: '指揮中心', t: '在台海地圖上調派機隊，親自飛澎湖空戰。損失與彈藥都會帶回地圖。', go: '進入指揮中心', bg: 'img/map_tw.webp' },
   fly: { n: '戰機出擊', t: '選一架戰機升空，打完五波敵軍，再平安降落。' },
   camp: { n: '戰役', t: '坐進三個指揮所之一，做出決策，再親自打完每一場戰鬥。', go: '選擇陣營', bg: 'img/room_tw.webp' },
   field: { n: '聯合戰場', t: '300 秒灘頭攻防，戰機、飛彈陣地、戰車、無人機隨時切換。', go: '進入戰場', bg: 'img/bg_landing.webp' },
@@ -16,7 +17,7 @@ const DOGS = Object.keys(CLOSE).map(k => [k, ARSENAL[k].country]).sort(byTW).map
 export class Lobby {
   // o：jets、maps、pickJet、pickMap、play(mode, dog)、turn(弧度)、demo(null 或 { me, foe, map })、store、touch
   constructor(o) {
-    this.o = o; this.mode = MODES[o.store.get('lobby', 'fly')] ? o.store.get('lobby', 'fly') : 'fly';
+    this.o = o; this.mode = MODES[o.store.get('lobby2', 'cmd')] ? o.store.get('lobby2', 'cmd') : 'cmd';
     $('modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button role="radio" data-o="${k}" style="background-image:url(img/m_${k}.webp)"><b>${m.n}</b></button>`).join('');
     const d = o.store.get('dog', {}); this.dog = CLOSE[d.me] && CLOSE[d.foe] && side(d.me) !== side(d.foe) && o.maps[d.map] && !o.maps[d.map].hidden ? d : { me: 'f16v', foe: 'j20', map: 'penghu' };
     $('maps').innerHTML = Object.entries(o.maps).filter(([, m]) => !m.hidden).map(([k, m]) => `<button role="radio" data-m="${k}" aria-label="${m.name}，${m.sub}">${m.name.replace('、', '、<wbr>')}</button>`).join('');
@@ -33,7 +34,7 @@ export class Lobby {
   strip(id, L) { const key = L.map(q => q[0]).join(); if (this[id + 'K'] === key) return; this[id + 'K'] = key; $(id).innerHTML = L.map(([k, c, n, r]) => `<button role="radio" data-j="${k}" data-f="${c}" aria-label="${n}，${NAT[c]}${r ? '，' + r : ''}"><img src="img/j_${k}.webp" alt="" width="320" height="140" draggable="false"><b>${n}</b></button>`).join(''); }
   // 換戰機時對手自動換到另一方
   duel(c) { const d = { ...this.dog, ...c }; if (side(d.me) === side(d.foe)) d.foe = side(d.me) === 'BLUE' ? 'j20' : 'f16v'; this.dog = d; this.o.store.set('dog', d); this.draw(); }
-  set(k) { this.mode = k; this.o.store.set('lobby', k); this.draw(); }
+  set(k) { this.mode = k; this.o.store.set('lobby2', k); this.draw(); }
   check(id, a, v) { for (const b of $(id).children) { const c = b.dataset[a] === v; b.setAttribute('aria-checked', c); b.tabIndex = c ? 0 : -1; if (c && (id === 'jets' || id === 'foes')) { const p = $(id); if (b.offsetLeft < p.scrollLeft || b.offsetLeft + b.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollLeft = b.offsetLeft - 16; } } }
   draw(jet = this.jet, map = this.map, best = this.best) {
     this.jet = jet; this.map = map; this.best = best; const m = MODES[this.mode], fly = this.mode === 'fly', dog = this.mode === 'dog', D = this.dog, info = k => [k, ARSENAL[k].country, tidy(ARSENAL[k].name)], J = this.o.jets[jet], bar = (n, x) => `<div><dt>${n}</dt><dd><i><u style="width:${Math.max(8, Math.min(100, x))}%"></u></i></dd></div>`;

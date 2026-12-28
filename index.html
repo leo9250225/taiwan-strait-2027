@@ -42,6 +42,9 @@
 <link rel="modulepreload" href="js/field-models.js">
 <link rel="modulepreload" href="js/extra.js">
 <link rel="modulepreload" href="js/campaign.js">
+<link rel="modulepreload" href="js/command.js">
+<link rel="modulepreload" href="js/war.js">
+<link rel="modulepreload" href="js/media.js">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/room.js">
 <link rel="modulepreload" href="js/phase1.js">
@@ -66,7 +69,7 @@
   <section id="mbot"><div id="maps" role="radiogroup" aria-label="選擇戰場"></div><p id="mine" hidden>你的戰機</p><div id="jets" role="radiogroup" aria-label="選擇你的戰機"></div><p id="vs" hidden>對手</p><div id="foes" role="radiogroup" aria-label="選擇對手" hidden></div></section>
   <section id="mplay"><div id="modes" role="radiogroup" aria-label="選擇玩法"></div><button id="campc" hidden></button><button id="go" class="go">彈射起飛</button></section>
   <div hidden><button id="camp">戰役</button><button id="camp3">海峽之盾</button><button id="fieldb">聯合戰場</button></div>
-  <dialog id="help" class="mdlg"><h2>操作說明</h2><div id="keys"></div><button id="bimp">匯入 3D 模型</button><button class="x">關閉</button></dialog>
+  <dialog id="help" class="mdlg"><h2>操作說明</h2><div id="keys"></div><p class="crd">地形資料：Terrain Tiles（Mapzen），含 SRTM、GMTED2010、ETOPO1（USGS、NOAA）。</p><button id="bimp">匯入 3D 模型</button><button class="x">關閉</button></dialog>
   <dialog id="imp" class="mdlg"><h2>匯入 3D 模型</h2>
     <p>在 Tripo 用你的飛機圖產生模型，匯出 GLB 後選進來，就會取代目前選的這架。</p>
     <div class="row"><label class="btn" for="glb">選擇 .glb 檔</label><input id="glb" type="file" accept=".glb"><button class="btn" id="rot" hidden>轉 90 度</button><button class="btn" id="flip" hidden>上下翻</button><button class="btn" id="undo" hidden>還原內建模型</button></div>
@@ -89,6 +92,12 @@
 <div id="end" hidden><section><h2 id="endt"></h2><p id="ends"></p><dl id="endd"></dl><div class="row"><button id="again" class="go">再飛一次</button><button id="nexts" class="btn" hidden>第三場面：海峽之盾</button><button id="rechoose" class="btn" hidden>重選方案</button><button id="back" class="btn">回到機庫</button></div></section></div>
 <div id="paused" hidden><section><h2>暫停</h2><div id="keys2"></div><div class="row"><button id="resume" class="go">繼續</button><button id="mute" class="btn">關閉聲音</button><button class="btn" id="duo">關閉同框視角</button><button id="quit" class="btn">回到機庫</button></div></section></div>
 <section id="sides" hidden role="dialog" aria-labelledby="sdt"><h2 id="sdt">你要替哪一方做決策？</h2><div id="sdo"></div><button id="sdx" class="btn">返回</button></section>
+<div id="cmd" hidden>
+  <div id="cmm"><div id="cmw"><img src="img/map_tw.webp" alt="台灣海峽地形圖" width="2560" height="1440" draggable="false" loading="lazy"><div id="cmv"></div><div class="cld"></div></div><div id="cmnight"></div><canvas id="cmc"></canvas><div id="cmt"></div><div id="cmn"><p id="cmtip" role="status" hidden></p><button id="cmhome" class="btn" data-a="home" hidden>返回基地</button></div></div>
+  <header id="cmh"><p id="cmday"></p><dl id="cmst"></dl><button class="btn" data-a="quit">離開</button></header>
+  <aside id="cmp" hidden></aside><div id="cmk"></div><button id="cmx" class="go" data-a="go"></button>
+  <section id="cme"><div id="cmeb"></div></section>
+</div>
 <div id="scene1" hidden>
   <div id="sbg"></div>
   <p id="cap"></p>
