@@ -1,6 +1,6 @@
 // 雙方裝備庫：每一款機艦各有自己的外形、陣營與武器，任務只用代號取用。
 import * as THREE from 'three';
-import { M, at, box, cyl, ball, cone, prim, merge, loft, wing, missileGeo, duct, burner, buildCarrier } from './aircraft.js';
+import { M, at, box, cyl, ball, cone, prim, merge, loft, wing, missileGeo, duct, burner, nozzle, pilot, decal, buildCarrier } from './aircraft.js';
 import { vessel } from './navy.js';
 import { h6, wz7, gj11 } from './air.js';
 
@@ -35,6 +35,19 @@ export function fa18(pl) {
     return { fx: 4.7, fy, o: pl && [1, -1].map(s => merge([wing(WO, L, s, b, d), tip(s)])), h: merge(q), c: loft([[3, .1, .06, .1, .5, 2], [4, .4, .5, .2, .56, 2], [5.2, .46, .56, .2, .7, 2], [6.8, .12, .12, .1, .98, 2]], L, { seg: 28, sub: 6, crease: 2 }) };
   });
   const r = new THREE.Group(); put(g.h, M.foe, r); r.add(new THREE.Mesh(g.c, M.glass), burner(1.05, 0, 7.9, .46, 5), burner(-1.05, 0, 7.9, .46, 5)); r.g = g; return r;
+}
+// F-15：雙發、方形斜切進氣道、上單翼、直立雙垂尾。EX 帶保形油箱與較深灰色，J 為航空自衛隊塗裝
+export function f15(v) {
+  const g = G('f15' + v, () => {
+    const L = 19.4, ex = v === 'EX', b = ex ? '#666d72' : '#929b9f', d = ex ? '#585f64' : '#7c868b', q = [loft([[0, .02, .02, .02, -.12, 2, d], [.4, .17, .16, .17, -.12, 2, d], [1.4, .46, .43, .44, -.1, 2, d], [2.5, .66, .62, .62, -.06, 2, d], [2.56, .67, .63, .63, -.06, 2, b], [4, .74, .78, .74, 0, 2.1], [6.2, .8, .98, .78, .1, 2.2], [9, 1.2, .8, .6, .14, 2.8], [13, 1.35, .56, .5, .14, 3.2], [16.6, 1.1, .4, .42, .1, 3], [18, .5, .22, .22, .1, 2.4, d]], L, { color: b, seg: 40, sub: 6 })];
+    for (const s of [1, -1]) {
+      q.push(duct([[6, .48, .62, .74, -.12, 9], [8.4, .56, .64, .72, -.1, 7], [12, .74, .62, .66, -.04, 3.4], [17.1, .6, .58, .58, .02, 2, d]], L, { x: 1.3 * s, color: b, seg: 30, sub: 4, rake: -1.05, dp: 2.2 }), wing([{ x: 1.5, y: .52, le: 7.7, te: 14.5, th: .36 }, { x: 5.7, y: .4, le: 11.7, te: 14.4, th: .13 }, { x: 6.5, y: .38, le: 13, te: 14.4, th: .07 }], L, s, b, d), box(.42, .42, 5.2, b, at(2.05 * s, .02, 15.6 - L / 2)),
+        wing([{ x: 1.9, y: .1, le: 13.9, te: 17.6, th: .24 }, { x: 1.98, y: 3.5, le: 16.5, te: 18.2, th: .08 }].map((a, i) => ({ ...a, x: 2.02 + i * .04 })), L, s, d), wing([{ x: 2.2, y: 0, le: 15.8, te: 18.9, th: .16 }, { x: 3.1, y: -.01, le: 16.5, te: 19.3, th: .12 }, { x: 4.3, y: -.02, le: 18, te: 19.4, th: .05 }], L, s, d), box(.12, .4, 1.5, d, at(3.3 * s, .12, 2.1)), missileGeo(3.65, .09).applyMatrix4(at(3.62 * s, -.05, 1.9)), missileGeo(3.65, .09).applyMatrix4(at(2.98 * s, -.05, 1.9)));
+      if (ex) q.push(loft([[7.4, .05, .1, .1, -.1, 2.4], [8.6, .28, .5, .6, -.1, 3], [13, .32, .5, .6, -.05, 3], [15.4, .05, .1, .1, 0, 2.4]], L, { x: 2 * s, color: d, seg: 18, sub: 4 }), missileGeo(3.65, .09).applyMatrix4(at(2.2 * s, -.82, 0)), missileGeo(3.65, .09).applyMatrix4(at(2.2 * s, -.82, 3.9)));
+    }
+    return { h: merge(q), c: loft([[2.9, .1, .06, .1, .52, 2], [4, .46, .62, .2, .62, 2], [5.6, .54, .78, .2, .74, 2], [7.6, .16, .14, .1, 1.05, 2]], L, { seg: 28, sub: 6, crease: 2 }), n: merge([.66, -.66].map(x => nozzle(x * 1.05, .02, 17.1 - L / 2, .56, 1.7))) };
+  });
+  const r = new THREE.Group(); put(g.h, M.foe, r); put(g.n, M.metal, r); r.add(new THREE.Mesh(g.c, M.glass), burner(.7, .02, 8.4, .46, 5), burner(-.7, .02, 8.4, .46, 5)); put(pilot(-4.4, .62), M.plain, r); for (const s of [1, -1]) { const m = v === 'EX' ? 'us' : 'jp', a = decal(m, 1.5, .75); a.rotation.x = -Math.PI / 2; a.position.set(4.6 * s, .56, 3.6); r.add(a); if (m === 'jp') { const f = decal(m, 1.2, .6); f.position.set(1.93 * s, -.1, -1.4); f.rotation.y = s * Math.PI / 2; r.add(f); } } return r;
 }
 // F-16V：單發、機腹進氣、單垂尾、切角三角翼
 export function f16() {
@@ -103,6 +116,8 @@ export const UNITS = {
   f35b: { nat: '日本', k: 'f', n: 'F-35B', aa: 'AIM-120', build: () => f35('B') },
   fa18e: { nat: '美國', k: 'f', n: 'F/A-18E', aa: 'AIM-120', gun: 1, build: () => fa18() },
   f16v: { nat: '台灣', k: 'f', n: 'F-16V', aa: 'AIM-120', gun: 1, build: f16 },
+  f15ex: { nat: '美國', k: 'f', n: 'F-15EX', aa: 'AIM-120', gun: 1, build: () => f15('EX') },
+  f15j: { nat: '日本', k: 'f', n: 'F-15J', aa: 'AAM-4B', gun: 1, build: () => f15('J') },
   mh60r: { nat: '美國', k: 'h', n: 'MH-60R', gun: 1, build: mh60 },
   e2d: { nat: '美國', k: 'b', n: 'E-2D 預警機', build: () => awacs(0) },
   e2k: { nat: '台灣', k: 'b', n: 'E-2K 預警機', build: () => awacs(0) },

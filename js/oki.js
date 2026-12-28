@@ -1,0 +1,62 @@
+// 美國線：沖繩基地遭攻擊。救台灣、守沖繩或分兵由美國玩家決定，選完親自打一邊，另一邊交給參謀
+import { dock } from './dock.js';
+export const SPOT = { jp: { x: 127.77, y: 26.4 }, tw: { x: 122.6, y: 23.95 }, mid: { x: 124.9, y: 25.2 } };
+// 顯示用：三種兵力分配
+export const SPLIT = {
+  tw: { n: '主力救台灣', img: 'img/j_fa18e.webp', d: '沖繩只剩基地自己的防空，可能重創。' },
+  jp: { n: '主力守沖繩', img: 'img/j_f15ex.webp', d: '台灣少了援軍，可能少撐 12 小時。' },
+  both: { n: '兵力分兩邊', img: 'img/u_burke.webp', d: '兩邊都有支援，但都只有一半兵力。' }
+};
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+export const Oki = {
+  okiStart() { this.s.oki = { st: 'ask', hp: 100, bm: 6, step: 1, side: '' }; },
+  // 某個分配下，兩個戰場各自的參謀勝算
+  okiOdds(front, side = this.s.oki.side || 'both') { const f = side === 'both' ? 1 : side === front ? 2 : 0; return Math.round(clamp((front === 'tw' ? [32, 54, 76] : [26, 50, 76])[f] + (front === 'tw' ? (this.air - 54) * .4 : 0) - (front === 'jp' ? (100 - this.s.oki.hp) * .5 : 0), 5, 95)); },
+  okiChoose(side) { const o = this.s.oki; if (o?.st !== 'ask' || !['tw', 'jp', 'both'].includes(side)) return false; o.side = side; o.st = side === 'both' ? 'pick' : side; return true; },
+  okiPick(f) { const o = this.s.oki; if (o?.st !== 'pick' || !['tw', 'jp'].includes(f)) return false; o.st = f; return true; },
+  // 帶進戰場的兵力：分兵時各少一半
+  okiPacN() { return this.s.oki.side === 'both' ? 9 : 12; },
+  okiSortie(me) {
+    const o = this.s.oki, half = o.side === 'both', jp = o.st === 'jp', C = this.C, n = jp ? 7 : 6, need = jp ? 5 : 4, types = Array.from({ length: need }, (_, i) => i % 3 === 2 ? jp ? 'j20' : C.red.j20.k : jp ? 'j16' : C.red.j16.k), k = jp ? 'f15ex' : this.s.units[me]?.n > 0 ? me : this.escort;
+    return { me: k, n, need, types, held: 0, jets: jp ? half ? 2 : 4 : Math.min(half ? 2 : 4, this.s.units[k].n), sam: jp ? half ? 3 : 6 : this.s.sam.c, ships: jp ? 0 : 1, nav: jp ? 0 : 8, hours: this.s.hours, h: this.clock.h, tx: { jet: jp ? 'F-15EX' : C.units[k].n, sam: jp ? '愛國者三型' : C.sn, nav: '標準二型', ship: '舒普號' } };
+  },
+  // 第一階段：東風-16。每落地一枚，基地受損 9%
+  okiBm(leak) { const o = this.s.oki; o.leak = leak; o.hp = Math.max(28, 100 - leak * 9); o.step = 2; },
+  // 自己打完一邊，另一邊由參謀接手，兩邊結果一起寫回戰局
+  okiEnd(front, win, how = 'self', r = {}) {
+    const s = this.s, o = s.oki, other = front === 'jp' ? 'tw' : 'jp', w2 = this.rnd() * 100 < this.okiOdds(other), R = { [front]: win, [other]: w2 }, U = s.units, C = this.C, own = front === 'jp' && how === 'self';
+    if (r.lost && front === 'tw' && U[r.me]) { const n = Math.min(U[r.me].n, r.lost); U[r.me].n -= n; s.blueLost += n; } if (front === 'tw' && r.sam) s.sam.c = Math.max(0, s.sam.c - r.sam); if (r.kills) { s.red.f = Math.max(0, s.red.f - r.kills); s.red.lost += r.kills; }
+    o.hp = R.jp ? own || o.step > 1 ? o.hp : 82 : Math.max(20, Math.min(o.hp, 80) - 50); const j = C.units.f15j, n15 = clamp(Math.round(j.join * o.hp / 100), 2, j.join); U.f15j.n = n15; U.f35b.n = C.units.f35b.join;
+    if (R.tw) { s.dist = Math.max(0, s.dist - 20); for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + 3, 1, 100); } else { s.hours = Math.max(0, s.hours - 12); s.zones.east = clamp(s.zones.east - 10, 1, 100); }
+    const L = { jp: { z: 'north', win: R.jp, how, t: R.jp ? '沖繩：守住嘉手納' : '沖繩：基地重創', d: `基地剩 ${o.hp}%。日本全面參戰，F-15J ${n15} 架、F-35B ${U.f35b.n} 架加入` }, tw: { z: 'east', win: R.tw, how, t: R.tw ? '台灣東部：補給船抵達花蓮' : '台灣東部：補給船折返', d: R.tw ? '船團前進 20 公里，三條航道掌握度 +3' : '台灣少撐 12 小時，花蓮外海掌握度 -10' } };
+    s.log = [L[front], L[other]]; o.st = 'done'; o.r = R; s.phase = 'plan'; this.judge(); return R;
+  },
+  // 全部交給參謀：還沒選就分兵
+  okiStaff(win) { const o = this.s.oki; if (o.st === 'ask') this.okiChoose('both'); if (o.st === 'pick') o.st = 'jp'; const f = o.st; return this.okiEnd(f, win ?? this.rnd() * 100 < this.okiOdds(f), 'staff'); }
+};
+const $ = id => document.getElementById(id), img = (s, c = '') => `<img src="${s}" alt="" class="${c}">`, num = (a, n, u, w) => `<div class="okn"><b>${a}</b><strong>${n}</strong><b>${u}</b><span>${w}</span></div>`, bar = (n, v) => `<div class="okb"><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}%</b></div>`;
+export const OkiUI = {
+  okiUI() {
+    $('cmtip').hidden = true;
+    const w = this.war, o = w.s.oki, sel = this.oks;
+    if (o.st === 'ask') { const S = SPLIT[sel]; return `<h2 class="r">沖繩、花蓮同時遭攻擊</h2><p>兵力不夠兩邊都顧，先救哪邊？</p><div class="okc">${Object.entries(SPLIT).map(([k, q]) => `<button data-a="oks" data-v="${k}" aria-pressed="${sel === k}">${img(q.img)}<b>${q.n}</b><span>台灣 <em class="${w.okiOdds('tw', k) < 45 ? 'l' : ''}">${w.okiOdds('tw', k)}%</em></span><span>沖繩 <em class="${w.okiOdds('jp', k) < 45 ? 'l' : ''}">${w.okiOdds('jp', k)}%</em></span></button>`).join('')}</div><p class="okd">${S ? S.d : '百分比是參謀預估的守住機率。'}</p>${dock({ a: 'okstaff', t: '兵力分兩邊' }, { a: 'okgo', on: sel ? 1 : 0, t: S ? S.n : '先選一種' })}`; }
+    if (o.st === 'pick') return `<h2 class="r">你要親自打哪一邊？</h2><p>另一邊由參謀指揮。</p><div class="okc two">${[['tw', '台灣東部', 'img/j_fa18e.webp', '護送補給船到花蓮'], ['jp', '沖繩', 'img/u_pac3.webp', '攔飛彈，再升空迎戰']].map(([k, n, i, t]) => `<button data-a="oks" data-v="${k}" aria-pressed="${sel === k}">${img(i)}<b>${n}</b><span>${t}</span><span>參謀勝算 <em>${w.okiOdds(k)}%</em></span></button>`).join('')}</div>${dock({ a: 'okstaff', t: '兩邊都交出去' }, { a: 'okgo', on: sel ? 1 : 0, t: sel ? sel === 'tw' ? '前往台灣東部' : '前往沖繩' : '先選一邊' })}`;
+    const p = w.okiOdds(o.st); if (o.st === 'jp' && o.step === 1) return `${num('東風-16', o.bm, '枚', '飛向嘉手納基地')}<div class="okp">${img('img/u_pac3.webp')}<p><b>愛國者三型　${w.okiPacN()} 枚</b><span>每落地一枚，基地受損 9%</span></p></div>${dock({ a: 'okstaff', p }, { a: 'okgo', t: `親自攔截 ${o.bm} 枚` })}`;
+    const q = w.okiSortie(this.okj), jp = o.st === 'jp', J = jp ? [] : this.C.lead.filter(k => w.s.units[k].n > 0);
+    return `${num('敵機', q.n, '架', jp ? '殲-16、殲-20 飛向嘉手納' : `${this.C.red.j16.n}、${this.C.red.j20.n} 撲向補給船`)}${jp ? `${o.note ? `<p class="okd">${o.note}</p>` : ''}<div class="okp jet">${img('img/j_f15ex.webp')}<p><b>F-15EX　${q.jets} 架</b><span>日本 F-15J 一起升空</span></p></div>${bar('嘉手納', o.hp)}` : `<div class="okc two">${J.map(k => `<button data-a="okj" data-v="${k}" aria-pressed="${q.me === k}">${img(this.U[k].img)}<b>${this.U[k].n}</b><span>${Math.min(o.side === 'both' ? 2 : 4, w.s.units[k].n)} 架出動</span></button>`).join('')}</div>`}<p class="ls">擊退 ${q.need} 架，敵機就會撤退。</p>${dock({ a: 'okstaff', p }, { a: 'okgo', t: `${q.tx.jet} 迎戰 ${q.n} 架` })}`;
+  },
+  okiLook() { const o = this.war.s.oki, k = this.wide ? 1.12 : 1.35; return o.st === 'jp' ? this.look(SPOT.jp, k) : o.st === 'tw' ? this.look(SPOT.tw, k) : this.look(SPOT.mid, this.wide ? .82 : .92); },
+  okiAct(a, v) {
+    const w = this.war, o = w.s.oki; if (a === 'oks') { this.oks = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; } if (a === 'okj') { this.okj = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
+    if (a === 'okstaff') { const f = o.st === 'jp' || o.st === 'tw' ? o.st : 'jp'; w.okiStaff(); this.oks = ''; this.save(); this.cutting = 1; this.cutTo(f); return 1; }
+    if (a !== 'okgo') return 0; if (o.st === 'ask' || o.st === 'pick') { if (!(o.st === 'ask' ? w.okiChoose(this.oks) : w.okiPick(this.oks))) return 1; this.oks = ''; this.save(); this.ui(); this.size(); this.glide(this.okiLook(), 1.2); this.o.snd.tone(300, .3, .12); return 1; }
+    if (o.st === 'jp' && o.step === 1) { this.away(this.K.M.sam, '愛國者三型　嘉手納基地', 2, { aa: { w: 'pac3', kind: 'bm', n: o.bm, n0: o.bm, ammo: w.okiPacN(), where: '嘉手納', nogun: 1 }, done: r => { const k = r.leak + (r.why === 'quit' || r.why === 'time' ? r.left : 0); w.okiBm(k); o.note = k ? `攔下 ${o.bm - k} 枚，${k} 枚落在基地。` : '東風-16 全部攔下，基地完好。'; this.show(SPOT.jp); } }); return 1; }
+    const q = w.okiSortie(this.okj), f = o.st; this.save(); this.cutting = 1; this.glide(this.look(SPOT[f], 2.4), .7); setTimeout(() => this.flyTo(this.okiMission(q, f), `${q.tx.jet} 飛往${f === 'jp' ? '沖繩' : '花蓮外海'}`), 380); return 1;
+  },
+  okiMission(q, f) { const jp = f === 'jp'; return { id: 'WAR_OKI', jet: q.me, title: jp ? '沖繩防空戰' : '花蓮護航戰', kind: 'sortie', blue: 1, side: 'US', home: true, map: this.sky(), objectives: [`擊退 ${q.need} 架敵機`, ...(q.jets > 1 ? [`${q.jets} 架 ${q.tx.jet} 輪番接手`] : [])], waves: Array.from({ length: Math.ceil(q.need / 3) }, (_, i) => ({ f: Math.min(3, q.need - i * 3) })), force: jp ? 'red' : 'redsea', wing: jp ? 'f15j' : 0, q, state: {}, mods: { missileRate: 1, fewer: 0, drop: 0, extra: 0, ammo: 1, fuel: 100, coalition: q.hours }, done: r => { this.war.okiEnd(f, !!r.win, 'self', { ...r, me: q.me }); this.show(SPOT[f]); } }; },
+  // 地圖上的沖繩基地與日本參戰狀態；攻擊來臨時畫出兩條進攻路線
+  okiDraw(g, arrow, chip) {
+    const s = this.war.s, o = s.oki, X = this.X(SPOT.jp.x), Y = this.Y(SPOT.jp.y), hp = o ? o.hp : 100, c = o && o.st !== 'done' ? '#ff6a4d' : hp < 45 ? '#ffc65a' : '#9ff0c4'; g.save(); g.fillStyle = c; g.beginPath(); g.arc(X, Y, 5, 0, 7); g.fill(); g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 11 + (o && o.st !== 'done' ? 5 * Math.abs(Math.sin(this.t * 4)) : 0), 0, 7); g.stroke(); g.shadowColor = '#000'; g.shadowBlur = 6; const lf = X > this.W - 120, tx = X + (lf ? 14 : 18), ly = Y + (lf ? 32 : 0); g.textAlign = lf ? 'right' : 'left'; g.font = '700 14px "Noto Sans TC",sans-serif'; g.fillText(`沖繩 ${hp}%`, tx, ly - 7); g.font = '600 12px "Noto Sans TC",sans-serif'; g.fillStyle = '#e6eef2'; g.fillText(`日本：${o?.st === 'done' ? '全面參戰' : '後方支援'}`, tx, ly + 10); g.restore();
+    if (!o || o.st === 'done' || s.phase !== 'land') return; const J = SPOT.jp, T = SPOT.tw; if (o.st !== 'tw') chip(arrow([121.3, 28.6], [J.x - .35, J.y + .2], '#ff6a4d', 1), o.st === 'jp' && o.step > 1 ? 7 : o.bm); if (o.st !== 'jp') chip(arrow([124.6, 26.2], [T.x + .3, T.y + .35], '#ff6a4d', 1), 6);
+  }
+};

@@ -14,7 +14,9 @@ export async function preload(k) { if (!k || got[k]) return; got[k] = k + ext();
 function gate(d, k, end, fail) {
   const q = document.createElement('video'); let ok = 0, no = 0; const bad = () => { if (ok || no++) return; q.remove(); fail(); }, url = k + ext();
   Object.assign(q, { playsInline: true, preload: 'auto', muted: !cut.on?.(), src: got[k] || url, onended: end }); q.onplaying = () => { ok = 1; q.classList.add('on'); }; q.onerror = () => { if (q.src.startsWith('blob:')) { got[k] = q.src = url; go(); } else ok ? end() : bad(); };
-  const go = () => q.play().catch(e => { if (e.name !== 'NotAllowedError') return; if (q.muted) return bad(); q.muted = true; q.play().catch(bad); }); d.append(q); go(); setTimeout(bad, 1800); setTimeout(() => ok && end(), 9000); return q;
+  const go = () => q.play().catch(e => { if (e.name !== 'NotAllowedError') return; if (q.muted) return bad(); q.muted = true; q.play().catch(bad); }); d.append(q); go(); setTimeout(bad, 1800); setTimeout(() => ok && end(), 7500);
+  // 播到一半停住超過 1.2 秒就直接進指揮所，不讓人乾等
+  let at = -1, n = 0; const w = setInterval(() => { if (!q.isConnected || q.ended) return clearInterval(w); if (!ok) return; if (q.currentTime - at > .1) { at = q.currentTime; n = 0; } else if (++n >= 3) { clearInterval(w); end(); } }, 400); return q;
 }
 // 播一次就結束的過場；沒有畫面、讀取失敗或點一下就直接往下走。then 先把下一個場景準備好，過場再淡出，中間不會黑畫面
 export function cut(host, src, then, cap, step) {

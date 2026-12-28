@@ -1,5 +1,6 @@
 // 指揮中心的戰局：回合制，一回合 6 小時。純邏輯，不碰畫面，可在 Node 執行
 import { Hog, ARMS } from './hog.js';
+import { Oki } from './oki.js';
 // 每個陣營各存一份進度
 const LOST = '船團抵達前，防線失守';
 export const saveKey = side => side === 'US' ? 'warUS' : 'war';
@@ -21,16 +22,16 @@ export const SIDES = {
     down: { penghu: '紅方掌握澎湖上空，海峽的門戶被打開。', north: '台北上空失去掩護，聯軍的北側航線被切斷。', south: '左營與南部機場暴露在紅方火力下。' }, end: { time: ['聯軍抵達', '你守住了海峽的天空，聯軍艦隊從東側進場。'], red: ['紅方停止出擊', '紅方戰機損失過重，暫停空中攻勢。'] }
   },
   US: {
-    bases: { cvn: ['華盛頓號', 124.94, 23.35], izumo: ['出雲號', 124.75, 24.6] },
+    bases: { cvn: ['華盛頓號', 124.94, 23.35], izumo: ['出雲號', 124.75, 24.6], naha: ['那霸', 127.65, 26.2] },
     zones: { east: { n: '花蓮外海', x: 122.9, y: 23.75, r: .5, w: .44, k: 1.3, sam: 'c', hurt: 11 }, north: { n: '與那國北側', x: 123.15, y: 25.45, r: .46, w: .3, k: 1, sam: 'n', hurt: 6 }, bashi: { n: '巴士海峽', x: 121.6, y: 21.98, r: .44, w: .26, k: .9, sam: 's', hurt: 6, noace: 1 } }, z0: { east: 54, north: 58, bashi: 52 },
     units: {
       fa18e: { n: 'F/A-18E', b: 'cvn', c: 10, q: 1, w: 'AIM-120', img: 'img/j_fa18e.webp' }, f35c: { n: 'F-35C', b: 'cvn', c: 6, q: 1.3, w: 'AIM-120', img: 'img/j_f35c.webp' },
-      f35b: { n: 'F-35B', b: 'izumo', c: 5, q: 1.2, w: 'AIM-120', img: 'img/j_f35b.webp' }, burke: { n: '伯克級', b: 'cvn', c: 2, sea: 1, q: 0, w: '標準二型', am: 24, img: 'img/u_burke.webp' }
+      f35b: { n: 'F-35B', b: 'izumo', c: 0, join: 5, q: 1.2, w: 'AIM-120', img: 'img/j_f35b.webp' }, f15j: { n: 'F-15J', b: 'naha', c: 0, join: 6, q: 1, w: 'AAM-4B', img: 'img/j_f15j.webp' }, burke: { n: '伯克級', b: 'cvn', c: 2, sea: 1, q: 0, w: '標準二型', am: 24, img: 'img/u_burke.webp' }
     }, sea: 'burke', luck: .25, lead: ['fa18e', 'f35c'],
     sn: '標準六型', ss: 'SM-6', sams: { n: ['北翼護衛艦', 123.68, 25.2], c: ['船團護衛艦', 123.48, 23.95], s: ['南翼護衛艦', 122.18, 22.12] },
     red: { j16: { k: 'j15r', n: '殲-15T', q: 1 }, j20: { k: 'j35r', n: '殲-35', q: 1.25 } }, fields: { north: ['福建艦', 124.85, 26.05], east: ['福建艦', 124.85, 26.05], bashi: ['山東艦', 119.3, 21.55] }, ace: { me: 'fa18e', foe: 'j15t' }, rf: 108, size: 9,
     plans: { surge: { n: '雷霆馳援', t: '航艦全速前出', d: '船團走得更快，但中彈損傷較重' }, denial: { n: '外圍拒止', t: '核潛艦先出手', d: '紅方機隊減少，船團走得稍慢' }, global: { n: '全球聯動', t: '同步制裁', d: '紅方戰機每回合減少，多 1 份補給' } },
-    steps: [['決策', 'm_us1'], ['部署', 'm_cmd'], ['出擊', 'm_us3'], ['纏鬥', 'm_us4'], ['決戰', 'm_us5']], final: 'clash', convoy: 290, subAt: 3,
+    steps: [['決策', 'm_us1'], ['部署', 'm_cmd'], ['出擊', 'm_us3'], ['纏鬥', 'm_us4'], ['決戰', 'm_us5']], final: 'clash', convoy: 290, subAt: 3, okiAt: 1,
     down: { east: '紅方控制花蓮外海，船團進不了港。', north: '北側航線被切斷，出雲號被迫後撤。', bashi: '紅方艦艇穿出巴士海峽，繞到船團後方。' }, end: { time: ['台灣防線瓦解', '船團沒能在 72 小時內趕到。'], red: ['紅方艦隊撤退', '紅方艦載機損失過重，航艦退出戰區。'], goal: ['船團抵達花蓮', '封鎖被打開，補給和援軍開始上岸。'], sunk: ['船團被擊潰', '運輸船損失過重，馳援行動中止。'] }
   }
 };
@@ -39,13 +40,13 @@ export class War {
   constructor(saved, seed = Date.now() % 1e9, side = 'TW') {
     const C = this.C = SIDES[saved ? saved.side || 'TW' : side];
     this.s = saved || { v: 1, side, turn: 0, hours: HOURS, seed, supply: 5, sam: { n: 25, c: 25, s: 25 }, red: { f: C.rf, lost: 0 }, blueLost: 0, zones: { ...C.z0 }, units: Object.fromEntries(Object.entries(C.units).map(([k, u]) => [k, { n: u.c, at: u.on || u.b, to: null, fat: 0, am: u.am || 0 }])), phase: 'plan', battles: [], log: [], over: null };
-    const d = this.s; d.what ??= 'beach'; d.doc ??= ''; d.land ??= 0; d.ace ??= -9; d.pend ??= null; if (C.convoy) { d.dist ??= C.convoy; d.cv ??= 100; d.sub ??= 0; d.adv ??= 0; } if (C.hog) this.hogInit(); if (!saved) this.plan();
+    const d = this.s; d.what ??= 'beach'; d.doc ??= ''; d.land ??= 0; d.ace ??= -9; d.pend ??= null; if (C.convoy) { d.dist ??= C.convoy; d.cv ??= 100; d.sub ??= 0; d.adv ??= 0; for (const [k, u] of Object.entries(C.units)) d.units[k] ??= { n: d.turn ? 4 : u.c, at: u.b, to: null, fat: 0, am: 0 }; d.oki ??= d.turn ? { st: 'done', hp: 100 } : null; } if (C.hog) this.hogInit(); if (!saved) this.plan();
   }
   rnd() { let t = this.s.seed = (this.s.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   // 開局決策
 adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; if (k === 'resilience') { s.hours -= 6; s.supply += 1; } if (k === 'porcupine' && this.C.hog) { s.ar.tk2 += 4; s.ar.pac3 += 4; s.ar.hf2 += 2; } if (k === 'denial') { s.red.f -= 24; this.plan(); } if (k === 'global') s.supply += 1; }
   // 目前走到主線的哪一步
-  get step() { const s = this.s; return !s.doc && !s.turn ? 0 : s.phase === 'land' ? s.what === 'sub' ? 2 : 4 : s.pend ? 3 : s.phase === 'battle' || s.phase === 'event' ? 2 : 1; }
+  get step() { const s = this.s; return !s.doc && !s.turn ? 0 : s.phase === 'land' ? s.what === 'beach' || s.what === 'clash' ? 4 : 2 : s.pend ? 3 : s.phase === 'battle' || s.phase === 'event' ? 2 : 1; }
   // 第 1 天 06:00 開始
   get clock() { const h = 6 + this.s.turn * STEP; return { day: 1 + Math.floor(h / 24), h: h % 24 }; }
   get air() { return Math.round(Object.entries(this.C.zones).reduce((a, [k, z]) => a + this.s.zones[k] * z.w, 0)); }
@@ -113,13 +114,13 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     s.log.push({ z, win, how: 'ace', t: `雙機纏鬥：${win ? `擊落${this.C.red[this.C.ace.foe === 'j20' ? 'j20' : 'j16'].n} 領隊` : '座機被擊落'}`, d: `${this.C.zones[z].n}掌握度 ${win ? '+6' : '-6'}` });
   }
   // 特殊戰鬥（登陸戰、反潛、航艦決戰）交給參謀的勝算。制空越好、軍艦還在，越有把握
-  landOdds() { const s = this.s, n = s.units[this.C.sea].n; if (s.what === 'sub') return 55 + n * 8; if (s.what === 'clash') return Math.round(clamp(this.air * .8 + s.units.f35c.n * 1.5 + n * 3, 10, 88)); return Math.round(clamp(2 + this.air * .8 + n * 4 + (this.C.hog ? (s.fl.sunk - s.fl.leak) * 2 + s.fl.hm * 4 : 0), 10, 90)); }
+  landOdds() { const s = this.s, n = s.units[this.C.sea].n; if (s.what === 'sub') return 55 + n * 8; if (s.what === 'oki') return this.okiOdds(s.oki.st === 'tw' ? 'tw' : 'jp'); if (s.what === 'clash') return Math.round(clamp(this.air * .8 + s.units.f35c.n * 1.5 + n * 3, 10, 88)); return Math.round(clamp(2 + this.air * .8 + n * 4 + (this.C.hog ? (s.fl.sunk - s.fl.leak) * 2 + s.fl.hm * 4 : 0), 10, 90)); }
   // 帶進聯合戰場的戰況
   landing() { const s = this.s, m = s.sam.n + s.sam.c + s.sam.s; return { Initial_Air_Control: 100 - this.air, Taiwan_Air_Defense: m < 25 ? 'DAMAGED' : m < 45 ? 'FATIGUED' : 'INTACT', Red_Ammo_Stockpile: clamp(100 - s.red.lost, 40, 100), Coalition_Response_Hours: s.hours }; }
   // 灘頭雙方火力：制空越高，紅軍越難上岸
   get punch() { const a = clamp(this.air, 35, 85) - 60; return { BLUE: +(.45 + a * .0035).toFixed(3), RED: +(2.05 - a * .016 + (this.C.hog ? clamp((this.s.fl.leak - this.s.fl.sunk) * .04, -.3, .3) - this.s.fl.hm * .07 : 0)).toFixed(3) }; }
   landed(win, how = 'self', lost = 0) {
-    const s = this.s; if (s.phase !== 'land') return; if (s.what !== 'beach') return this.fought(win, how, lost); s.land = win ? 1 : 2; for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + (win ? 6 : -20), 0, 100); if (win) s.hours = Math.max(0, s.hours - 3); s.log = [{ z: 'penghu', win, how, t: win ? '登陸戰：守住灘頭' : '登陸戰：紅軍建立灘頭堡', d: win ? '登陸部隊撤回，三個空域的掌握度 +6' : '機場受到砲擊，三個空域的掌握度 -20' }]; s.phase = 'plan'; this.judge();
+    const s = this.s; if (s.phase !== 'land') return; if (s.what === 'oki') return this.okiStaff(win); if (s.what !== 'beach') return this.fought(win, how, lost); s.land = win ? 1 : 2; for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + (win ? 6 : -20), 0, 100); if (win) s.hours = Math.max(0, s.hours - 3); s.log = [{ z: 'penghu', win, how, t: win ? '登陸戰：守住灘頭' : '登陸戰：紅軍建立灘頭堡', d: win ? '登陸部隊撤回，三個空域的掌握度 +6' : '機場受到砲擊，三個空域的掌握度 -20' }]; s.phase = 'plan'; this.judge();
   }
   // 特殊戰鬥由哪一型戰機出動：不管派駐在哪，挑還有飛機的主力
   get escort() { return this.C.lead.find(k => this.s.units[k].n > 0) || this.C.lead[0]; }
@@ -138,9 +139,9 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     const s = this.s;
     const C = this.C, E = C.end, over = (win, [t, d]) => { s.over = { win, t, d }; }, fight = w => { s.phase = 'land'; s.what = w; s.plan = []; s.evp = null; }, jets = Object.keys(C.units).reduce((a, k) => a + (C.units[k].sea ? 0 : s.units[k].n), 0), down = Object.keys(C.zones).find(k => s.zones[k] <= 0);
     if (down) over(false, C.convoy ? [`${C.zones[down].n}失守`, C.down[down]] : [LOST, `${C.zones[down].n}失守。${C.down[down]}`]); else if (this.air < 25) over(false, C.convoy ? ['失去制空權', '三條航道都壓不住了，船團被迫折返。'] : [LOST, '失去制空權。三個空域都壓不住了，聯軍無法進場。']); else if (!jets) over(false, C.convoy ? ['戰機耗盡', '已經沒有可以升空的戰機。'] : [LOST, '戰機耗盡，已經沒有可以升空的戰機。']); else if (C.convoy && s.cv <= 0) over(false, E.sunk);
-    else if (C.subAt && !s.sub && s.turn >= C.subAt && !s.land) return fight('sub'); else if (!s.land && (s.hours <= LANDAT || s.red.f < 8 || C.convoy && s.dist <= 90)) return fight(C.final);
-    else if (C.convoy && s.dist <= 0) over(true, E.goal); else if (s.hours <= 0) over(!C.convoy, E.time); else if (s.red.f < 8) over(true, E.red);
+    else if (C.okiAt && !s.oki && s.turn >= C.okiAt) { this.okiStart(); return fight('oki'); } else if (C.subAt && !s.sub && s.turn >= C.subAt && !s.land) return fight('sub'); else if (!s.land && (s.hours <= LANDAT || s.red.f < 8 || C.convoy && s.dist <= 90)) return fight(C.final);
+    else if (C.convoy && s.dist <= 0) over(true, s.oki?.hp < 45 ? ['慘勝：船團抵達花蓮', '台灣守住了，但沖繩基地失去作用，後續援軍得繞遠路。'] : E.goal); else if (s.hours <= 0) over(!C.convoy, E.time); else if (s.red.f < 8) over(true, E.red);
     if (s.over) s.phase = 'over'; else this.plan();
   }
 }
-Object.assign(War.prototype, Hog);
+Object.assign(War.prototype, Hog, Oki);
