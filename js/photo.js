@@ -8,7 +8,7 @@ const blank = c => { const v = document.createElement('canvas'); v.width = v.hei
 export const photoTex = (url, rep) => TX[url] ||= (() => { let done; const w = new Promise(r => { done = r; }), t = loader.load(url, () => { t.dispose(); done(1); }, undefined, () => done(0)); t.image = blank(/tree/.test(url) ? 'rgba(0,0,0,0)' : /z8|z20/.test(url) ? '#3a4048' : '#5b6249'); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wait = w; return t; })();
 export const photoReady = () => Promise.all(Object.values(TX).map(t => t.wait));
 // 進作戰地圖後，一張一張先抓好，開戰時就有了
-let pre; export async function photoAhead() { if (pre) return; pre = 1; for (const k of 'tree wall1 wall2 roof brick fab sand paint steel skin lt2000 harp avenger ls2 himars gun20 z20 z8 altius df16'.split(' ')) { try { const r = await fetch(`img/m/${k}.webp`, { priority: 'low' }); await r.arrayBuffer(); } catch { return; } } }
+let pre; export async function photoAhead() { if (pre) return; pre = 1; for (const k of 'man_tw tree wall1 wall2 roof brick fab sand paint steel skin lt2000 harp avenger ls2 himars gun20 z20 z8 altius df16 man_cn'.split(' ')) { try { const r = await fetch(`img/m/${k}.webp`, { priority: 'low' }); await r.arrayBuffer(); } catch { return; } } }
 const MT = {}, mat = k => MT[k] ||= new THREE.MeshStandardMaterial({ map: photoTex(`img/m/${k}.webp`), roughness: k === 'altius' ? .5 : .74, metalness: .08, color: new THREE.Color(1.22, 1.22, 1.2) });
 export class Kit {
   constructor(k, o) { Object.assign(this, { k, V: [], N: [], T: [] }, o); this.cam = CAM[k]; }

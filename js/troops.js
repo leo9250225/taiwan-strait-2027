@@ -1,4 +1,5 @@
 // 刺針飛彈組：雕好的士兵網格（tools/soldier.py 產生）、麻布沙包、刺針發射筒
+import { photoMan } from './man.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 const { at, box, cyl, merge, mesh, M } = A, PI = Math.PI;
@@ -42,14 +43,14 @@ function lawn(n = 1500) {
   const m = new THREE.InstancedMesh(g, GR, n), M4 = new THREE.Matrix4(), c = new THREE.Color(); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0, j = 0; i < n && j < 9e3; j++) { const a = r() * PI * 2, d = 1 + 6.2 * r() ** .75, x = Math.cos(a) * d, z = Math.sin(a) * d; if ((x / 2.5) ** 2 + (z / 1.95) ** 2 < 1 && r() > .1) continue; const k = .6 + r() * .9; m.setMatrixAt(i, M4.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6), new THREE.Vector3(k, k, k))); m.setColorAt(i++, c.setHSL(.2 + r() * .06, .5, .55 + r() * .3).multiplyScalar(1.5)); } m.receiveShadow = true; return m;
 }
 const MUD = patch(new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, color: '#6d5a3f', polygonOffset: true, polygonOffsetFactor: -2 }), ['varying vec3 tP;', 'tP=position;', 'varying vec3 tP;'], 'float r=length(tP.xz/vec2(3.1,2.7));float a=tn(tP.xz*2.2),b=tn(tP.xz*13.),e=tn(tP.xz*48.);col*=.5+a*.35+b*.4+e*.35;diffuseColor.a=smoothstep(1.,.45,r+(a-.5)*.7+(b-.5)*.25)*.92;');
-export function sting() {
+export function sting(tw) {
   const r = new THREE.Group(), L = [], rnd = i => Math.sin(i * 12.9898) * .5;
   for (let k = 0; k < 6; k++) for (let i = 0; i < 13 - (k > 4 ? 5 : 0); i++) { const a = PI + (i + (k % 2) * .5 + (k > 4 ? 2.5 : 0)) / 13 * PI, j = k * 13 + i; L.push(at(Math.cos(a) * 2.65 + rnd(j) * .05, .1 + k * .15 + rnd(j + 40) * .02, Math.sin(a) * 2.05 + rnd(j + 9) * .05, rnd(j + 3) * .1, -a + PI / 2 + rnd(j + 5) * .18, rnd(j + 7) * .1)); }
   for (const [x, z, y, a] of [[-2.1, 1.1, .1, .3], [-2.5, .75, .1, 1.2], [-2.28, .95, .285, .7]]) L.push(at(x, y, z, 0, a)); r.add(bags(L)); const mud = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5.8).rotateX(-PI / 2), MUD); mud.position.y = .015; mud.receiveShadow = true; r.add(mud, lawn());
   // 彈藥箱、備用發射筒、無線電
   const O = '#4d5436', K = '#22241f', q = [box(1.62, .2, .26, O, at(-1.9, .12, 1.75, 0, .22)), box(1.64, .03, .28, '#434a2f', at(-1.9, .2, 1.75, 0, .22)), box(1.58, .18, .24, '#565d3d', at(-1.92, .32, 1.77, 0, .18)), box(.34, .26, .2, '#474d33', at(-1.75, .13, -.55, 0, .5)), box(.28, .04, .14, K, at(-1.75, .28, -.55, 0, .5)), cyl(.006, .004, 1.1, K, at(-1.86, .8, -.6, 0, 0, .05), 6)]; for (const s of [-.6, 0, .6]) q.push(box(.05, .23, .3, K, at(-1.9 + s * .97, .12, 1.75 - s * .22, 0, .22)));
-  mesh(merge(q), M.plain, r).castShadow = true; const TA = .5, mt = new THREE.Matrix4().makeRotationX(TA).setPosition(.2, 1.6, 0), tube = new THREE.Mesh(merge(stinger().map(g => g.applyMatrix4(mt))), M.plain), men = [[.72, .3, 0], [-.85, .05, .08]].map(([x, z, a]) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a; r.add(g); return g; }); tube.castShadow = true; men[0].add(tube);
-  r.wait = load().then(G => { if (!G) return; G.forEach((g, i) => { const m = new THREE.Mesh(g, MAN); m.castShadow = m.receiveShadow = true; men[i].add(m); }); }); r.men = men; r.scale.setScalar(1.6); return r;
+  mesh(merge(q), M.plain, r).castShadow = true; const TA = .5, mt = new THREE.Matrix4().makeRotationX(TA).setPosition(.2, 1.6, 0), tube = new THREE.Mesh(merge(stinger().map(g => g.applyMatrix4(mt))), M.plain), men = [[.72, .3, 0], [-.85, .05, .08]].map(([x, z, a]) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a; r.add(g); return g; }); tube.castShadow = true; const pm = tw ? photoMan('tw') : photoMan('us'); men[tw ? 0 : 1].add(pm); if (!tw) men[0].add(tube);
+  r.wait = Promise.all([load(), pm.wait]).then(([G]) => { if (!G) return; G.forEach((g, i) => { if (i === (tw ? 0 : 1)) return; const m = new THREE.Mesh(g, MAN); m.castShadow = m.receiveShadow = true; men[i].add(m); }); }); r.men = men; r.scale.setScalar(1.6); return r;
 }
 // 單獨一名觀測手，站在大型陣地裡
-export function trooper(x, z, a) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a; g.scale.setScalar(1.35); load().then(G => { if (G) { const m = new THREE.Mesh(G[1], MAN); m.castShadow = true; g.add(m); } }); return g; }
+export function trooper(x, z, a, who) { if (who) { const m = photoMan(who, x, z, a); m.scale.setScalar(1.35); return m; } const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a; g.scale.setScalar(1.35); load().then(G => { if (G) { const m = new THREE.Mesh(G[1], MAN); m.castShadow = true; g.add(m); } }); return g; }
