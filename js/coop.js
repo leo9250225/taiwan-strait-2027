@@ -2,7 +2,7 @@
 import { Net } from './net.js';
 import { CoopSim, CoopView, ROLES, RK, AID } from './coop-sim.js';
 import { LV } from './aa-sim.js';
-const $ = i => document.getElementById(i), PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, VER = 1;
+const SITE = /(^|\.)9taiwan\.com$/.test(location.hostname), ON = SITE ? 4 : 1, $ = i => document.getElementById(i), PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, VER = 1;
 const ORDER = ['msl', 'gun', 'cmd'], len = e => Math.hypot(e.x, e.y, e.z), seats = () => ({ msl: '', gun: '', cmd: '' });
 export class Coop {
   // o：play(設定)、stop()、back() 回大廳、snd、touch
@@ -10,7 +10,7 @@ export class Coop {
     this.o = o; let id = ''; try { id = sessionStorage.getItem('fs_cid') || ''; } catch { } if (!/^[a-z0-9]{8}$/.test(id)) { id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join(''); try { sessionStorage.setItem('fs_cid', id); } catch { } } this.id = id;
     const e = this.e = document.createElement('section'); e.id = 'coop'; e.hidden = true; e.setAttribute('aria-label', '3 人合力防空'); document.body.append(e);
     e.onclick = q => { const b = q.target.closest('button'); if (b && !b.disabled) this.click(b.dataset.a, b.dataset.v); }; e.onsubmit = q => { q.preventDefault(); this.click('join'); }; e.addEventListener('keydown', q => q.stopPropagation());
-    addEventListener('pagehide', () => this.net?.send('by', {})); setInterval(() => this.beat(), 1000);
+    addEventListener('pagehide', () => this.net?.send('by', {})); setInterval(() => this.beat(), 1000); setInterval(() => this.bar(), 80);
   }
   get host() { return !!this.R && this.R.host === this.id; }
   get role() { return this.R && RK.find(r => this.R.seats[r] === this.id); }
@@ -23,8 +23,18 @@ export class Coop {
   }
   async share() { const url = `${location.origin}${location.pathname}?room=${this.room}`, text = `台海 72 小時　3 人合力防空，房號 ${this.room}`; try { if (this.o.touch && navigator.share) await navigator.share({ title: '台海 72 小時', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); this.msg = '已複製連結，貼給朋友'; this.note(); } } catch (e) { if (e?.name !== 'AbortError') { this.msg = `把房號 ${this.room} 告訴朋友`; this.note(); } } }
   /* ---------- 房間 ---------- */
-  connect(room) { this.net?.close(); this.room = room; this.seen = new Map(); this.t0 = Date.now(); this.net = new Net(room, this.id, m => this.recv(m), s => { if (s === 'on') { this.t0 = Date.now(); this.net.send('hi', { v: VER }); if (this.host) this.push(); } this.draw(); }); }
-  open(n = 0) { this.R = null; this.msg = ''; this.making = 1; this.connect(String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000)); this.draw(); const net = this.net, go = k => { if (this.net !== net) return; if (this.used) { this.used = 0; return n < 4 ? this.open(n + 1) : this.fail('請再試一次'); } if (!net.ok) { if (k > 14) return this.fail('連不上連線伺服器，請檢查網路'); return setTimeout(() => go(k + 1), 600); } let lv = 'easy'; try { lv = localStorage.getItem('fs_lv') || lv; } catch { } this.making = 0; this.R = { host: this.id, seats: { ...seats(), msl: this.id }, lv: LV[lv] ? lv : 'easy', site: 'taoyuan', st: 'lobby', gid: 0 }; this.push(); }; setTimeout(() => go(0), 1300); }
+  connect(room) { this.net?.close(); this.room = room; this.seen = new Map(); this.t0 = Date.now(); this.pc = 0; this.bad = 0; this.net = new Net(room, this.id, m => this.recv(m), s => { if (s === 'off') this.bad++; if (s === 'on') { this.bad = 0; this.t0 = Date.now(); this.net.send('hi', { v: VER }); if (this.host) this.push(); } this.draw(); }); }
+  // 開房間：連線 → 確認房號沒人用 → 完成，每一步都更新進度
+  open(n = 0) {
+    this.R = null; this.msg = ''; this.making = 1; this.connect(String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000)); this.draw(); const net = this.net, t0 = Date.now(); let on = 0;
+    const go = () => {
+      if (this.net !== net) return; const now = Date.now(); if (this.used) { this.used = 0; return n < 4 ? this.open(n + 1) : this.fail('請再試一次'); } if (!net.ok) { if (now - t0 > 12e3 || this.bad > ON) return this.lost(); on = 0; } else on ||= now; if (!on || now - on < 700) return setTimeout(go, 80);
+      let lv = 'easy'; try { lv = localStorage.getItem('fs_lv') || lv; } catch { } this.making = 0; this.R = { host: this.id, seats: { ...seats(), msl: this.id }, lv: LV[lv] ? lv : 'easy', site: 'taoyuan', st: 'lobby', gid: 0 }; this.push();
+    }; go();
+  }
+  // 進度：連上之前最多走到 70%，連上之後往 98% 走
+  bar() { const e = this.e.querySelector('.xb'); if (!e || this.R || !this.net) return; const ok = this.net.ok, t = Date.now() - this.t0; this.pc = Math.max(this.pc || 0, ok ? 70 + 28 * (1 - Math.exp(-t / 500)) : 70 * (1 - Math.exp(-t / 2200))); const n = Math.round(this.pc); e.firstElementChild.firstElementChild.style.width = n + '%'; e.querySelector('b').textContent = n + '%'; e.querySelector('span').textContent = ok ? this.making ? '正在準備房間' : '正在找房主' : '正在連線'; }
+  lost() { this.web = !SITE; this.fail(SITE ? '連不上連線伺服器，請檢查網路' : '這個頁面不能連線'); }
   join(room) { this.R = null; this.msg = ''; this.making = 0; this.connect(room); this.draw(); }
   fail(msg) { this.leave(); this.show(msg); }
   leave() { this.net?.send('by', {}); this.net?.close(); this.net = this.R = null; this.room = ''; this.making = 0; this.view = null; }
@@ -48,7 +58,7 @@ export class Coop {
   }
   gone() { if (this.view) this.o.stop(); this.fail('房主離開了，房間已關閉'); }
   beat() {
-    if (!this.net) return; const now = Date.now(); this.bt = (this.bt || 0) + 1; if (!this.R) { if (!this.making && now - this.t0 > 8000) this.fail(this.net.ok ? '找不到這個房間，請確認房號' : '連不上連線伺服器，請檢查網路'); else if (!this.making && this.bt % 2 === 0) this.net.send('hi', { v: VER, a: 1 }); return; }
+    if (!this.net) return; const now = Date.now(); this.bt = (this.bt || 0) + 1; if (!this.R) { if (!this.making && !this.net.ok && this.bad > ON) this.lost(); else if (!this.making && now - this.t0 > 8000) this.net.ok ? this.fail('找不到這個房間，請確認房號') : this.lost(); else if (!this.making && this.bt % 2 === 0) this.net.send('hi', { v: VER, a: 1 }); return; }
     if (this.host) { if (!document.hidden && this.net.ok) { for (const [id, t] of this.seen) if (now - t > (this.view ? 10e3 : 14e3)) this.free(id); } if (this.bt % 4 === 0) this.net.send('rm', { R: this.R }); }
     else { if (this.bt % 3 === 0) this.net.send('hi', { v: VER }); if (!document.hidden && now - (this.seen.get(this.R.host) || this.t0) > 30e3) this.gone(); }
   }
@@ -79,12 +89,12 @@ export class Coop {
   note() { const n = this.e.querySelector('.xn'); if (n) n.textContent = this.msg; }
   draw() {
     if (this.e.hidden) return; const R = this.R, H = this.host, top = t => `<header><button data-a="back">返回</button><h2>${t}</h2></header>`; let h;
-    if (!this.room) h = `${top('3 人合力防空')}<div class="xh"><p>三個人守同一個陣地。<br>不用註冊，空位由電腦補上。</p><button class="go" data-a="open">開房間</button><form><label for="cocode">朋友給的房號</label><div><input id="cocode" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="5 個數字"><button data-a="join" type="button">加入</button></div></form><p class="xn" role="status"></p></div>`;
-    else if (!R) h = `${top('3 人合力防空')}<div class="xh"><p>${this.making ? '正在開房間' : `正在加入房間 ${this.room}`}</p></div>`;
+    if (!this.room) h = `${top('3 人合力防空')}<div class="xh"><p>三個人守同一個陣地。<br>不用註冊，空位由電腦補上。</p><button class="go" data-a="open">開房間</button><form><label for="cocode">朋友給的房號</label><div><input id="cocode" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="5 個數字"><button data-a="join" type="button">加入</button></div></form><p class="xn" role="status"></p>${this.web ? '<a href="https://strait.9taiwan.com" target="_blank" rel="noopener">到網站玩多人連線</a>' : ''}</div>`;
+    else if (!R) h = `${top('3 人合力防空')}<div class="xh"><h3>${this.making ? '正在開房間' : `加入房間 ${this.room}`}</h3><div class="xb"><i><u></u></i><b>0%</b><span>正在連線</span></div></div>`;
     else {
       const pick = (a, O, v) => `<div class="xp" role="group">${Object.entries(O).map(([k, n]) => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === v}"${H ? '' : ' disabled'}>${n.n || n}</button>`).join('')}</div>`, L = this.last, n = RK.filter(r => R.seats[r]).length;
-      h = `${top('3 人合力防空')}<div class="xr"><div class="xc"><span>房號</span><b>${this.room}</b><button data-a="share">邀請朋友</button></div>${L ? `<p class="xl ${L.win ? 'w' : ''}">${L.win ? '守住了' : L.dead ? '陣地被毀' : '敵機還在'}　擊落 ${L.kills} 架<br>飛彈手 ${L.st.msl}　快砲手 ${L.st.gun}　指揮手支援 ${L.st.cmd} 次</p>` : ''}<div class="xs">${RK.map(r => { const s = R.seats[r], me = s === this.id; return `<button data-a="seat" data-v="${r}" class="${me ? 'me' : s ? 'on' : ''}"${s || R.st === 'play' ? ' disabled' : ''}><i style="background-image:url(${ROLES[r].im})"></i><b>${ROLES[r].n}</b><span>${ROLES[r].t}</span><em>${me ? '你' : s ? '隊友' : '電腦，點這裡換過來'}</em></button>`; }).join('')}</div><div class="xq">${pick('site', PLACE, R.site)}${pick('lv', LV, R.lv)}</div><p class="xn" role="status"></p>${H ? `<button class="go" data-a="go"${this.net.ok ? '' : ' disabled'}>${this.net.ok ? `開始　${n} 人` : '重新連線中'}</button>` : `<p class="xw">${this.net.ok ? R.st === 'play' ? '這一場還在打，結束後一起開下一場' : '等房主按開始' : '重新連線中'}</p>`}</div>`;
+      const cut = L ? Math.max(0, L.st.msl + L.st.gun - L.kills) : 0; h = `<header><button data-a="back">返回</button><div class="xc"><span>房號</span><b>${this.room}</b><button data-a="share">邀請朋友</button></div></header><div class="xr">${L ? `<p class="xl ${L.win ? 'w' : ''}">${L.win ? '守住了' : L.dead ? '陣地被毀' : '敵機還在'}　擊落 ${L.kills} 架${cut ? `，攔下飛彈 ${cut} 枚` : ''}<br>飛彈手 ${L.st.msl}，快砲手 ${L.st.gun}，指揮手支援 ${L.st.cmd} 次</p>` : ''}<div class="xs">${RK.map(r => { const s = R.seats[r], me = s === this.id; return `<button data-a="seat" data-v="${r}" class="${me ? 'me' : s ? 'on' : ''}"${s || R.st === 'play' ? ' disabled' : ''}><i style="background-image:url(${ROLES[r].im})"></i><b>${ROLES[r].n}</b><span>${ROLES[r].t}</span><em>${me ? '你' : s ? '隊友' : '電腦，點這裡換過來'}</em></button>`; }).join('')}</div><div class="xq">${pick('site', PLACE, R.site)}${pick('lv', LV, R.lv)}</div><p class="xn" role="status"></p>${H ? `<button class="go" data-a="go"${this.net.ok ? '' : ' disabled'}>${this.net.ok ? `開始　${n} 人` : '重新連線中'}</button>` : `<p class="xw">${this.net.ok ? R.st === 'play' ? '這一場還在打，結束後一起開下一場' : '等房主按開始' : '重新連線中'}</p>`}</div>`;
     }
-    const c = $('cocode'), v = c?.value, foc = document.activeElement === c && c; if (this.e.innerHTML !== h) { this.e.innerHTML = h; if (v && $('cocode')) { $('cocode').value = v; if (foc) $('cocode').focus(); } } this.note();
+    const c = $('cocode'), v = c?.value, foc = document.activeElement === c && c; if (this.e.innerHTML !== h) { this.e.innerHTML = h; this.bar(); if (v && $('cocode')) { $('cocode').value = v; if (foc) $('cocode').focus(); } } this.note();
   }
 }
