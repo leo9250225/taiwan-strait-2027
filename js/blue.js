@@ -114,7 +114,7 @@ class Escort extends Blue {
     if (this.got >= this.m.need) return this.x.win('能源航線守住了'); if (this.lost > this.ships.length - this.m.need) this.x.lose('太多能源船被帶走。飛低一點，從海警船上方通過就能逼退。', '航線被切斷');
   }
   rows() { return [this.hoursRow(), ['進港', `${this.got}/${this.m.need}`], ['被帶走', `${this.lost} 艘`, this.lost >= this.ships.length - this.m.need], ['國際警戒', pct(this.alert)]]; }
-  marks() { return [{ p: this.port.clone().add(v(0, 60, 0)), t: '港口', f: 1 }, ...this.sailing().map(s => ({ p: s.m.position.clone().add(v(0, 36, 0)), t: '能源船', f: 1 })), ...this.cut.filter(c => c.off <= 0 && c.s && !c.s.end).map(c => ({ p: c.m.position.clone().add(v(0, 40, 0)), t: c.t > 0 ? `逼退 ${pct(c.t / 1.6 * 100)}` : c.b > 0 ? `正在登檢 ${Math.ceil(11 - c.b)} 秒` : `海警船 ${km(c.d || 0)}`, hot: 1 }))]; }
+  marks() { return [{ p: this.port.clone().add(v(0, 60, 0)), t: '港口', f: 1 }, ...this.sailing().map(s => ({ p: s.m.position.clone().add(v(0, 36, 0)), t: '能源船', f: 1 })), ...this.cut.filter(c => c.off <= 0 && c.s && !c.s.end).map(c => ({ p: c.m.position.clone().add(v(0, 40, 0)), t: c.t > 0 ? `逼退 ${pct(c.t / 1.6 * 100)}` : c.b > 0 ? `正在登檢 ${Math.ceil(11 - c.b)} 秒` : `海警船 ${km(c.d || 0)}`, hot: 1, lab: '海警船' }))]; }
   result() { return { ...super.result(), Global_Alert: Math.min(100, Math.round(this.alert)) }; }
 }
 
@@ -128,16 +128,19 @@ class Hunt extends Blue {
   killed(e) { if (e.k === 'u' && ++this.dk === this.uav - 1) this.x.banner('識破佯動　目標在水下', true); }
   bomber() { for (let i = 0; i < 2; i++) this.x.spawn('b', i, 'h6r'); this.x.later(4, () => this.raid(3, '長劍-20')); }
   action() { if (this.ch <= 0) return this.x.tip('聲納浮標用完了。', 2); if (this.ac > 0) return; const p = this.x.P().pos; if (this.x.world().h(p.x, p.z) > -4) return this.x.tip('下面是陸地，飛到海面上再投。', 2); this.ch--; this.ac = 2.5; const r = this.add(new THREE.Mesh(new THREE.TorusGeometry(this.m.ear || 900, 4, 6, 90).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.3, 1.4, 1.8), transparent: true, opacity: .6 }))); r.position.set(p.x, 3, p.z); this.b.push({ m: r, t: 42 }); this.x.fx.splash(v(p.x, 0, p.z), .8); this.x.feed(`${this.us ? 'P-8A' : 'P-3C'}　投下聲納浮標`); }
-  label() { return `聲納浮標 剩 ${this.ch}`; }
+  label() { return `聲納浮標 剩 ${this.ch}`; } under() { return this.x.G().won ? 0 : 1; }
   play(dt) {
     const P = this.x.P().pos; if (this.x.G().won) return; this.k = Math.min(1, this.k + dt / this.m.seconds); const p = this.path(this.k), q = this.path(Math.min(1, this.k + .01)); this.sub.position.set(p.x, -1, p.z); if (this.k < .99) this.sub.rotation.y = Math.atan2(p.x - q.x, p.z - q.z);
     const a = this.t * .07; this.pat.position.set(P.x * .3 + Math.cos(a) * 1500, 720, P.z * .3 - 1500 + Math.sin(a) * 1500); this.pat.rotation.set(0, Math.PI - a, .16);
     let n = 0; for (const b of this.b) { b.t -= dt; const h = Math.hypot(b.m.position.x - p.x, b.m.position.z - p.z) < (this.m.ear || 900); b.m.material.color.setRGB(h ? 2.4 : .3, h ? .5 : 1.4, h ? .2 : 1.8); b.m.material.opacity = Math.min(.6, b.t * .1); if (h) n++; if (b.t <= 0) this.x.scene.remove(b.m); } this.b = this.b.filter(b => b.t > 0);
-    if (n) { if (this.t - this.heard > 3) { this.x.banner('聲納接觸'); this.x.snd.tone(1450, .5, .08, 'sine'); } this.heard = this.t; this.con += (3 + n * 4) * dt; } else this.con = Math.max(0, this.con - 1.5 * dt); this.sub.visible = this.t - this.heard < 3;
+    if (n) { if (this.t - this.heard > 3) { this.x.banner('聲納接觸'); this.x.snd.tone(1450, .5, .08, 'sine'); } this.heard = this.t; this.con += (3 + n * 4) * dt; } else this.con = Math.max(0, this.con - 1.5 * dt); const nr = Math.hypot(P.x - p.x, P.z - p.z); this.sub.visible = this.t - this.heard < 3 || nr < 1100;
+    // 空中清空後：告訴玩家敵人在水下，隔一陣子再有敵機回來掩護
+    const air = this.x.foes().some(e => !e.dead && !e.T.sf && e.k !== 'm'); if (air) this.qt = 0; else { if (!this.qt) this.x.tip('', 0), this.x.banner('空中敵機已清空　還有 1 艘潛艦在水下', false, '跟著紅色箭頭飛，到了就投浮標'); this.qt = (this.qt || 0) + dt; if (this.qt > 28 && (this.cov = this.cov || 0) < 3) { this.cov++; this.qt = 0; for (let i = 0; i < 2; i++) this.x.spawn('f', i); this.x.banner('2 架敵機回來掩護潛艦'); } }
+    if (this.guess && this.ch > 0 && this.ac <= 0 && !this.b.some(b => Math.hypot(b.m.position.x - P.x, b.m.position.z - P.z) < 500) && Math.hypot(this.guess.x - P.x, this.guess.z - P.z) < 650 && this.t - (this.hint || -9) > 5) { this.hint = this.t; this.x.tip(this.x.touch ? '潛艦就在下面，按「浮標」。' : '潛艦就在下面，按 T 投浮標。', 3); }
     if (this.con >= 100) { this.con = 0; this.hits++; const f = p.clone(); this.x.later(1.2, () => { this.x.fx.splash(f, 5); this.x.fx.boom(f, 2.4, 1); }); this.x.G().pts += 150; if (this.hits >= this.m.need) return this.x.win('093B 型核潛艦被逼退'); this.x.banner(`魚雷命中　${this.hits}/${this.m.need}`, true); }
     if ((this.gt -= dt) < 0) { this.gt = 22; const r = Math.random() * 6.28, d = 250 + Math.random() * 450; this.guess = v(p.x + Math.cos(r) * d, 40, p.z + Math.sin(r) * d); } if (this.k >= 1) this.x.lose('潛艦通過了防線。在「可疑海域」附近多投幾枚浮標，讓圓圈重疊。', '潛艦穿越');
   }
   rows() { return [...(this.m.done ? [] : [this.hoursRow()]), ['潛艦航程', pct(this.k * 100), this.k > .7], ['聲納鎖定', pct(this.con)], ['魚雷命中', `${this.hits}/${this.m.need}`], ['誘敵無人機', `${this.dk}/${this.uav}`]]; }
-  marks() { const c = this.t - this.heard < 3; return [...(c ? [{ p: this.sub.position.clone().add(v(0, 30, 0)), t: '093B 型核潛艦', hot: 1 }] : this.guess ? [{ p: this.guess, t: `可疑海域 ${km(this.guess.distanceTo(this.x.P().pos))}` }] : [])]; }
+  marks() { const c = this.t - this.heard < 3; return [...(c ? [{ p: this.sub.position.clone().add(v(0, 30, 0)), t: '093B 型核潛艦', lab: '敵潛艦', hot: 1 }] : this.guess ? [{ p: this.guess, foe: 1, lab: '潛艦大約在這', t: '潛艦大約在這' }] : [])]; }
 }
 export const makeMission = (x, m) => new { ...KINDS, shield: Shield, escort: Escort, hunt: Hunt, sortie: Sortie }[m.kind](x, m);

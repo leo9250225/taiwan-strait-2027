@@ -26,6 +26,8 @@ export class Base {
   dispose() { this.objs.forEach(o => this.x.scene.remove(o)); if (this.x.world().trim) this.x.world().trim.emissive.setRGB(0, 0, 0); }
   ground(m, p, T, aim) { m.position.copy(p); this.add(m); const e = { k: 'g', nat: T.nat || '台灣', T: { r: 26, pt: 90, sf: 1, st: 1, spd: 0, ...T }, rad: T.rad, n: T.n, hp: T.hp, max: T.hp, r: T.r || 26, m, vel: v(0, 0, 0), aimY: aim, ph: 0, keep: 1, upd: (e, dt) => { if (e.dead) { if ((e.t += dt) < 40 && Math.random() < dt * 16) { const q = e.m.position; this.x.fx.add(q.x, q.y + aim, q.z, 3, 26, 3, 3.4, 10, 62, .04, .04, .045, .75, 0, .5); if (Math.random() < .3) this.x.fx.add(q.x, q.y + aim * .6, q.z, 2, 12, 2, .8, 10, 24, 5, 1.6, .3, .9, 1); } } else if (m.dish) m.dish.rotation.y += dt * 1.3; } }; this.x.foes().push(e); return e; }
   update(dt) {
+    // 天空空了又沒有任務目標：把下一批提前到兩秒後，不讓玩家對著空海面飛
+    if (this.x.G().won || this.x.foes().some(e => !e.dead) || this.marks().some(q => !q.f)) this.quiet = 0; else if ((this.quiet = (this.quiet || 0) + dt) > .6) { const L = this.ev.filter(e => !e.done), d = Math.min(...L.map(e => e.at)) - this.t - .9; if (L.length && d > 0) for (const e of L) e.at -= d; }
     this.t += dt; for (const e of this.ev) if (!e.done && this.t >= e.at) { e.done = 1; this.x.banner(`${e.time}　${e.text}`); this.x.feed(`${e.time}　${e.text}`); this.x.snd.tone(560, .25, .09, 'sine'); this[e.do]?.(); }
     if (this.hours > 0 && !this.x.G().won) { this.hours -= dt / 12 * (this.m.hourRate ?? 1); if (this.hours <= 0) { this.hours = 0; this.arrive(); } } this.fire(dt); this.tick(dt);
   }
