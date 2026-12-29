@@ -1,4 +1,5 @@
 // 天空、海面、火山島、城市
+import { photo } from './scenery.js';
 import * as THREE from 'three';
 
 const fract = x => x - Math.floor(x), hash = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
@@ -8,19 +9,21 @@ export const ridge = (x, y) => { let s = 0, a = .5; for (let i = 0; i < 5; i++) 
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 // 城市建築外牆：窗格與少數亮燈
-export function cityMat(sx, sy, o = { roughness: .55, metalness: .25 }) {
+export function cityMat(sx, sy, o = { roughness: .55, metalness: .25 }, kind = 'mix') {
   const m = new THREE.MeshStandardMaterial(o); sx = sx.toFixed(2); sy = sy.toFixed(2);
   m.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 bq=vec4(position,1.);\n#ifdef USE_INSTANCING\nbq=instanceMatrix*bq;\n#endif\nbW=(modelMatrix*bq).xyz;bN=normal;`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;float bG=0.;float bh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}').replace('#include <color_fragment>', `#include <color_fragment>
-        if(abs(bN.y)<.7){vec2 q=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/vec2(${sx},${sy});vec2 f=fract(q),w=fwidth(q);float a=smoothstep(.14,.2,f.x)*smoothstep(.14,.2,1.-f.x)*smoothstep(.22,.3,f.y)*smoothstep(.1,.16,1.-f.y);a=mix(a,.5,smoothstep(.25,.7,max(w.x,w.y)));float r=bh(floor(q));bG=a*step(.965,r)*(1.-smoothstep(.3,.8,w.x));diffuseColor.rgb*=mix(1.,.34+r*.3,a)*(.6+.4*smoothstep(0.,60.,bW.y));}else diffuseColor.rgb*=.62;`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;varying float bK;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 bq=vec4(position,1.);\n#ifdef USE_INSTANCING\nbq=instanceMatrix*bq;\n#endif\nbW=(modelMatrix*bq).xyz;bN=normal;vec3 bo=modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\nbo+=instanceMatrix[3].xyz;\n#endif\nbK=fract(sin(dot(floor(bo.xz),vec2(12.98,78.23)))*4375.85);`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;varying float bK;float bG=0.;' + photo(s, 'wall1', 'wall2') + 'float bh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}').replace('#include <color_fragment>', `#include <color_fragment>
+        if(abs(bN.y)<.7){vec2 q=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/vec2(${sx},${sy});vec2 f=fract(q),w=fwidth(q);float a=smoothstep(.14,.2,f.x)*smoothstep(.14,.2,1.-f.x)*smoothstep(.22,.3,f.y)*smoothstep(.1,.16,1.-f.y);a=mix(a,.5,smoothstep(.25,.7,max(w.x,w.y)));float r=bh(floor(q));bG=a*step(.965,r)*(1.-smoothstep(.3,.8,w.x));diffuseColor.rgb*=mix(1.,.34+r*.3,a)*(.6+.4*smoothstep(0.,60.,bW.y));
+        // 載好照片後改貼真的外牆：老公寓或玻璃帷幕，每棟顏色略不同
+        float gl=${kind === 'glass' ? '1.' : kind === 'home' ? '0.' : 'step(.62,bK)'};vec2 pq=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/${kind === 'home' ? '30.' : '34.'}+bK*7.3;vec3 pc=gl>.5?pT_wall2(pq*vec2(1.,.93))*1.25:pT_wall1(pq)*1.5*mix(vec3(.82,.88,.95),vec3(1.12,1.04,.94),fract(bK*9.7));pc*=.72+.28*smoothstep(0.,40.,bW.y);float pk=min(pK_wall1,pK_wall2);diffuseColor.rgb=mix(diffuseColor.rgb,pc,pk);bG*=1.-pk;}else diffuseColor.rgb*=.62;`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.5,.85,.4)*bG*.9;');
   };
-  m.customProgramCacheKey = () => 'city' + sx + sy; return m;
+  m.customProgramCacheKey = () => 'city' + sx + sy + kind; return m;
 }
 // 台北 101：八段式，高約 508 公尺
 export function buildTower101() {
-  const tm = cityMat(3.6, 4.2, { color: '#4d7c78', roughness: .28, metalness: .6 });
+  const tm = cityMat(3.6, 4.2, { color: '#4d7c78', roughness: .28, metalness: .6 }, 'glass');
     const tg = new THREE.Group(); /* 1 單位 1 公尺，塔高約 508 公尺 */ const fr = (r0, r1, h, y, m = tm) => { const e = new THREE.Mesh(new THREE.CylinderGeometry(r1 * 1.414, r0 * 1.414, h, 4, 1), m); e.geometry = e.geometry.toNonIndexed(); e.geometry.computeVertexNormals(); e.geometry.rotateY(Math.PI / 4); e.position.y = y + h / 2; tg.add(e); return y + h; };
     const trim = tg.trim = new THREE.MeshStandardMaterial({ color: '#8fa8a2', roughness: .4, metalness: .5 }); let y = fr(38, 28, 112, 0); y = fr(30, 30, 4, y, trim); for (let i = 0; i < 8; i++) { y = fr(24.5, 30, 33, y); y = fr(31.5, 31.5, 1.8, y, trim); } y = fr(17, 17, 18, y); y = fr(12, 10, 14, y, trim); y = fr(6, 5, 16, y); const sp = new THREE.Mesh(new THREE.CylinderGeometry(.5, 3, 62, 8), trim); sp.position.y = y + 31; tg.add(sp);
   return tg;

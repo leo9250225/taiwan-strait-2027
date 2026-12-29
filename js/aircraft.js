@@ -1,4 +1,5 @@
 // 程式化建模：機身放樣、翼面、座艙、起落架。機頭朝 -Z，單位為公尺。
+import { detail } from './scenery.js';
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from '../vendor/utils/BufferGeometryUtils.js';
 
@@ -123,7 +124,7 @@ export function jetMat({ rough = .58, metal = .08, stealth = 0, camo = '', scale
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gR,.22,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(gH)*r1+dFdy(gH)*r2);vec3 nn=abs(dt)*normal-gr*1.2;float l=length(nn);if(l>1e-7)normal=nn/l; }`);
-  }; return m;
+  }; return detail(m, 'skin', 'mix(vOP.zy,vOP.zx,step(.5,abs(vON.y)))/5.2', stealth ? .45 : .7);
 }
 export const M = {};
 export function initMats() {

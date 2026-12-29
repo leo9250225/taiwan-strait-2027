@@ -1,4 +1,5 @@
 // 軍艦：伯克級、摩耶級、沱江級、巡邏艦依圖鑑參考圖重建；055、052D、海警船用同一組零件。艦艏朝 -z，海面 y = 0，單位公尺
+import { detail } from './scenery.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import { body } from './armor.js';
@@ -134,7 +135,7 @@ let SM; function shipMat() {
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 oP,oN;').replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;oN=normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 oP,oN;float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`).replace('#include <color_fragment>', `#include <color_fragment>
 {float up=step(.6,abs(oN.y));vec2 q=mix(vec2(abs(oN.x)>.5?oP.z:oP.x,oP.y),oP.zx,up);vec2 w=fwidth(q);float a=min(fract(q.x/6.),1.-fract(q.x/6.))*6.,b=min(fract(q.y/2.4),1.-fract(q.y/2.4))*2.4;float ln=max(1.-smoothstep(.02,.02+w.x*1.3,a),1.-smoothstep(.02,.02+w.y*1.3,b))*(1.-smoothstep(.1,.5,max(w.x,w.y)));
-vec3 c=diffuseColor.rgb;c*=.93+.07*h2(floor(vec2(q.x/6.,q.y/2.4)));c*=.9+.18*n2(q*.35);c*=1.-.16*ln*(1.-up*.5);float st=n2(vec2(q.x*2.2,q.y*.16+3.))*n2(vec2(q.x*7.,q.y*.3));c=mix(c,c*vec3(.72,.6,.5),(1.-up)*smoothstep(.34,.62,st)*.5);c=mix(c,vec3(.55,.56,.54),(1.-up)*smoothstep(3.2,1.,oP.y)*smoothstep(.9,1.2,oP.y)*n2(q*vec2(.6,2.))*.45);diffuseColor.rgb=c;}`); }; return m;
+vec3 c=diffuseColor.rgb;c*=.93+.07*h2(floor(vec2(q.x/6.,q.y/2.4)));c*=.9+.18*n2(q*.35);c*=1.-.16*ln*(1.-up*.5);float st=n2(vec2(q.x*2.2,q.y*.16+3.))*n2(vec2(q.x*7.,q.y*.3));c=mix(c,c*vec3(.72,.6,.5),(1.-up)*smoothstep(.34,.62,st)*.5);c=mix(c,vec3(.55,.56,.54),(1.-up)*smoothstep(3.2,1.,oP.y)*smoothstep(.9,1.2,oP.y)*n2(q*vec2(.6,2.))*.45);diffuseColor.rgb=c;}`); }; return detail(m, 'steel', 'mix(vec2(abs(oN.x)>.5?oP.z:oP.x,oP.y),oP.zx,step(.6,abs(oN.y)))/22.', .85);
 }
 const cache = {}, tex = {};
 function num(t, h, c) { const m = tex[t + c] ||= (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d'); g.font = '700 118px "Barlow Condensed",Arial Narrow,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(20,26,32,.85)'; g.fillText(t, 134, 72); g.fillStyle = c; g.fillText(t, 128, 67); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, depthWrite: false }); })(); return new THREE.Mesh(new THREE.PlaneGeometry(h * 2, h), m); }

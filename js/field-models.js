@@ -1,4 +1,5 @@
 // 聯合戰場模型：車輛、發射車、無人機與未在飛行關卡出現的戰機。外形依公開照片簡化，一款一個模型
+import { photoBody } from './photo-units.js';
 import { z20, z8 } from './heli.js';
 import { sting, bags, trooper } from './troops.js';
 import * as THREE from 'three';
@@ -46,12 +47,12 @@ function j16d() { const j = A.buildJ16(), r = j.root; for (const o of [j.gear, j
 // 一個陣地：兩具發射車、雷達車、近迫砲（玩家操控的就是這裡）
 const SOLO = { ls2: 1, himars: 1, lt2000: 1, harp: 1, avenger: 1 };
 function site(k) {
-  const r = Gr(), tw = ['pac3', 'tk3'].includes(k), solo = !!SOLO[k], n = solo ? 1 : 2; r.tel = []; for (let i = 0; i < n; i++) { const t = launcher(k); t.position.set(n > 1 ? (i ? 11 : -11) : 0, 0, i ? 3 : 0); r.add(t); r.tel.push(t); } r.lod = v => { for (const o of [...r.tel, r.rad, r.aaa]) o?.lod(v); }; if (solo) return r;
+  const r = Gr(), tw = ['pac3', 'tk3'].includes(k), solo = !!SOLO[k], n = solo ? 1 : 2; r.tel = []; for (let i = 0; i < n; i++) { const t = launcher(k); t.position.set(n > 1 ? (i ? 11 : -11) : 0, 0, i ? 3 : 0); r.add(t); r.tel.push(t); } r.lod = v => { for (const o of [...r.tel, r.rad, r.aaa]) o?.lod(v); }; r.wait = r.tel[0].wait; if (solo) return r;
   r.rad = radarCar(k, ...(k === 'pac3' ? [2.5, 2.5, 4.6] : k === 'tk3' ? [3.1, 2.4, 4.5] : k === 'hq9b' ? [2.6, 3.2, 5] : [2.4, 2, 4.3])); r.rad.position.set(0, 0, 16); r.add(r.rad); r.aaa = gunMount(tw ? 'tw' : 'cn'); r.aaa.position.set(0, 0, -9); r.add(r.aaa);
 const b = []; for (let k = 0; k < 3; k++) for (let i = 0; i < 88; i++) { const a = (i + (k % 2) * .5) / 88 * PI * 2; if (Math.abs(Math.sin(a)) > .2) b.push(at(Math.cos(a) * 25, .2 + k * .32, Math.sin(a) * 23 + 2, 0, -a + PI / 2 + Math.sin(i * 7 + k) * .12, 0, [2.6, 2.1, 2.1])); } r.add(bags(b, 1)); for (const [x, z, a] of [[7.5, 9, .3], [-5.5, 12.5, -.5], [3.2, -4.5, .1]]) r.add(trooper(x, z, a)); return r;
 }
 const patrol = () => vessel('patrol');
-const msl = (k) => { const r = Gr(); if (k === 'df16' || k === 'atacms') { // 尖拱彈頭、級間環、彈體接縫、後掠尾翼、噴口
+const msl = (k) => { const r = Gr(); if (k === 'df16') { const m = photoBody('df16'); r.add(m); r.wait = m.wait; return r; } if (k === 'df16' || k === 'atacms') { // 尖拱彈頭、級間環、彈體接縫、後掠尾翼、噴口
     const D = k === 'df16', R = D ? .6 : .42, L = D ? 9.6 : 6, c = D ? '#b9bdb6' : '#666d53', d = D ? '#6f7671' : '#4a513c', dk = '#23272a', nose = D ? 3.1 : 1.7, z0 = -L / 2 - nose, S = [[0, .02], [.12, .24], [.3, .5], [.5, .73], [.72, .9], [.9, .985], [1, 1]].map(([t, r]) => [t * nose, R * r, R * r, R * r, 0, 2, t < .13 ? dk : c]);
     mesh(merge([loft([...S, [nose + L * .33, R, R, R, 0, 2, c], [nose + L * .335, R * 1.03, R * 1.03, R * 1.03, 0, 2, d], [nose + L * .36, R * 1.03, R * 1.03, R * 1.03, 0, 2, d], [nose + L * .365, R, R, R, 0, 2, c], [nose + L * .93, R, R, R, 0, 2, c], [nose + L, R * .93, R * .93, R * .93, 0, 2, d]], (L + nose), { seg: 28, sub: 2 }).applyMatrix4(at(0, 0, (nose - L * 0) * -.5 + 0)), cyl(R * .62, R * .8, .5, dk, at(0, 0, L / 2 - .1, PI / 2), 20), box(.09, .09, L * .7, d, at(0, R, .3)), ...[.12, .6, .8].map(t => cyl(R * 1.012, R * 1.012, .035, d, at(0, 0, -L / 2 + L * t, PI / 2), 28)),
       ...[0, 1, 2, 3].map(i => wing([{ x: R * .9, y: 0, le: L + nose - (D ? 1.9 : 1.3), te: L + nose - .15, th: .1 }, { x: R * (D ? 2.3 : 2), y: 0, le: L + nose - (D ? 1 : .7), te: L + nose - .1, th: .04 }], L + nose, 1, d).applyMatrix4(new THREE.Matrix4().makeRotationZ(i * PI / 2 + PI / 4).multiply(at(0, 0, -nose / 2))))]), M.plain, r);

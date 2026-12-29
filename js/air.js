@@ -1,4 +1,5 @@
 // 無人機、轟炸機、巡邏機、巡弋飛彈與巡飛彈：依圖鑑參考圖重建，一款一個模型。機頭朝 -z，單位公尺
+import { photoBody } from './photo-units.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 const { M, at, box, cyl, cone, ball, prim, merge, loft, duct, wing, missileGeo, decal, mesh } = A, PI = Math.PI, H = PI / 2, Gr = () => new THREE.Group(), two = f => [1, -1].flatMap(f), DK = '#15181a';
@@ -61,8 +62,8 @@ export function jetliner(kc, paint) {
 
 /* ---------- 巡飛彈與巡弋飛彈 ---------- */
 export function loit(k) {
-  const q = [], r = Gr(); if (k === 'altius') { const c = '#c4c9c9'; q.push(loft([[0, .03, .03, .03, 0, 2, '#2a3034'], [.12, .12, .12, .12, 0, 2, '#2a3034'], [.3, .15, .15, .15, 0, 2, c], [2.2, .15, .15, .15, 0, 2], [2.55, .07, .07, .07, 0, 2]], 2.6, { color: c, seg: 22, sub: 3 }), ...two(s => [wing([{ x: .08, y: .13, le: .98, te: 1.22, th: .04 }, { x: 1.45, y: .15, le: 1.1, te: 1.27, th: .015 }], 2.6, s, '#9aa2a4'), wing([{ x: .06, y: -.08, le: 2.15, te: 2.38, th: .03 }, { x: .5, y: -.42, le: 2.28, te: 2.42, th: .012 }], 2.6, s, '#9aa2a4')])); prop(r, 2, .3, 1.32, 0); }
-  else if (k === 'loiterCN') { const c = '#7b8159', d = '#697049', L = 2.4; // 方筒機身、玻璃球罩光電頭、前後兩組展開翼、V 尾
+  const q = [], r = Gr(); if (k === 'altius') { r.add(photoBody('altius')); r.wait = r.children[0].wait; prop(r, 2, .56, 2.12, 0); return r; }
+  if (k === 'loiterCN') { const c = '#7b8159', d = '#697049', L = 2.4; // 方筒機身、玻璃球罩光電頭、前後兩組展開翼、V 尾
     q.push(loft([[.16, .12, .12, .12, 0, 2.4], [.3, .17, .17, .17, 0, 5], [1.9, .17, .17, .17, 0, 6], [2.2, .13, .13, .13, 0, 3], [2.36, .06, .06, .06, 0, 2, d]], L, { color: c, seg: 28, sub: 4 }), ball(.11, '#0c0f12', at(0, 0, .16 - L / 2)), cyl(.05, .05, .03, '#7c2f28', at(0, 0, .055 - L / 2, H), 14), ...two(s => [wing([{ x: .12, y: .15, le: .86, te: 1.08, th: .03 }, { x: 1.1, y: .34, le: 1.12, te: 1.3, th: .014 }], L, s, c), wing([{ x: .14, y: -.13, le: .94, te: 1.18, th: .03 }, { x: 1.15, y: -.2, le: 1.0, te: 1.2, th: .014 }], L, s, c), wing([{ x: .1, y: .1, le: 1.9, te: 2.12, th: .03 }, { x: .6, y: .6, le: 2.0, te: 2.18, th: .012 }], L, s, c), wing([{ x: .12, y: -.06, le: 1.86, te: 2.06, th: .03 }, { x: .72, y: -.12, le: 1.94, te: 2.12, th: .012 }], L, s, c)]), box(.1, .02, .16, '#4c5136', at(.08, .18, -.18)), box(.1, .02, .16, '#4c5136', at(-.08, .18, -.18)), box(.2, .012, .3, d, at(0, .172, -.7)), box(.2, .012, .34, d, at(0, .172, .4)));
     const g = new THREE.Mesh(new THREE.SphereGeometry(.155, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#cfd8dc', transparent: true, opacity: .28, roughness: .05, clearcoat: 1 })); g.position.z = .18 - L / 2; r.add(g); prop(r, 2, .42, 1.22, 0); }
   else { const c = '#c3c7c5', d = '#aab0ae', L = 2.8; // 三角翼、圓頭機身、翼尖立板、外露活塞引擎
