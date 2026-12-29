@@ -2,7 +2,7 @@ import { live } from './live.js';
 // 指揮中心用到的圖片與影片。影片路徑留空就用圖片；影片讀不到也會退回圖片
 export const MEDIA = { map: 'img/map_tw.webp', mapv: '', room: 'img/room_tw.webp', roomv: '', entrance: 'img/entrance.webp', gate: 'video/gate_tw', gate0: 'img/gate_tw.webp', scramble: 'img/scramble.webp', win: 'img/victory.webp', lose: 'img/defeat.webp', sam: 'img/tk3_fire.webp', ship: 'img/tuo_fire.webp', dog: 'img/dogfight.webp', land: 'img/bg_landing.webp' };
 // 美國線換掉的畫面
-export const MEDIA_US = { ...MEDIA, room: 'img/room_us.webp', entrance: '', gate: '', gate0: '', scramble: 'img/title.webp', lose: 'img/room_us.webp', sam: 'img/us_burke.webp', ship: 'img/us_burke.webp', dog: 'img/us_dog.webp', sub: 'img/us_burke.webp', clash: 'img/title.webp' };
+export const MEDIA_US = { ...MEDIA, room: 'img/room_us.webp', entrance: 'img/gate_us.webp', gate: 'video/gate_us', gate0: 'img/gate_us.webp', scramble: 'img/title.webp', lose: 'img/room_us.webp', sam: 'img/us_burke.webp', ship: 'img/us_burke.webp', dog: 'img/us_dog.webp', sub: 'img/us_burke.webp', clash: 'img/title.webp' };
 // 在 el 裡放一段循環影片，圖片當墊底
 // 直式螢幕會裁掉左右，這裡指定要留下的水平位置
 const POS = { 'img/victory.webp': '70%', 'img/tk3_fire.webp': '80%', 'img/tuo_fire.webp': '52%', 'img/scramble.webp': '40%', 'img/title.webp': '72%', 'img/room_us.webp': '62%' }, at = (el, u) => { el.style.backgroundPosition = `${POS[u] || '50%'} 50%`; };
@@ -20,9 +20,9 @@ function gate(d, k, end, fail) {
 }
 // 播一次就結束的過場；沒有畫面、讀取失敗或點一下就直接往下走。then 先把下一個場景準備好，過場再淡出，中間不會黑畫面
 export function cut(host, src, then, cap, step) {
-  if (!src) return then(); const still = /\.(webp|jpe?g|png)$/.test(src), walk = src === MEDIA.entrance && !!src, vid = walk && MEDIA.gate, d = document.createElement('div'); let ok = 0; d.className = 'cut' + (walk ? ' walk' : '') + (vid ? ' v' : '');
+  if (!src) return then(); const still = /\.(webp|jpe?g|png)$/.test(src), K = src && [MEDIA, MEDIA_US].find(m => m.entrance === src), walk = !!K, vid = walk && K.gate, d = document.createElement('div'); let ok = 0; d.className = 'cut' + (walk ? ' walk' : '') + (vid ? ' v' : '');
   const end = () => { if (ok++) return; then(); setTimeout(() => { const v = d.querySelector('video'); if (vid && v) { const a = v.volume, t0 = Date.now(), i = setInterval(() => { const k = 1 - (Date.now() - t0) / 650; try { v.volume = Math.max(0, a * k); } catch { } if (k <= 0) { clearInterval(i); v.pause(); } }, 50); } if (!walk || vid) d.classList.add('out'); setTimeout(() => d.remove(), 750); }, walk ? 0 : 160); }; d.onclick = end;
-  if (vid) { d.style.backgroundImage = `url("${MEDIA.gate0}")`; host.append(d); gate(d, vid, end, () => { if (ok) return; d.classList.remove('v'); d.style.backgroundImage = `url("${src}")`; live(d, src); setTimeout(end, 2600); }); return; }
+  if (vid) { d.style.backgroundImage = `url("${K.gate0}")`; host.append(d); gate(d, vid, end, () => { if (ok) return; d.classList.remove('v'); d.style.backgroundImage = `url("${src}")`; live(d, src); setTimeout(end, 2600); }); return; }
   if (still) { d.style.backgroundImage = `url("${src}")`; at(d, src); setTimeout(end, walk ? 2600 : 1100); } else { const q = document.createElement('video'); Object.assign(q, { muted: true, playsInline: true, autoplay: true, src, onended: end, onerror: end }); d.append(q); q.play?.().catch(end); }
   if (cap) { const p = document.createElement('p'); p.textContent = cap; if (step) { const s = document.createElement('small'); s.textContent = step; p.prepend(s); } d.append(p); } host.append(d); if (still) live(d, src);
 }

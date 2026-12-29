@@ -4,7 +4,7 @@ const R = (a, b) => a + Math.random() * (b - a), $ = i => document.getElementByI
 export const MIX = { // 每個場景各層的音量
   menu: {}, gate: { rain: .55, step: 1.2, horn: 1 }, gatev: {}, room: { hum: .3, chat: 1.2, beep: 1, step: .3 }, map: { hum: .12, ping: 1, chat: .5 }, fight: {}, off: {} };
 export const SONG = { menu: ['theme', 1.15], gate: ['theme', .7], gatev: ['theme', .45], room: ['tense', .8], map: ['tense', .8], fight: ['battle', .55] }, PRE = .25, LEN = { theme: 40, tense: 30, battle: 16 * 4 * 60 / 132 }; // 每首前後各多存 0.25 秒，循環點取在中間，壓縮格式也不會有接縫
-const SAY = { TW: { l: 'zh-TW', vid: '快！全員進入指揮所！', gate: '動作快！全員進入指揮所！', room: ['大批敵機接近海峽中線。請指揮官下令。'] }, US: { l: 'en-US', gate: 'Move! Everyone inside!', zg: '快！全部進去！', zr: '多批敵機正在接近海峽，等待您的命令。', room: ['Multiple hostile contacts, closing on the strait. Awaiting your orders.'] }, CN: { l: 'zh-CN', gate: '快！全部進入指揮所！', room: ['各單位已經就位，等待命令。'] } };
+const SAY = { TW: { l: 'zh-TW', vid: '快！全員進入指揮所！', gate: '動作快！全員進入指揮所！', room: ['大批敵機接近海峽中線。請指揮官下令。'] }, US: { l: 'en-US', vid: '快！全部進去！', gate: 'Move! Everyone inside!', zg: '快！全部進去！', zr: '多批敵機正在接近海峽，等待您的命令。', room: ['Multiple hostile contacts, closing on the strait. Awaiting your orders.'] }, CN: { l: 'zh-CN', gate: '快！全部進入指揮所！', room: ['各單位已經就位，等待命令。'] } };
 export class Ambient {
   // side：目前陣營；fight：正在戰鬥；camp：中南海戰役是否在進行
   constructor(snd, side, fight, camp) { this.s = snd; this.side = side; this.fight = fight; this.camp = camp; this.song = {}; this.cur = 'off'; this.next = {}; setInterval(() => this.tick(), 90); }
