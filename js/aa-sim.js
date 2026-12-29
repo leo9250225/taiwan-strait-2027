@@ -26,9 +26,9 @@ export const FOE = {
 // 難度：敵機總數不變，差在同時衝過來幾架（cap）、天上同時幾枚來襲飛彈（inb）、來襲間隔（gap，越大越疏）、敵彈傷害（dmg）與速度（sp）、時間（tm）、飛彈命中打折（hk，畫面上的命中率會照實顯示）
 // gun＝電腦隊友自動操作快砲；spot＝電腦隊友報目標（2 會自動換到下一架，1 只提示）
 export const LV = {
-  easy: { n: '初級', cap: 2, inb: 1, gap: { drone: 1.35, bm: 1.25, heli: 1.1, fleet: 1.3 }, fs: { drone: 1, heli: 1, bm: .95 }, dmg: .8, sp: .85, tm: 1.35, gun: .6, spot: 2, wait: 1 },
-  mid: { n: '中級', cap: 3, inb: 2, gap: { drone: .8, bm: .72, heli: .35, fleet: .9 }, fs: { drone: 1.25, heli: 1.45, bm: 1.15 }, hk: .86, dmg: 1.05, sp: 1, tm: 1, gun: 0, spot: 1 },
-  hard: { n: '高級', cap: 4, inb: 3, gap: { drone: .55, bm: .5, heli: .15, fleet: .75 }, fs: { drone: 1.45, heli: 1.7, bm: 1.2 }, hk: .72, dmg: 1.15, sp: 1.12, tm: .95, gun: 0, spot: 0 }
+  easy: { n: '初級', cap: 3, inb: 2, gap: { drone: 1.12, bm: .8, heli: .45, fleet: 1 }, fs: { drone: 1.16, heli: 1.42, bm: 1.12 }, hk: .87, sk: .9, dmg: 1.12, sp: .93, tm: 1.18, gun: .45, spot: 2, wait: 1 },
+  mid: { n: '中級', cap: 4, inb: 3, gap: { drone: .7, bm: .6, heli: .28, fleet: .85 }, fs: { drone: 1.36, heli: 1.55, bm: 1.2 }, hk: .82, sk: .84, dmg: 1.05, sp: 1.06, tm: .98, gun: 0, spot: 1 },
+  hard: { n: '高級', cap: 5, inb: 4, gap: { drone: .5, bm: .5, heli: .14, fleet: .75 }, fs: { drone: 1.52, heli: 1.8, bm: 1.25 }, hk: .71, sk: .76, dmg: 1, sp: 1.16, tm: .94, gun: 0, spot: 0 }
 };
 const GUN = 850, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), len = p => Math.hypot(p.x, p.y, p.z);
 // 登陸艦隊每艘船的型號：護衛艦有三艘時，由 055 帶隊
@@ -58,13 +58,13 @@ export class AASim {
   range(e) { return this.K.range * (e.F.see || 1) * (e.k === 'bm' ? 1.45 : 1); }
   can(e) { return !(this.K.lo && e.k !== 'l071') && !!this.K.pk[e.F.msl ? 'msl' : this.kind]; }
   // 現在發射的命中率：越近越準，敵機掉頭離開時比較難打
-  pk(e) { const p = this.K.pk[e.F.msl ? 'msl' : this.kind] || 0, r = len(e) / this.range(e); if (r > 1) return 0; return clamp(p * (e.F.hard || 1) * (1.14 - .82 * r ** 1.25) * (e.st === 'out' ? .72 : 1) * (e.F.ship || e.k === 'bm' ? 1 : this.L.hk || 1), .05, .97) * (e.F.ship ? 1 - this.esc * .1 : 1); }
+  pk(e) { const p = this.K.pk[e.F.msl ? 'msl' : this.kind] || 0, r = len(e) / this.range(e); if (r > 1) return 0; return clamp(p * (e.F.hard || 1) * (1.14 - .82 * r ** 1.25) * (e.st === 'out' ? .72 : 1) * (e.F.ship || e.k === 'bm' ? 1 : this.L.hk || 1), .05, .97) * (e.F.ship ? (1 - this.esc * .1) * (this.L.sk || 1) : 1); }
   // 報目標：還沒有飛彈追、正在接近、最近的先打
   get best() { let b = null, m = 1e9; for (const e of this.targets) if (this.can(e) && !e.F.msl) { const s = (e.k === 'bm' ? e.y : len(e)) + (e.F.ship ? e.hp * 1500 - (e.k === 'l071' ? 9e3 : 0) : this.shots.some(s => s.to === e.id) ? 6e3 : 0) + (e.st === 'out' ? 1500 : 0); if (s < m) { m = s; b = e; } } return b; }
   // 快砲打得到的威脅，來襲飛彈排第一
   get near() { return this.targets.filter(e => len(e) < GUN && e.k !== 'bm' && !e.F.ship && !e.F.nog).sort((a, b) => !!b.F.msl - !!a.F.msl || len(a) - len(b))[0]; }
   // 命中率到這個數字就亮「可發射」
-  go(e) { return e.F.ship ? .35 : .5 * (e.k === 'bm' ? 1 : this.L.hk || 1); }
+  go(e) { return e.F.ship ? .35 * (this.L.sk || 1) : .5 * (e.k === 'bm' ? 1 : this.L.hk || 1); }
   // 換目標：優先挑還沒有飛彈追的，再挑近的
   next(id) {
     if (id) { const q = this.U(id); if (q && this.can(q) && id !== this.tgt) { this.tgt = id; this.lk = 0; } return this.tgt; } const L = this.targets.filter(e => e.id !== this.tgt && this.can(e)).map(e => ({ e, s: len(e) + (this.shots.some(s => s.to === e.id) ? 5e3 : 0) + (e.F.msl ? 1200 : 0) + (e.seen || 0) * 1500 })).sort((a, b) => a.s - b.s); if (!L.length) return this.tgt; const e = L[0].e; e.seen = (e.seen || 0) + 1; if (L.every(q => q.e.seen)) for (const q of L) q.e.seen--; this.tgt = e.id; this.lk = 0; return e.id;
