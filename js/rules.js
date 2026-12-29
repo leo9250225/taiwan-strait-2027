@@ -1,11 +1,15 @@
 // 多人房間的規則：網頁和伺服器共用，純資料
 import { KIT, LV } from './aa-sim.js';
 import { COKIND, RK } from './coop-sim.js';
-export const VER = 4, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], sideOf = r => r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const VER = 5, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], sideOf = r => r?.[0] === 'r' ? 'RED' : 'BLUE';
 export const PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' };
 // 自由開房可以選的戰鬥
-export const BATTLE = { land: { n: '地對空' }, sea: { n: '艦對空', m: { w: 'hs2', kind: 'air', j16: 6, j20: 1, ammo: 48, sea: 'ocean_d', where: '台灣海峽' } }, ship: { n: '艦對艦', m: { w: 'tuoS', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), ammo: 24, sea: 'ocean_d', where: '台灣海峽' } }, tank: { n: '戰車對戰' } };
-export const seatsOf = bt => bt === 'tank' ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
+export const BATTLE = { land: { n: '地對空' }, sea: { n: '艦對空', m: { w: 'hs2', kind: 'air', j16: 6, j20: 1, ammo: 48, sea: 'ocean_d', where: '台灣海峽' } }, ship: { n: '艦對艦', m: { w: 'tuoS', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), ammo: 24, sea: 'ocean_d', where: '台灣海峽' } }, tank: { n: '戰車對戰' }, air: { n: '空對空' } };
+// 選藍軍或紅軍的對戰
+export const isVs = bt => bt === 'tank' || bt === 'air';
+// 空對空：每方固定 WING 架在天上，全部 PLANES 架，座位順序就是機種
+export const WING = 3, PLANES = 8, JETS = { BLUE: ['f16v', 'idf', 'm2000'], RED: ['j16', 'j15t', 'j20'] };
+export const seatsOf = bt => isVs(bt) ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
 // 這一場能不能多人：空字串是可以，其他是原因
 export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' || !K ? '戰車請用「多人連線」開房間' : c.kind === 'bm' ? '彈道飛彈這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };
 const num = (x, m = 99) => Math.min(m, Math.max(0, Math.floor(+x) || 0)), word = s => typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : '';
