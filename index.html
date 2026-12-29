@@ -66,6 +66,9 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
 <link rel="modulepreload" href="js/sites.js">
 <link rel="modulepreload" href="js/heli.js">
 <link rel="modulepreload" href="js/inset.js">
+<link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="台海 72 小時">
 <link rel="modulepreload" href="js/icons.js">
 <link rel="modulepreload" href="js/pause.js">
 <link rel="modulepreload" href="js/media.js">
@@ -105,11 +108,10 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
 </main>
 
 <div id="hud" hidden>
-  <div id="score"><span>得分 <b id="s1">0</b></span><i id="wave"></i><span>敵人 <b id="s2">0</b></span></div>
+  <div id="score"><span id="s2"></span><i id="wave"></i></div>
   <div id="banner" role="status"></div><div id="feed"></div><div id="warn"></div><div id="tip"></div>
-  <div id="stat"><div id="hpb"><u></u><span></span></div><div id="fub"><u></u><span></span></div><p id="ammo"></p></div>
+  <div id="stat"><p id="ammo"></p></div>
   <canvas id="map" width="300" height="300"></canvas>
-  <div id="man"><button id="mant">飛行動作 <b id="manc">0/12</b></button><ol id="manl"></ol></div>
   <div id="mis" hidden><div id="mist"></div><button id="sup" hidden></button></div>
   <button id="pause" aria-label="暫停">暫停</button>
   <div id="touch"><div id="stick"><i></i></div><div id="btns"></div></div>

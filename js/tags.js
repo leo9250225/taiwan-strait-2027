@@ -40,8 +40,8 @@ const AIR = ['jet', 'heavy', 'uav', 'heli', 'loiter', 'missile'];
 export const wordOf = u => AIR.includes(u.type) ? 'KILLED' : 'DESTROYED';
 
 // 玩家自己的飛機：機身下方的藍底「你」標，和敵機的紅框標籤形狀不同，一眼就能分辨
-export function drawOwn(c, x, y, name, k, touch) {
-  c.save(); c.font = font(touch ? 11 : 12); c.textBaseline = 'middle'; const t = `${name}　${Math.ceil(k * 100)}%`, a = c.measureText(t).width, w = 24 + a + 8, h = 18, X = Math.max(4, Math.min(innerWidth - w - 4, x - w / 2)); c.fillStyle = 'rgba(6,14,21,.78)'; c.fillRect(X, y, w, h); c.fillStyle = '#4db4ff'; c.fillRect(X, y, 19, h); c.fillStyle = '#04121d'; c.textAlign = 'center'; c.fillText('你', X + 9.500, y + h / 2 + 1); c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(t, X + 24, y + h / 2 + 1); c.fillStyle = 'rgba(6,13,19,.78)'; c.fillRect(X, y + h, w, 5); c.fillStyle = k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a'; c.fillRect(X, y + h, w * k, 4); c.restore();
+export function drawOwn(c, x, y, name, k, touch, fuel) {
+  c.save(); c.font = font(touch ? 11 : 12); c.textBaseline = 'middle'; const lo = fuel < .3, t = `${name}　${Math.ceil(k * 100)}%${lo ? `　燃油 ${Math.ceil(fuel * 100)}%` : ''}`, a = c.measureText(t).width, w = 24 + a + 8, h = 18, X = Math.max(4, Math.min(innerWidth - w - 4, x - w / 2)); c.fillStyle = 'rgba(6,14,21,.78)'; c.fillRect(X, y, w, h); c.fillStyle = '#4db4ff'; c.fillRect(X, y, 19, h); c.fillStyle = '#04121d'; c.textAlign = 'center'; c.fillText('你', X + 9.500, y + h / 2 + 1); c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(t, X + 24, y + h / 2 + 1); c.fillStyle = 'rgba(6,13,19,.78)'; c.fillRect(X, y + h, w, 5); c.fillStyle = k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a'; c.fillRect(X, y + h, w * k, 4); if (fuel != null) { c.fillStyle = 'rgba(6,13,19,.78)'; c.fillRect(X, y + h + 5, w, 4); c.fillStyle = lo ? '#ff4b33' : '#f0a93a'; c.fillRect(X, y + h + 5, w * fuel, 3); } c.restore();
 }
 
 // 雷達共用畫法（空戰、聯合戰場、纏鬥）：自己＝藍色箭頭加「你」；敵機＝純紅箭頭；鎖定的加紅圈；其他敵機寫編號，和畫面邊緣的箭頭一致
