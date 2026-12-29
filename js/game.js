@@ -1,3 +1,4 @@
+import { fastTap, HOLD } from './tap.js';
 import { turnTip } from './media.js';
 import * as THREE from 'three';
 import { Ambient } from './ambient.js';
@@ -464,7 +465,7 @@ window.__game = { HT, get COOP() { return COOP; }, frames(s, dt = 1 / 20) { manu
   requestAnimationFrame(t => { last = t; if (!manual) frame(.016); ready = 1; $('title').classList.remove('wait'); $('tgo').textContent = '開始遊戲'; $('tpost').style.opacity = 0; setTimeout(() => $('tpost').remove(), 700); requestAnimationFrame(loop); if (tapped) enter(); });
 })();
 // 手機長按不要跳出瀏覽器的放大鏡、選字與「拷貝、翻譯」選單；輸入房號的格子保留
-{ const typing = e => e.target?.closest?.('input,textarea,select'), hold = '#fbtns,#btns,#fstick,#stick,#aab,#aad,#aaj,#aam,.lvr';
+{ const typing = e => e.target?.closest?.('input,textarea,select'), hold = HOLD; fastTap();
   for (const n of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!typing(e)) e.preventDefault(); });
   document.addEventListener('touchstart', e => { if (e.cancelable && e.target.closest?.(hold)) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault()); }
