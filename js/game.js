@@ -28,6 +28,8 @@ import { Coop } from './coop.js';
 import { loading } from './media.js';
 import { IC } from './icons.js';
 import { inset } from './inset.js';
+import { getLevel } from './lever.js';
+import { LV as LVN } from './aa-sim.js';
 import { pausePage, knob } from './pause.js';
 import { rNum, ident, drawTag, drawOwn, drawKill, wordOf, modelOf } from './tags.js';
 
@@ -100,6 +102,13 @@ function burn(k) { jet.burners.forEach(b => { b.children[0].visible = k > .05; b
 /* ---------- 遊戲狀態 ---------- */
 let foes = [], msl = [], flares = [], shake = 0, slow = 1, paused = false; const HT = new Hunt(), trail = new Ribbon(scene, 60, .6); HT.duo = store.get('duo', true);
 const MAN = [['launch', '電磁彈射起飛'], ['cruise', '高空巡航'], ['alpha', '大仰角拉起', '1'], ['fold', '機翼展開整備'], ['land', '阻攔著艦', 'L'], ['skim', '超低空掠海', '2'], ['bank', '九十度急轉', '3'], ['inv', '倒飛', '4'], ['refuel', '空中加油', 'R'], ['weapon', '飛彈接戰', 'F'], ['brk', '編隊解散', '5'], ['zoom', '垂直躍升', '6']];
+// 戰機出擊難度：rate 全場飛彈間隔、cd 單架飛彈間隔、trk 飛彈追蹤力、dmg 玩家受傷、gap 敵機機砲間隔、aim 機砲散布、turn 敵機轉彎、fl 熱焰彈成功率。架數三級都一樣；主線任務用 std
+const FLV = {
+  std: { rate: 1, cd: 1, trk: 1, dmg: 1, gap: 1, aim: 1, turn: 1, fl: .88 },
+  easy: { rate: 1.9, cd: 1.6, trk: .8, dmg: .5, gap: 1.6, aim: 1.4, turn: .92, fl: .95 },
+  mid: { rate: 1.3, cd: 1.2, trk: .95, dmg: .72, gap: 1.2, aim: 1.15, turn: 1, fl: .9 },
+  hard: { rate: .85, cd: .9, trk: 1.08, dmg: 1, gap: .85, aim: .9, turn: 1.12, fl: .82 }
+}, bestKey = () => jetId + mapId + { easy: '_easy', mid: '', hard: '_hard' }[getLevel()];
 const WAVES = {
   sea: [{ f: 3 }, { f: 2, s: 2 }, { f: 5 }, { f: 3, s: 3 }, { f: 4, s: 2, boss: 'ship' }],
   city: [{ f: 2, h: 3 }, { f: 5 }, { f: 3, h: 4 }, { f: 4, b: 2 }, { f: 4, h: 2, b: 1, boss: 'big' }]
@@ -119,7 +128,7 @@ function toMenu() { clearAll(); G = { mode: 'menu', t: 0 }; paused = false; { co
 function start(mis) {
   snd.init(); clearAll(); setJet(jetId, 1); setHome(home(), mis ? mis.home : home() === 'TW'); const J = A.JETS[jetId];
   P = { pos: at(ship.cat).add(v(0, jet.gearH, 0)), yaw: 0, pitch: 0, roll: 0, spd: 0, hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, gunCd: 0, mCd: 0, skCd: 0, sk: 0, heat: 0, man: null, ox: 0, oz: 0, ab: 0, inv: 0, dir: v(0, 0, -1), alive: true, g: 0 };
-  G = { mode: 'deck', t: 0, pts: 0, epts: 0, kills: 0, wave: -1, man: {}, sn: {}, nextW: 0, cruise: 0, lock: null, lockT: 0, refCd: 0, amb: 2, emCd: 6, force: home() === 'CN' ? 'us' : 'red', waves: WAVES[mapId] || WAVES.sea, rate: 1 };
+  G = { mode: 'deck', t: 0, pts: 0, epts: 0, kills: 0, wave: -1, man: {}, sn: {}, nextW: 0, cruise: 0, lock: null, lockT: 0, refCd: 0, amb: 2, emCd: 6, force: home() === 'CN' ? 'us' : 'red', waves: WAVES[mapId] || WAVES.sea, rate: 1, L: mis ? FLV.std : FLV[getLevel()], lv: mis ? '' : LVN[getLevel()].n };
   camP.copy(P.pos).add(v(9, 5, 27)); camL.copy(P.pos).add(v(0, 1.5, -14)); $('mis').hidden = !mis; if (mis) setupMission(mis);
   $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('launch').hidden = false; drawMan(); TB.skill && (TB.skill.lastElementChild.textContent = J.skill.slice(-2));
   $('launch').textContent = W_().go; tip(ship.runway ? touch ? '按「起飛」滑行升空。' : '按空白鍵或「起飛」滑行升空。' : touch ? '機翼展開後，按「彈射」起飛。' : '機翼展開後，按空白鍵或「彈射」起飛。', 0);
@@ -149,7 +158,7 @@ function hurt(e, d, how) {
   fx.boom(p, e.k === 's' ? 3.2 : e.k === 'b' || e.T.sf ? 2.6 : 1.3, e.k === 's'); snd.boom(p.distanceTo(P.pos)); if (p.distanceTo(P.pos) < 500) shake = Math.max(shake, .8); e.t = 0; if (e.k === 's') for (let i = 1; i < 5; i++) later(i * .38, () => fx.boom(p.clone().add(v(rnd(30), 6, rnd(50))), 1.8));
 }
 function missile(pos, dir, own, tgt, big, n) { const m = new THREE.Mesh(big ? mslBig : mslG, mslMat); m.position.copy(pos); m.scale.setScalar(1.5); scene.add(m); const o = { m, d: dir.clone().normalize(), s: own ? 230 : 190, max: own ? big ? 430 : 560 : 345, own, tgt, big, n: n || (own ? A.JETS[jetId].w[!big ? 0 : tgt?.rad ? 3 : tgt?.k === 'g' ? 2 : 1] : ''), t: 0, tr: 0 }; msl.push(o); if (pos.distanceTo(P.pos) < 700) snd.shoot(); return o; }
-function damage(n, p) { if (P.inv > 0 || !P.alive || G.mode !== 'fly') return; P.hp -= n; shake = Math.max(shake, .5 + n * .03); G.epts += Math.round(n); snd.noise(.4, 1500, 120, .8); if (P.hp <= 0) { P.hp = 0; P.alive = false; G.mode = 'dead'; G.t = 0; G.epts += 100; fx.boom(P.pos, 1.8); snd.boom(0); jet.holder.visible = false; slow = .35; } }
+function damage(n, p) { if (P.inv > 0 || !P.alive || G.mode !== 'fly') return; if (!p) n *= G.L?.dmg ?? 1; P.hp -= n; shake = Math.max(shake, .5 + n * .03); G.epts += Math.round(n); snd.noise(.4, 1500, 120, .8); if (P.hp <= 0) { P.hp = 0; P.alive = false; G.mode = 'dead'; G.t = 0; G.epts += 100; fx.boom(P.pos, 1.8); snd.boom(0); jet.holder.visible = false; slow = .35; } }
 
 function updFoe(e, dt) {
   const m = e.m, p = m.position; e.hit = Math.max(0, (e.hit || 0) - dt); if (e.upd) { e.dist = p.distanceTo(P.pos); return e.upd(e, dt); }
@@ -158,20 +167,20 @@ function updFoe(e, dt) {
   if (e.k === 's') {
     const f = dirOf(e.yaw, 0); p.addScaledVector(f, e.T.spd * dt); e.yaw += Math.sin(G.clock * .05 + e.ph) * .012 * dt; if (world.h(p.x + f.x * 260, p.z + f.z * 260) > -8) e.yaw += .12 * dt; m.rotation.y = e.yaw; m.rotation.z = Math.sin(G.clock * .6 + e.ph) * .012;
     if (e.hp < e.max * .55 && Math.random() < .35) fx.add(p.x, 18, p.z, rnd(2), 14, rnd(2), 3, 9, 40, .05, .05, .055, .7, 0, .5);
-    if (see && e.gcd < 0 && dist < 1150) { e.bs = (e.bs || 14) - 1; e.gcd = e.bs > 0 ? .07 : 2.6; if (e.bs <= 0) e.bs = 14; const q = p.clone().add(v(0, 20, 0)), d = P.pos.clone().addScaledVector(P.dir, P.spd * dist / 900).sub(q).normalize().add(v(rnd(.035), rnd(.035), rnd(.035))); tr.add(q, d.multiplyScalar(900), false, 1.5); }
+    if (see && e.gcd < 0 && dist < 1150) { e.bs = (e.bs || 14) - 1; e.gcd = e.bs > 0 ? .07 : 2.6 * G.L.gap; if (e.bs <= 0) e.bs = 14; const q = p.clone().add(v(0, 20, 0)), d = P.pos.clone().addScaledVector(P.dir, P.spd * dist / 900).sub(q).normalize().add(v(rnd(.035), rnd(.035), rnd(.035)).multiplyScalar(G.L.aim)); tr.add(q, d.multiplyScalar(900), false, 1.5); }
   } else {
     let ty, tp; const flat = Math.hypot(to.x, to.z);
     if (e.k === 'h') { const a = G.clock * .12 + e.ph, c = e.orbit ? e.orbit : world.tower ? v(e.ph * 90, 0, -3300) : v(0, 0, -2500); const q = v(c.x + Math.cos(a) * (e.or || 620), (e.or ? 210 : 330) + Math.sin(a * 2 + e.ph) * 60, c.z + Math.sin(a) * (e.or || 420)), d = q.sub(p); ty = Math.atan2(-d.x, -d.z); tp = clamp(d.y * .006, -.35, .35); m.rotor && (m.rotor.rotation.y += dt * 34); }
     else if (e.k === 'b') { const d = v(Math.cos(e.ph + G.clock * .04) * 1700 - p.x, 0, -3400 + Math.sin(e.ph + G.clock * .04) * 1300 - p.z); ty = Math.atan2(-d.x, -d.z); tp = clamp((760 - p.y) * .002, -.12, .12); }
     else { e.brk -= dt; e.ev = Math.max(-6, (e.ev || 0) - dt); const tail = see && dist < 1000 && (e.face ?? 1) < -.2 && inFront(e) > .82; if (tail && e.ev < -5) e.ev = rnd(5, 9); if (e.ev > 0 && tail) { ty = e.yaw + Math.sin(G.clock * 1.15 + e.ph) * .85; tp = Math.sin(G.clock * .8 + e.ph * 2) * .3; } else if (dist < 85 && e.brk < 0) { e.brk = rnd(1.3, 2.4); e.by = e.yaw + (Math.random() < .5 ? -1 : 1) * rnd(1, 2); e.bp = rnd(-.1, .5); } if (ty !== undefined) { } else if (e.brk > 0) { ty = e.by; tp = e.bp; } else if (see) { ty = Math.atan2(-to.x, -to.z); tp = Math.atan2(to.y, flat); } else { ty = e.yaw + .5; tp = 0; } }
     const g = Math.max(0, world.h(p.x, p.z), world.h(p.x - Math.sin(e.yaw) * 420, p.z - Math.cos(e.yaw) * 420)) + (e.k === 'h' ? 60 : 90); if (p.y < g) tp = Math.max(tp, .6);
-    const dy = wrap(ty - e.yaw), tn = e.T.turn * (e.k === 'f' && dist < 1000 ? 1.3 : 1); e.yr = damp(e.yr || 0, clamp(dy * 1.6, -tn, tn), 2.5, dt); e.yaw += e.yr * dt; e.pitch += clamp(tp - e.pitch, -tn, tn) * dt * 1.6; e.roll = damp(e.roll, e.yr * (e.k === 'f' ? 2 : e.k === 'h' ? .5 : 1.2), 3, dt); m.rotation.set(e.k === 'h' ? -.12 : e.pitch, e.yaw, e.roll);
+    const dy = wrap(ty - e.yaw), tn = e.T.turn * G.L.turn * (e.k === 'f' && dist < 1000 ? 1.3 : 1); e.yr = damp(e.yr || 0, clamp(dy * 1.6, -tn, tn), 2.5, dt); e.yaw += e.yr * dt; e.pitch += clamp(tp - e.pitch, -tn, tn) * dt * 1.6; e.roll = damp(e.roll, e.yr * (e.k === 'f' ? 2 : e.k === 'h' ? .5 : 1.2), 3, dt); m.rotation.set(e.k === 'h' ? -.12 : e.pitch, e.yaw, e.roll);
     const f = dirOf(e.yaw, e.pitch); if (e.k === 'f') { e.sp = damp(e.sp || e.T.spd, dist < 1300 && P.alive ? clamp(P.spd * (e.ev > 0 ? .84 : .97), 105, 215) : e.T.spd * 1.1, .9, dt); if (dist < 24 && dist > .1) p.addScaledVector(to, -(24 - dist) / dist * Math.min(1, dt * 6)); } e.vel.copy(f).multiplyScalar((e.sp || e.T.spd) * (e.brk > 0 ? 1.1 : 1)); p.addScaledVector(e.vel, dt); if (p.y < g - 40) p.y = damp(p.y, g - 40, 3, dt);
     const c = f.dot(to) / dist; e.face = c;
-    if (see && e.U.gun && e.gcd < 0 && dist < 900 && c > (e.k === 'b' ? -2 : .955)) { e.bs = (e.bs || 9) - 1; e.gcd = e.bs > 0 ? .09 : rnd(2, 3.6); if (e.bs <= 0) e.bs = 9; const d = P.pos.clone().addScaledVector(P.dir, P.spd * dist / 950).sub(p).normalize().add(v(rnd(.028), rnd(.028), rnd(.028))); tr.add(p, d.multiplyScalar(950), false, 1.2); }
+    if (see && e.U.gun && e.gcd < 0 && dist < 900 && c > (e.k === 'b' ? -2 : .955)) { e.bs = (e.bs || 9) - 1; e.gcd = e.bs > 0 ? .09 : rnd(2, 3.6) * G.L.gap; if (e.bs <= 0) e.bs = 9; const d = P.pos.clone().addScaledVector(P.dir, P.spd * dist / 950).sub(p).normalize().add(v(rnd(.028), rnd(.028), rnd(.028)).multiplyScalar(G.L.aim)); tr.add(p, d.multiplyScalar(950), false, 1.2); }
     if (e.hp < e.max * .5 && Math.random() < .5) fx.add(p.x, p.y, p.z, 0, 0, 0, 1.6, 4, 18, .09, .09, .1, .55, 0);
   }
-  if (see && e.U.aa && !jam && e.cd < 0 && G.emCd < 0 && dist < 3000 && dist > 420 && (e.k === 's' || e.k === 'b' || (e.face ?? 1) > .45)) { e.cd = rnd(7, 12) - G.wave * .7; G.emCd = (3.2 - G.wave * .35) * G.rate; missile(p.clone().add(v(0, e.k === 's' ? 14 : -3, 0)), e.k === 's' ? to.clone().normalize().add(v(0, 1.4, 0)) : to, false, P, false, e.U.aa); }
+  if (see && e.U.aa && !jam && e.cd < 0 && G.emCd < 0 && dist < 3000 && dist > 420 && (e.k === 's' || e.k === 'b' || (e.face ?? 1) > .45)) { e.cd = (rnd(7, 12) - G.wave * .7) * G.L.cd; G.emCd = (3.2 - G.wave * .35) * G.rate * G.L.rate; missile(p.clone().add(v(0, e.k === 's' ? 14 : -3, 0)), e.k === 's' ? to.clone().normalize().add(v(0, 1.4, 0)) : to, false, P, false, e.U.aa); }
 }
 
 /* ---------- 武器 ---------- */
@@ -181,7 +190,7 @@ function shootMissile() {
   big ? P.asm-- : P.aam--; P.mCd = big ? 1.5 : .75; P.bay = 1.3; P.side = -(P.side || 1); done('weapon');
   later(jet.doors ? .26 : 0, () => { if (G.mode === 'fly') missile(P.pos.clone().add(v(P.side * 2.4, -2, 0).applyQuaternion(jet.holder.quaternion)), P.dir, true, L, big); });
 }
-function flare() { if (G.mode !== 'fly' || P.fl <= 0) return; P.fl--; snd.noise(.5, 3000, 600, .4); for (let i = 0; i < 10; i++) later(i * .065, () => { if (!P.alive) return; const p = P.pos.clone().addScaledVector(P.dir, -10), q = v((i % 2 ? 1 : -1) * rnd(16, 36), rnd(-22, 2), 0).applyQuaternion(jet.holder.quaternion).addScaledVector(P.dir, P.spd * .55); flares.push({ p, v: q, t: 0 }); }); for (const m of msl) if (!m.own && m.tgt === P && Math.random() < .88) m.decoy = 1; }
+function flare() { if (G.mode !== 'fly' || P.fl <= 0) return; P.fl--; snd.noise(.5, 3000, 600, .4); for (let i = 0; i < 10; i++) later(i * .065, () => { if (!P.alive) return; const p = P.pos.clone().addScaledVector(P.dir, -10), q = v((i % 2 ? 1 : -1) * rnd(16, 36), rnd(-22, 2), 0).applyQuaternion(jet.holder.quaternion).addScaledVector(P.dir, P.spd * .55); flares.push({ p, v: q, t: 0 }); }); for (const m of msl) if (!m.own && m.tgt === P && Math.random() < G.L.fl) m.decoy = 1; }
 function skill() {
   if (G.mode !== 'fly' || P.skCd > 0) return; if (A.JETS[jetId].sk === 'salvo') { const c = foes.filter(e => !e.dead && e.dist < 3800 && inFront(e) > .55).sort((a, b) => a.dist - b.dist).slice(0, 4); if (!c.length) return tip('前方沒有目標可以齊射。', 2); c.forEach((e, i) => later(i * .17, () => G.mode === 'fly' && missile(P.pos.clone().add(v((i - 1.5) * 3, -2, 0).applyQuaternion(jet.holder.quaternion)), P.dir, true, e, !!e.T.sf))); done('weapon'); P.skCd = 24; } else { P.sk = 7; P.skCd = 26; if (A.JETS[jetId].sk === 'jam') msl.forEach(m => { if (!m.own) m.lost = 1; }); snd.tone(420, .6, .1, 'sine'); } banner(A.JETS[jetId].skill, true);
 }
@@ -260,7 +269,7 @@ function updWing(dt) {
 function updMsl(dt) {
   G.inc = 0; for (const m of msl) {
     m.t += dt; m.s = Math.min(m.max, m.s + 330 * dt); const p = m.m.position, T = m.tgt, alive = T && !m.lost && !m.decoy && (T === P ? P.alive : !T.dead);
-    if (alive) { const q = T === P ? P.pos.clone() : T.m.position.clone(); if (T.k === 's') q.y = 9; if (T.aimY) q.y += T.aimY; const D = q.distanceTo(p); if (T !== P) q.addScaledVector(T.vel, D / m.s * .8); else q.addScaledVector(P.dir, P.spd * D / m.s * .6); if (m.big && D > 380) q.y = T.k === 'g' ? q.y + (D - 380) * .16 : Math.max(16, q.y); if (T.guard && D < 700 && !m.gd) { m.gd = 1; if (T.guard(m)) { fx.boom(p, 1); m.x = 1; } } const w = q.sub(p).normalize(), a = m.d.angleTo(w), mx = (m.own ? 2.7 : 1.02) * dt * (m.t < .3 ? .2 : 1); m.d.lerp(w, a < .001 ? 1 : Math.min(1, mx / a)).normalize(); if (m.t > 1.2 && !m.own && a > 1.5) m.lost = 1; if (T === P) { if (1 - D / 3000 > G.inc) { G.inc = 1 - D / 3000; G.incN = m.n; } } if (D < (T === P ? 11 : T.r + 5)) { if (T === P) { damage(16); } else if (!m.x) m.hitCb ? m.hitCb() : hurt(T, m.dmg || (m.big ? 85 : 38), m.n || '飛彈'); fx.boom(p, m.big ? 1.6 : .8); snd.boom(p.distanceTo(P.pos)); m.x = 1; } } else if (m.decoy && flares[0]) m.d.lerp(flares[0].p.clone().sub(p).normalize(), 4 * dt).normalize();
+    if (alive) { const q = T === P ? P.pos.clone() : T.m.position.clone(); if (T.k === 's') q.y = 9; if (T.aimY) q.y += T.aimY; const D = q.distanceTo(p); if (T !== P) q.addScaledVector(T.vel, D / m.s * .8); else q.addScaledVector(P.dir, P.spd * D / m.s * .6); if (m.big && D > 380) q.y = T.k === 'g' ? q.y + (D - 380) * .16 : Math.max(16, q.y); if (T.guard && D < 700 && !m.gd) { m.gd = 1; if (T.guard(m)) { fx.boom(p, 1); m.x = 1; } } const w = q.sub(p).normalize(), a = m.d.angleTo(w), mx = (m.own ? 2.7 : 1.02 * G.L.trk) * dt * (m.t < .3 ? .2 : 1); m.d.lerp(w, a < .001 ? 1 : Math.min(1, mx / a)).normalize(); if (m.t > 1.2 && !m.own && a > 1.5) m.lost = 1; if (T === P) { if (1 - D / 3000 > G.inc) { G.inc = 1 - D / 3000; G.incN = m.n; } } if (D < (T === P ? 11 : T.r + 5)) { if (T === P) { damage(16); } else if (!m.x) m.hitCb ? m.hitCb() : hurt(T, m.dmg || (m.big ? 85 : 38), m.n || '飛彈'); fx.boom(p, m.big ? 1.6 : .8); snd.boom(p.distanceTo(P.pos)); m.x = 1; } } else if (m.decoy && flares[0]) m.d.lerp(flares[0].p.clone().sub(p).normalize(), 4 * dt).normalize();
     p.addScaledVector(m.d, m.s * dt); m.m.lookAt(p.clone().sub(m.d)); m.tr += m.s * dt; let n = 0; while (m.tr > 9 && n++ < 5) { m.tr -= 9; const b = p.clone().addScaledVector(m.d, -m.tr - 4); fx.add(b.x, b.y, b.z, rnd(1.5), rnd(1.5), rnd(1.5), 1.5, 2.2, 9, .82, .84, .87, .5, 0, 1); } fx.add(p.x - m.d.x * 4, p.y - m.d.y * 4, p.z - m.d.z * 4, 0, 0, 0, .06, 6, 5, 7, 3.6, 1.2, 1, 1);
     if (m.t > (m.life || 11) || p.y < Math.max(0, world.h(p.x, p.z))) { if (p.y < 4) fx.splash(p, 1.2); else if (m.t < (m.life || 11)) fx.boom(p, .7); m.x = 1; } if (m.x) scene.remove(m.m);
   } msl = msl.filter(m => !m.x);
@@ -323,7 +332,7 @@ function step(dt, raw) {
   ambient(dt); fx.update(dt);
 }
 function end(win) {
-  if (G.over) return; G.over = 1; G.mode = 'over'; snd.engine(0); $('hud').hidden = true; if (G.mis?.done) { const m = G.mis, r = { win, lost: G.m.shot || 0, ...G.m.result() }; return void setTimeout(() => { clearAll(); G = { mode: 'camp', t: 0 }; $('mis').hidden = $('paused').hidden = true; tip('', 0); m.done(r); }, 420); } const n = Object.keys(G.man).length, J = A.JETS[jetId], tot = Math.round(G.pts + (win ? 300 + P.hp * 2 : 0)), k = jetId + (G.mis?.id || mapId), b = store.get('best', {}), nb = tot > (b[k] || 0); if (nb) { b[k] = tot; store.set('best', b); }
+  if (G.over) return; G.over = 1; G.mode = 'over'; snd.engine(0); $('hud').hidden = true; if (G.mis?.done) { const m = G.mis, r = { win, lost: G.m.shot || 0, ...G.m.result() }; return void setTimeout(() => { clearAll(); G = { mode: 'camp', t: 0 }; $('mis').hidden = $('paused').hidden = true; tip('', 0); m.done(r); }, 420); } const n = Object.keys(G.man).length, J = A.JETS[jetId], tot = Math.round(G.pts + (win ? 300 + P.hp * 2 : 0)), k = G.mis ? jetId + G.mis.id : bestKey(), b = store.get('best', {}), nb = tot > (b[k] || 0); if (nb) { b[k] = tot; store.set('best', b); }
   const T = G.lost ? G.lost : win ? '任務完成' : G.crash ? '撞上建築墜毀' : '座機被擊落'; $('rechoose').hidden = !G.mis; $('nexts').hidden = true; $('endt').textContent = T; $('ends').textContent = win ? `${J.name} ${W_().deck}。` : `你撐到第 ${G.wave + 1} 波。${G.crash ? '低空飛越市區時留意「前方建築」警告，提早拉起。' : '留意來襲警告，早一點放熱焰彈。'}`; $('endd').innerHTML = [['擊毀敵軍', G.kills], ['飛行動作', n + '/' + MANS().length], ['總分', tot], ['最佳紀錄', b[k] + (nb ? '（新）' : '')]].map(([a, c]) => `<dt>${a}</dt><dd>${c}</dd>`).join(''); if (G.why) $('ends').textContent = G.why; $('end').hidden = false; $('again').focus(); if (G.mis) CAMP.missionEnd(win, G.m.result());
 }
 
@@ -371,11 +380,11 @@ function demo(d) {
   const k = d ? [d.map, d.me, d.foe].join() : ''; if (k === demoK && (!d || FIELD?.on === 'demo')) return; demoK = k; if (!d || !FIELD) { if (FIELD?.on === 'demo') { FIELD.stopDemo(); rpass.scene = scene; rpass.camera = cam; R.toneMappingExposure = world.cfg.exp; } delete $('menu').dataset.live; return; }
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; setTimeout(() => { if (demoK !== k || $('menu').hidden) return; FIELD.demo(d.map, d.me, d.foe); rpass.scene = FIELD.scene; rpass.camera = FIELD.cam; R.toneMappingExposure = FIELD.world.cfg.exp; o2.clearRect(0, 0, W, H); $('menu').dataset.live = 1; }, 90);
 }
-const LOB = new Lobby({ jets: A.JETS, maps: MAPS, store, touch, turn: a => { spin -= a; }, demo,
+const LOB = new Lobby({ level: () => LOB.draw(jetId, mapId, store.get('best', {})[bestKey()]), jets: A.JETS, maps: MAPS, store, touch, turn: a => { spin -= a; }, demo,
   pickJet(k) { if (k !== jetId) setJet(k); drawMenu(); snd.tone(520, .05, .04, 'sine'); }, pickMap(k) { if (k !== mapId) fade(() => { setMap(k); wakeM.uniforms.time = world.u.time; drawMenu(); }); },
   play(m, d) { if (m === 'fly') return start(); if (m === 'cmd') { snd.init(); return d === 'CN' ? CAMP.enterAs('CN') : CMD.open(d); } if (m === 'dog') { FIELD.cfg = null; FIELD.mode = 'DOG'; FIELD.arena = d.map; const b = ARSENAL[d.me].faction === 'BLUE'; $('fjb').value = b ? d.me : d.foe; $('fjr').value = b ? d.foe : d.me; return fade(() => { $('field').hidden = false; FIELD.start(b ? 'BLUE' : 'RED'); }); } if (FIELD.mode === 'DOG') FIELD.mode = null; FIELD.menu(); } });
 function drawMenu() {
-  LOB.draw(jetId, mapId, store.get('best', {})[jetId + mapId]); for (const i of ['rot', 'flip', 'undo']) $(i).hidden = !custom[jetId];
+  LOB.draw(jetId, mapId, store.get('best', {})[bestKey()]); for (const i of ['rot', 'flip', 'undo']) $(i).hidden = !custom[jetId];
 }
 const KEYS = touch ? [['左搖桿', '控制方向'], ['追敵', '點一下，自動轉到目標出現在前方'], ['點雷達', '換下一個目標'], ['機砲／飛彈', '先鎖定再發射'], ['熱焰', '甩開來襲飛彈'], ['加力', '後燃器加速'], ['加油／返航', '補燃油、補彈藥'], ['飛行動作', '點上方「動作」，選一個就會做']] : [['滑鼠或 WASD', '控制方向，往上移就爬升'], ['Q', '按一下，自動轉到目標出現在前方'], ['Tab／C', '換目標／切換同框視角'], ['空白鍵／左鍵', '機砲'], ['F／右鍵', '飛彈，自動分空對空和反艦'], ['X', '熱焰彈'], ['E', '機種專長'], ['Shift／Z', '加力／減速'], ['1 至 6', '特技動作'], ['R／L', '空中加油／返航著陸'], ['T', '戰役支援指令'], ['P', '暫停']]; $('keys').innerHTML = KEYS.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
 const PZ = pausePage($('paused'), { go: 'resume', quit: 'quit', quitT: '離開', duo: 1, keys: '<h3 id="manc"></h3><ol id="manl"></ol>' + $('keys').innerHTML }); $('again').onclick = () => { if (G.mis && !CAMP.replay()) return; start(G.mis); }; $('sup').onclick = supSwitch; $('back').onclick = $('quit').onclick = () => { if (G.mis?.done) { paused = false; $('paused').hidden = true; return end(false); } CAMP.toMenu(); toMenu(); }; $('launch').onclick = launch; $('pause').onclick = $('resume').onclick = pauseT; $('manl').onclick = e => { const k = e.target.closest('li')?.dataset.k; if (k) { pauseT(); act(k); } };
@@ -386,7 +395,7 @@ let pzV = 0, pzT = 0, pzC = null;
 function pauseT() {
   if (hold || FIELD?.on || ['menu', 'over', 'camp'].includes(G.mode)) return; paused = !paused; $('paused').hidden = !paused; if (!paused) { if (pzC) { cam.position.copy(pzC.p); cam.quaternion.copy(pzC.q); cam.fov = pzC.f; cam.updateProjectionMatrix(); pzC = null; } return; }
   snd.engine(0); MIR.clear(); pzV = 0; pzT = .7; pzC = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov }; $('duoh').textContent = ''; const J = A.JETS[jetId], n = foes.filter(e => !e.dead).length;
-  PZ.show(`${J.name}　${{ deck: '準備起飛', cat: '起飛中', land: '返航中', refuel: '空中加油' }[G.mode] || (n ? `敵方還有 ${n} 個` : '空中巡弋')}`, [['hp', '機體', P.hp / J.hp], ['fuel', '燃油', P.fuel / 100], ['msl', '飛彈', P.aam + P.asm], ['hard', '擊落', G.kills || 0], ['skill', '得分', G.pts], ['play', '波次', waveT().replace(/[第波\s]/g, '')], ...(sortie() ? rowsAll().slice(1).map(q => [/^我方/.test(q[0]) ? 'duo' : 'msl', q[0].replace('我方 ', ''), parseInt(q[1])]) : [])]); drawMan(); $('resume').focus({ preventScroll: true });
+  PZ.show(`${J.name}　${G.lv ? G.lv + '　' : ''}${{ deck: '準備起飛', cat: '起飛中', land: '返航中', refuel: '空中加油' }[G.mode] || (n ? `敵方還有 ${n} 個` : '空中巡弋')}`, [['hp', '機體', P.hp / J.hp], ['fuel', '燃油', P.fuel / 100], ['msl', '飛彈', P.aam + P.asm], ['hard', '擊落', G.kills || 0], ['skill', '得分', G.pts], ['play', '波次', waveT().replace(/[第波\s]/g, '')], ...(sortie() ? rowsAll().slice(1).map(q => [/^我方/.test(q[0]) ? 'duo' : 'msl', q[0].replace('我方 ', ''), parseInt(q[1])]) : [])]); drawMan(); $('resume').focus({ preventScroll: true });
 }
 // 暫停時鏡頭繞著自己的飛機；切換同框視角時，先讓玩家看到那個鏡頭
 function pauseCam(dt) {

@@ -540,3 +540,5 @@ body:not(.tc) #hud #stat{bottom:14px;width:auto;text-shadow:0 1px 3px #000}
 .pk small{white-space:nowrap}
 @media(orientation:landscape) and (min-height:521px){#field #ftabs{right:auto;left:14px!important;top:44px}}
 @media(max-height:520px){.pz #manl li{min-height:34px;padding:0 10px}.pz .pkeys{padding:8px 14px;gap:4px 14px}}
+#title .ten{margin:2px 0 10px;font:700 clamp(17px,2.4vw,26px)/1.1 var(--n)!important;letter-spacing:.16em;color:#ffb52e!important;text-shadow:0 1px 4px #000}
+@media(max-height:520px) and (orientation:landscape){#menu[data-mode=fly] #spec{display:flex;gap:14px;max-width:46vw;font-size:12px}#menu[data-mode=fly] #spec div:not(.w){display:flex;gap:6px;flex:1}#menu[data-mode=fly] #spec dd{flex:1}#mrole br{display:none}#mrole i.sp{display:inline-block;width:14px}#menu #mrole{margin-bottom:4px;white-space:nowrap}}

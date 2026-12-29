@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<title>台海 72 小時</title>
+<title>海峽72小時</title>
 <meta name="claude:search" content="A 3D carrier-jet air combat game in the browser, in Traditional Chinese. Pick a J-15T, J-15DT or J-35, launch by catapult from a carrier, fight enemy jets, helicopters and warships over a volcano archipelago or a smoke-covered city, perform twelve flight manoeuvres and land back on deck. Realistic arcade flight shooter with keyboard, mouse and touch controls; accepts GLB models. Titled Taiwan Strait 2027: a fictional campaign with a bunker prologue, three branching missions, a carrier battle and a tactical-table defence game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preload" as="image" href="img/t_port.webp" media="(orientation:portrait)" fetchpriority="high">
@@ -68,7 +68,7 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
 <link rel="modulepreload" href="js/inset.js">
 <link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
-<meta name="apple-mobile-web-app-title" content="台海 72 小時">
+<meta name="apple-mobile-web-app-title" content="海峽72小時">
 <link rel="modulepreload" href="js/icons.js">
 <link rel="modulepreload" href="js/pause.js">
 <link rel="modulepreload" href="js/media.js">
@@ -88,13 +88,13 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
 <link rel="modulepreload" href="js/mission.js">
 </head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
-<div id="title" class="wait"><picture id="tpost"><source media="(orientation:portrait)" srcset="img/t_port.webp"><img src="img/t_land.webp" alt="" fetchpriority="high"></picture><div><h1>台海 72 小時</h1><p class="lead">72 小時，不是台灣的極限，<wbr>是第一支船團抵達的時間。</p><p class="tpl">台北松山機場　F-16V（台灣）</p><button id="tgo" class="go">載入中</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
+<div id="title" class="wait"><picture id="tpost"><source media="(orientation:portrait)" srcset="img/t_port.webp"><img src="img/t_land.webp" alt="" fetchpriority="high"></picture><div><h1>海峽72小時</h1><p class="ten" lang="en">STRAIT 72 HOURS</p><p class="lead">72 小時，不是台灣的極限，<wbr>是第一支船團抵達的時間。</p><p class="tpl">台北松山機場　F-16V（台灣）</p><button id="tgo" class="go">載入中</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
 <link rel="stylesheet" href="style.css">
 <script>(() => { const L = [...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.href), t = document.getElementById('title'), b = document.getElementById('tgo'), k = setInterval(() => { if (!t.classList.contains('wait')) return clearInterval(k); const R = new Set(performance.getEntriesByType('resource').map(r => r.name)), n = L.filter(u => R.has(u)).length; b.textContent = n < L.length ? `載入中 ${Math.round(n / L.length * 95)}%` : '準備畫面中'; }, 150); })();</script>
 
 <main id="menu" hidden data-mode="fly">
   <div id="mbg"></div>
-  <header id="mtop"><h1>台海 72 小時</h1><nav><button id="bfull" hidden>全螢幕</button><button id="bprac">單場練習</button><button id="bhelp">操作說明</button></nav></header><button id="msnd" aria-label="聲音" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path class="wv" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg><span>聲音開</span></button>
+  <header id="mtop"><h1>海峽72小時</h1><nav><button id="bfull" hidden>全螢幕</button><button id="bprac">單場練習</button><button id="bhelp">操作說明</button></nav></header><button id="msnd" aria-label="聲音" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path class="wv" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg><span>聲音開</span></button>
   <section id="minfo"><h2 id="mname"></h2><p id="mrole"></p><dl id="spec"></dl><p id="best"></p></section>
   <p id="mdrag">拖曳可旋轉戰機</p>
   <section id="mbot"><div id="maps" role="radiogroup" aria-label="選擇戰場"></div><p id="mine" hidden>你的戰機</p><div id="jets" role="radiogroup" aria-label="選擇你的戰機"></div><p id="vs" hidden>對手</p><div id="foes" role="radiogroup" aria-label="選擇對手" hidden></div><div id="dlv" hidden></div></section>
