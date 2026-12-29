@@ -1,7 +1,7 @@
 // 場景用照片貼圖：外牆、紅磚、紅瓦、廠房、沙灘、鋼板、蒙皮、車漆，以及行道樹立牌。圖還沒下載好之前先用原本的顏色
 import * as THREE from 'three';
 import { photoTex } from './photo.js';
-const AVG = { wall1: [.294, .25, .206], wall2: [.191, .264, .289], brick: [.434, .199, .123], roof: [.408, .156, .089], fab: [.599, .604, .569], sand: [.285, .225, .199], paint: [.111, .115, .063], steel: [.269, .326, .367], skin: [.384, .429, .443] };
+const AVG = { wall1: [.294, .25, .206], wall2: [.191, .264, .289], brick: [.434, .199, .123], roof: [.408, .156, .089], fab: [.599, .604, .569], grass: [.209, .139, .079], sand: [.285, .225, .199], paint: [.111, .115, .063], steel: [.269, .326, .367], skin: [.384, .429, .443] };
 const ON = {}, on = k => ON[k] ||= (() => { const u = { value: 0 }; photoTex(`img/m/${k}.webp`, 1).wait.then(v => u.value = v); return u; })();
 const v3 = a => `vec3(${a.map(q => q.toFixed(3)).join(',')})`;
 // 在著色器裡取得照片：回傳宣告；用法 pT_wall1(uv) 是照片顏色，pK_wall1 是載好了沒（0 或 1）
