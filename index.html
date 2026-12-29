@@ -54,6 +54,9 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
 <link rel="modulepreload" href="js/field.js">
 <link rel="modulepreload" href="js/aa.js">
 <link rel="modulepreload" href="js/aa-sim.js">
+<link rel="modulepreload" href="js/coop.js">
+<link rel="modulepreload" href="js/coop-sim.js">
+<link rel="modulepreload" href="js/net.js">
 <link rel="modulepreload" href="js/field-models.js">
 <link rel="modulepreload" href="js/extra.js">
 <link rel="modulepreload" href="js/campaign.js">
@@ -92,7 +95,7 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
   <section id="minfo"><h2 id="mname"></h2><p id="mrole"></p><dl id="spec"></dl><p id="best"></p></section>
   <p id="mdrag">拖曳可旋轉戰機</p>
   <section id="mbot"><div id="maps" role="radiogroup" aria-label="選擇戰場"></div><p id="mine" hidden>你的戰機</p><div id="jets" role="radiogroup" aria-label="選擇你的戰機"></div><p id="vs" hidden>對手</p><div id="foes" role="radiogroup" aria-label="選擇對手" hidden></div></section>
-  <section id="mplay"><div id="fac" role="radiogroup" aria-label="選擇陣營"></div><ol id="steps" aria-label="主線流程"></ol><div id="modes" role="radiogroup" aria-label="選擇玩法"></div><button id="campc" hidden></button><button id="go" class="go">彈射起飛</button></section>
+  <section id="mplay"><div id="fac" role="radiogroup" aria-label="選擇陣營"></div><ol id="steps" aria-label="主線流程"></ol><div id="modes" role="radiogroup" aria-label="選擇玩法"></div><button id="campc" hidden></button><button id="go" class="go">彈射起飛</button><button id="bcoop">3 人合力防空</button></section>
   <div hidden><button id="camp">戰役</button><button id="camp3">海峽之盾</button><button id="fieldb">聯合戰場</button></div>
   <dialog id="help" class="mdlg"><h2>操作說明</h2><div id="keys"></div><p class="crd">地形資料：Terrain Tiles（Mapzen），含 SRTM、GMTED2010、ETOPO1（USGS、NOAA）。</p><button id="bimp">匯入 3D 模型</button><button class="x">關閉</button></dialog>
   <dialog id="imp" class="mdlg"><h2>匯入 3D 模型</h2>
@@ -149,7 +152,7 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
   <section id="tend" hidden><h2 id="tet"></h2><p id="tes"></p><dl id="ted"></dl><div class="row"><button id="tagain" class="go">再守一次</button><button id="tcamp" class="btn">從序章重來</button><button id="tmenu" class="btn">回到機庫</button></div></section>
 </div>
 <div id="field" hidden>
-  <div id="fhud" hidden><div id="fflash"></div><nav id="ftabs" aria-label="切換作戰層"></nav><div id="fobj"></div><div id="ffeed" role="log"></div><p id="fwarn"></p><div id="frd" role="status" hidden></div><p id="ftip" role="status"></p><div id="fbar"></div><button id="fpz">暫停</button><div id="fkb"></div><div id="fstick"><i></i></div><div id="fbtns"></div></div>
+  <div id="fhud" hidden><div id="fflash"></div><nav id="ftabs" aria-label="切換作戰層"></nav><div id="fobj"></div><div id="ffeed" role="log"></div><p id="fwarn"></p><div id="frd" role="status" hidden></div><p id="ftip" role="status"></p><div id="fbar"></div><button id="fpz">暫停</button><div id="fkb"></div><div id="fstick"><i></i><span>前進・轉向</span></div><div id="fbtns"></div></div>
   <section id="fpick" hidden><h2>聯合戰場</h2><p>同一場灘頭攻防，隨時換到戰機、飛彈陣地、戰車或無人機。300 秒內，藍軍要擋住登陸車隊，紅軍要讓 5 輛車突破防線。</p><div id="fmode" role="radiogroup" aria-label="戰場規模"></div><p id="fmt" role="status"></p><div id="fjets" hidden><label>藍方戰機<select id="fjb"></select><img id="fjbp" alt="" width="960" height="720" hidden></label><label>紅方戰機<select id="fjr"></select><img id="fjrp" alt="" width="960" height="720" hidden></label></div><div id="fsides"></div><figure id="fclip" hidden><video id="fvid" poster="img/dogfight.webp" muted loop playsinline controls preload="none" width="1280" height="720" aria-label="F-16V 與殲-20 在海上近距離纏鬥的示意影片"></video><button id="fmute" type="button">開啟聲音</button></figure><details><summary>裝備庫</summary><p>點圖放大。圖片為 AI 生成示意圖；耐久、射程與攔截率是遊戲設定，不是真實性能。</p><div id="farsl"></div></details><details><summary>操作說明</summary><div id="fkeys"></div></details><button id="fback" class="btn">回到機庫</button><dialog id="fpic" aria-label="裝備照片"><img alt=""><p><b></b><button type="button">關閉</button></p></dialog></section>
   <section id="fpause" class="pz" hidden></section>
   <section id="fend" class="fbox" hidden><div><h2 id="fendt"></h2><p id="fends"></p><dl id="fendd"></dl><div class="row"><button id="fnext" class="go" hidden>回到戰役</button><button id="fagain" class="go">再打一場</button><button id="fswap" class="btn">換陣營</button><button id="fmenu" class="btn">回到機庫</button></div></div></section>
