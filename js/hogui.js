@@ -3,6 +3,7 @@ import { ARMS, QN, EVN, CLUES, UN } from './hog.js';
 import { cut, loading } from './media.js';
 import { KIT, hullOf } from './aa-sim.js';
 import { dock } from './dock.js';
+import { steps } from './guide.js';
 const $ = i => document.getElementById(i), TAB = { msl: '飛彈', uav: '無人機', jet: '飛機', sea: '船艦', mob: '機動載具', tank: '裝甲部隊', hold: '保留戰力' };
 const tone = c => c >= 55 ? '#6fd0ff' : c >= 30 ? '#ffc65a' : '#ff6a4d', un = w => ARMS[w].src === 'veh' ? '輛' : ARMS[w].uav ? w === 'kq' ? '艘' : '架' : '枚', PARK = [121.01, 24.78];
 const WHY = { bm: { jet: '戰機攔不到彈道飛彈', sea: '艦上飛彈攔不到彈道飛彈', uav: '追不上彈道飛彈', mob: '火箭攔不到彈道飛彈', tank: '打不到空中目標' }, fleet: { tank: '敵人還在海上' }, drone: { uav: '不能攔截無人機', tank: '交給防空部隊' }, air: { uav: '打不到戰機', mob: '射不到高空戰機', tank: '打不到空中目標' }, shore: { msl: '反艦、防空飛彈打不了戰車', sea: '軍艦不能靠近灘頭' } };
@@ -19,7 +20,7 @@ export const HogUI = {
   /* ---------- 內容 ---------- */
   sheet() {
     const e = $('hg'), s = this.war?.s, m = !this.C.hog || this.mv || !s || s.over ? '' : this.ask ? 'ask' : this.ars ? 'ars' : (s.phase === 'battle' && this.war.open() || s.phase === 'event') && this.hs ? 'war' : ''; if (m === 'war') { const t = this.war.open() || s.ev; if (this.hs.t !== t) this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; }
-    $('cmd').dataset.hg = m; if (!m) { e.classList.remove('up'); e.hidden = true; return; } const y = e.dataset.m === m ? e.scrollTop : 0, r = e.querySelector('.hcs')?.scrollLeft || 0; e.dataset.m = m; e.innerHTML = m === 'ask' ? this.askUI() : m === 'ars' ? this.arsUI() : this.warUI(); e.scrollTop = y; const q = e.querySelector('.hcs'); if (q) q.scrollLeft = r; e.hidden = false; void e.offsetWidth; e.classList.toggle('up', !this.lower);
+    $('cmd').dataset.hg = m; if (!m) { e.classList.remove('up'); e.hidden = true; return; } const y = e.dataset.m === m ? e.scrollTop : 0, r = e.querySelector('.hcs')?.scrollLeft || 0; e.dataset.m = m; e.innerHTML = m === 'ask' ? this.askUI() : m === 'ars' ? this.arsUI() : this.warUI(); e.classList.remove('gp'); if (m === 'war') e.querySelector('.ht')?.insertAdjacentHTML('beforeend', steps(e)); e.scrollTop = y; const q = e.querySelector('.hcs'); if (q) q.scrollLeft = r; e.hidden = false; void e.offsetWidth; e.classList.toggle('up', !this.lower);
   },
   askUI() { const B = this.war.bare().map(p => this.Z[p.z].n); return `<div class="ht"><h2 class="r">${B.join('、')}沒有戰機防守</h2><button class="btn" data-a="unask">返回</button></div><p class="ap">可以讓參謀自動部署，或照樣執行，到時再用飛彈攔截。</p>${dock({ a: 'advise', t: '自動部署' }, { a: 'force', t: '照樣推進 6 小時' })}`; },
   arsUI() {

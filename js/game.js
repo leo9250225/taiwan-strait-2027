@@ -1,4 +1,5 @@
 import { fastTap, HOLD } from './tap.js';
+import * as NOW from './now.js';
 import { turnTip } from './media.js';
 import * as THREE from 'three';
 import { Ambient } from './ambient.js';
@@ -363,7 +364,12 @@ function marks() { const c = o2, f = '600 15px "Barlow Condensed",sans-serif'; c
   for (const m of msl) if (!m.own && !m.lost && !m.decoy) { const [x, y, b] = proj(m.m.position); if (!b) { c.strokeStyle = '#ff4b33'; c.beginPath(); c.moveTo(x, y - 11); c.lineTo(x + 11, y); c.lineTo(x, y + 11); c.lineTo(x - 11, y); c.closePath(); c.stroke(); } }
 }
 const TB = {};
-function panel(dt) { if ((hudT -= dt) > 0) return; hudT = .1; const J = A.JETS[jetId]; misPanel();
+// 下一步寫一句，該按的按鈕亮黃框
+function nextStep(J) {
+  if (G.mode !== 'fly' || G.won || !P.alive || P.man) return NOW.hide(); const e = G.lock || HT.tg; if (!e) return NOW.hide(); const p = e.m.position, sf = !!e.T.sf, dx = p.x - P.pos.x, dy = p.y + (sf ? e.aimY || 14 : 0) - P.pos.y, dz = p.z - P.pos.z, h = Math.hypot(dx, dz), d = Math.hypot(h, dy);
+  NOW.jet({ inc: G.inc > .25, cm: P.fl, tg: { d, yaw: wrap(Math.atan2(-dx, -dz) - P.yaw), pitch: Math.atan2(dy, h) - P.pitch }, lock: G.lock ? G.lockT / .7 : -1, ammo: sf ? P.asm : P.aam, cd: P.mCd, rng: (sf ? 5200 : 3400) * (G.lr || 1), grng: 700, aim: inFront(e) > .994, snap: HT.snap > 0, hard: true }, $('btns'), touch);
+}
+function panel(dt) { if ((hudT -= dt) > 0) return; hudT = .1; const J = A.JETS[jetId]; misPanel(); nextStep(J);
   { const n = left(), w = !G.won && !foes.some(e => !e.dead && !e.T.st) && G.wave < G.waves.length - 1, set = (e, h) => { if (e.innerHTML !== h) e.innerHTML = h; }; set($('s2'), sortie() ? `敵機 <b>${parseInt(rowsAll()[0][1])}</b> 架` : `敵人 <b>${G.won ? 0 : n}</b> 個`); set($('wave'), G.won ? '已擊退' : w && !n ? `${Math.max(1, Math.ceil(G.nextW))} 秒後來襲` : ''); }
   if (touch) { const sf = G.lock?.T.sf, set = (a, n) => { const b = TB[a], v = String(n); if (b.dataset.n !== v) { b.dataset.n = v; b.classList.toggle('out', v === '0'); } }; set('msl', sf ? P.asm : P.aam); set('flare', P.fl); const ring = (a, k) => TB[a].style.setProperty('--p', clamp(k, 0, 1).toFixed(2)), l = G.m?.label() || ''; if (P.skCd > (P.skM || 0)) P.skM = P.skCd; if (P.skCd <= 0) P.skM = 0;
     ring('skill', P.skM ? 1 - P.skCd / P.skM : 1); TB.skill.classList.toggle('wait', P.skCd > 0); TB.skill.classList.toggle('act', P.sk > 0); ring('msl', G.lock ? P.mCd > 0 ? 0 : G.lockT / .7 : 0); TB.msl.classList.toggle('lock', !!G.lock && G.lockT > .7 && P.mCd <= 0); TB.flare.classList.toggle('hot', G.inc > 0); TB.boost.classList.toggle('act', P.ab > .6); TB.hard.classList.toggle('call', !!MIR.q); TB.hard.classList.toggle('act', HT.snap > 0);
@@ -414,7 +420,7 @@ if (!touch) { addEventListener('pointermove', e => { mouse.on = true; mouse.x = 
 // 以開火鍵為圓心的兩道弧：[代號, 名稱, 直徑, 半徑, 角度（0 左、90 上）]
 { $('btns').innerHTML = [['gun', '機砲', 88, 0, 0], ['boost', '加力', 56, 95, -4], ['msl', '飛彈', 68, 96, 43], ['flare', '熱焰', 56, 95, 90], ['brake', '減速', 44, 150, 14], ['hard', '追敵', 54, 154, 35], ['skill', '專長', 48, 152, 58], ['sup', '支援', 48, 151, 81]].map(([a, t, d, r, k]) => `<button data-a="${a}" aria-label="${t}" style="width:${d}px;height:${d}px;right:${(48 + r * Math.cos(k * Math.PI / 180) - d / 2).toFixed(1)}px;bottom:${(48 + r * Math.sin(k * Math.PI / 180) - d / 2).toFixed(1)}px"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[a]}</svg><span>${t}</span></button>`).join('') + '<div id="ctx"><button data-a="refuel">呼叫加油</button><button data-a="land">返航補給</button></div>';
   for (const b of $('btns').querySelectorAll('button')) TB[b.dataset.a] = b;
-  $('btns').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); b.setPointerCapture(e.pointerId); const a = b.dataset.a; key['t_' + a] = true; navigator.vibrate?.(8); ({ refuel, land, skill, flare, sup: supSwitch, msl: shootMissile, zoom: () => manoeuvre('zoom') })[a]?.(); }); for (const t of ['pointerup', 'pointercancel']) $('btns').addEventListener(t, e => { const b = e.target.closest('button'); if (b) key['t_' + b.dataset.a] = false; });
+  $('btns').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); b.setPointerCapture(e.pointerId); const a = b.dataset.a; key['t_' + a] = true; navigator.vibrate?.(8); ({ refuel, land, skill, flare, sup: supSwitch, hard: () => HT.snap = 6, msl: shootMissile, zoom: () => manoeuvre('zoom') })[a]?.(); }); for (const t of ['pointerup', 'pointercancel']) $('btns').addEventListener(t, e => { const b = e.target.closest('button'); if (b) key['t_' + b.dataset.a] = false; });
   const s = $('stick'), n = s.firstElementChild; let id = null; const mv = e => { if (e.pointerId !== id) return; const r = s.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; n.style.transform = `translate(${stick.x * 44}px,${stick.y * 44}px)`; }; s.addEventListener('pointerdown', e => { id = e.pointerId; s.setPointerCapture(id); mv(e); }); s.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, () => { id = null; stick.x = stick.y = 0; n.style.transform = ''; }); }
 
 /* ---------- Tripo GLB 匯入 ---------- */

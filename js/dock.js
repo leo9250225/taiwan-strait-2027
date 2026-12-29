@@ -2,7 +2,7 @@
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3zM19 19c0 2-3 3-6 3"/></svg>';
 // staff、run：{ a 動作, t 小字, on 可不可以按, p 勝算, id }
 export function dock(staff, run) {
-  const p = staff.p; return `<div class="dk"><button class="k s" data-a="${staff.a}" ${staff.on === 0 ? 'disabled' : ''}><span class="f" style="--p:${p ?? 100}"><i></i>${ICON}</span><b>交給參謀</b><small>${p === undefined ? staff.t : `勝算 ${p > 98 ? '98%+' : p + '%'}`}</small></button><button class="k e" ${run.id ? `id="${run.id}"` : ''} data-a="${run.a}" ${run.on === 0 ? 'disabled' : ''}><span class="f"><i></i><b>執行<br>任務</b></span><small>${run.t}</small></button></div>`;
+  const p = staff.p; return `<div class="dk"><button class="k s" data-a="${staff.a}" ${staff.on === 0 ? 'disabled' : ''}><span class="f" style="--p:${p ?? 100}"><i></i>${ICON}</span><b>交給參謀</b><small>${p === undefined ? staff.t : `勝算 ${p > 98 ? '98%+' : p + '%'}`}</small><small class="nb">不會玩就按這個</small></button><button class="k e" ${run.id ? `id="${run.id}"` : ''} data-a="${run.a}" ${run.on === 0 ? 'disabled' : ''}><span class="f"><i></i><b>執行<br>任務</b></span><small>${run.t}</small></button></div>`;
 }
 // 按下：從手指位置亮起紅光或藍光，並有按鍵聲。畫面會馬上重畫，所以光另外放一層
 export function bindDock(root, snd) {

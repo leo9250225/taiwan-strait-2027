@@ -1,0 +1,28 @@
+// 戰鬥中「現在該做什麼」：一次只寫一句，並讓該按的按鈕亮黃框。戰機、纏鬥、聯合戰場、戰車共用
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), far = m => `還差 ${Math.max(10, Math.ceil(m / 10) * 10)} 公尺`, side = y => y > 0 ? '左' : '右';
+let el = null, ob = null, ot = '';
+const box = () => el ||= document.body.appendChild(Object.assign(document.createElement('p'), { id: 'now' }));
+// 按鈕的字直接讀畫面上的，電腦版換成按鍵
+const DK = { gun: '按住滑鼠左鍵', fire: '按 F', hard: '按 Q', cm: '按 X', boost: '按住 Shift' };
+const put = (root, touch) => (k, hold) => { const b = root.querySelector(`[data-a=${k === 'fire' && !root.querySelector('[data-a=fire]') ? 'msl' : k === 'cm' && !root.querySelector('[data-a=cm]') ? 'flare' : k}]`); return { b, s: touch ? `${hold ? '按住' : '按'}「${(b?.querySelector('span')?.textContent || b?.getAttribute('aria-label') || '').trim()}」` : DK[k] }; };
+export function show(t, b) { const e = box(); if (t !== ot) { ot = t; e.textContent = t; e.hidden = !t; } b = t ? b || null : null; if (b !== ob) { ob?.classList.remove('nw'); ob = b; b?.classList.add('nw'); } }
+export const hide = () => show('', null);
+// 戰機：s = { inc 來襲, cm 熱焰彈數, tg 目標 { d, yaw, pitch }, lock 0~1 或 -1 沒鎖到, ammo, cd, rng 飛彈射程, grng 機砲距離, aim 機砲有沒有對準, snap 正在自動轉向, hard 能不能自動轉 }
+export function jet(s, root, touch) {
+  const k = put(root, touch), go = (t, b) => show(t, b?.b); if (s.inc) { const c = k('cm'); return s.cm > 0 ? go(`飛彈來襲，${c.s}`, c) : go('飛彈來襲，往旁邊轉'); }
+  const T = s.tg; if (!T) return hide(); const a = Math.abs(T.yaw), f = k('fire'), g = k('gun', 1), h = k('hard');
+  if (s.aim && T.d < s.grng) return go(`打得到，${g.s}`, g);
+  if (s.lock >= 1) return s.ammo < 1 ? T.d < s.grng ? go('機砲對準敵機') : go(`飛彈用完，機砲${far(T.d - s.grng)}`, k('boost')) : s.cd > 0 ? go('裝填中') : go(`打得到，${f.s}`, f);
+  if (s.snap) return go('正在轉向敵機'); if (s.lock >= 0) return go('鎖定中，讓敵機留在畫面中間');
+  if (a > .6) return s.hard ? go(`敵機在${a > 2.2 ? '後面' : side(T.yaw) + '邊'}，${h.s}`, h) : go(`敵機在${side(T.yaw)}${a > 1.9 ? '後方' : '邊'}，往${side(T.yaw)}轉`);
+  if (T.d > s.rng) { const b = k('boost'); return go(`太遠，${far(T.d - s.rng)}，${b.s}`, b); } return go(a > .12 ? `往${side(T.yaw)}一點，對準敵機` : T.pitch > .1 ? '往上一點，對準敵機' : T.pitch < -.1 ? '往下一點，對準敵機' : '讓敵機留在畫面中間');
+}
+// 地面：s = { type, sol 砲口對準的目標距離, cd, ammo, lock, near { d, yaw, pitch, n }, rng, main 有沒有主砲 }
+export function land(s, root, touch) {
+  const k = put(root, touch), go = (t, b) => show(t, b?.b), N = s.near, f = k('fire'), g = k('gun', 1); if (s.inc && s.cm > 0) { const c = k('cm'); return go(`飛彈來襲，${c.s}`, c); }
+  if (s.type === 'sam' || s.type === 'loiter') { if (s.lock >= 1) return s.type === 'loiter' ? go(`對準了，${f.s}俯衝`, f) : s.ammo < 1 ? s.gun && N && N.d < s.gun ? go(`飛彈用完，${g.s}`, g) : go('飛彈用完，等補充') : s.cd > 0 ? go('裝填中') : go(`打得到，${f.s}`, f); if (s.lock > 0) return go('鎖定中，不要移開'); }
+  else if (s.sol) return !s.main ? go(`打得到，${g.s}`, g) : s.ammo < 1 ? go(`砲彈用完，${g.s}`, g) : s.cd > .15 ? go(`裝填中 ${Math.ceil(s.cd)} 秒`) : go(`打得到，${f.s}`, f);
+  if (!N) return hide(); const y = N.yaw, tank = s.type === 'tank' || s.type === 'ifv'; if (N.d > s.rng) return go(tank ? `太遠，${far(N.d - s.rng)}，往前開` : s.type === 'loiter' ? `太遠，${far(N.d - s.rng)}` : `太遠，${far(N.d - s.rng)}，等它飛近`);
+  if (Math.abs(y) > (tank ? .025 : .05)) return go(`${N.n}在${side(y)}邊，${tank && touch ? '手指往' + side(y) + '滑' : '往' + side(y) + '轉'}`); return go(N.pitch > .025 ? `往上${tank && touch ? '滑' : ''}一點` : N.pitch < -.025 ? `往下${tank && touch ? '滑' : ''}一點` : `對準${N.n}`);
+}
+export { wrap };
