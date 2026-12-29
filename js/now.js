@@ -1,7 +1,7 @@
 // 戰鬥中「現在該做什麼」：一次只寫一句，並讓該按的按鈕亮黃框。戰機、纏鬥、聯合戰場、戰車共用
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), far = m => `還差 ${Math.max(10, Math.ceil(m / 10) * 10)} 公尺`, side = y => y > 0 ? '左' : '右';
 let el = null, ob = null, ot = '';
-const box = () => el ||= document.body.appendChild(Object.assign(document.createElement('p'), { id: 'now' }));
+const box = () => el ||= document.body.appendChild(Object.assign(document.createElement('p'), { id: 'now', hidden: true }));
 // 按鈕的字直接讀畫面上的，電腦版換成按鍵
 const DK = { gun: '按住滑鼠左鍵', fire: '按 F', hard: '按 Q', cm: '按 X', boost: '按住 Shift' };
 const put = (root, touch) => (k, hold) => { const b = root.querySelector(`[data-a=${k === 'fire' && !root.querySelector('[data-a=fire]') ? 'msl' : k === 'cm' && !root.querySelector('[data-a=cm]') ? 'flare' : k}]`); return { b, s: touch ? `${hold ? '按住' : '按'}「${(b?.querySelector('span')?.textContent || b?.getAttribute('aria-label') || '').trim()}」` : DK[k] }; };
@@ -24,5 +24,11 @@ export function land(s, root, touch) {
   else if (s.sol) return !s.main ? go(`打得到，${g.s}`, g) : s.ammo < 1 ? go(`砲彈用完，${g.s}`, g) : s.cd > .15 ? go(`裝填中 ${Math.ceil(s.cd)} 秒`) : go(`打得到，${f.s}`, f);
   if (!N) return hide(); const y = N.yaw, tank = s.type === 'tank' || s.type === 'ifv'; if (N.d > s.rng) return go(tank ? `太遠，${far(N.d - s.rng)}，往前開` : s.type === 'loiter' ? `太遠，${far(N.d - s.rng)}` : `太遠，${far(N.d - s.rng)}，等它飛近`);
   if (Math.abs(y) > (tank ? .025 : .05)) return go(`${N.n}在${side(y)}邊，${tank && touch ? '手指往' + side(y) + '滑' : '往' + side(y) + '轉'}`); return go(N.pitch > .025 ? `往上${tank && touch ? '滑' : ''}一點` : N.pitch < -.025 ? `往下${tank && touch ? '滑' : ''}一點` : `對準${N.n}`);
+}
+// 軍艦：s = { inc, cm, lock, ammo, cd, gun 艦砲對準而且打得到, near { d, yaw, n } }
+export function ship(s, root, touch) {
+  const k = put(root, touch), go = (t, b) => show(t, b?.b), N = s.near, f = k('fire'), g = k('gun', 1); if (s.inc && s.cm > 0) { const c = k('cm'); return go(`飛彈來襲，${c.s}`, c); }
+  if (s.lock >= 1 && s.ammo > 0 && s.cd <= 0) return go(`打得到，${f.s}`, f); if (s.gun) return go(`打得到，${g.s}`, g); if (s.lock >= 1) return go(s.ammo < 1 ? '飛彈用完，靠近用艦砲' : '裝填中'); if (s.lock > 0) return go('鎖定中，不要移開');
+  if (!N) return hide(); if (Math.abs(N.yaw) > .12) return go(`${N.n}在${side(N.yaw)}邊，${touch ? '手指往' + side(N.yaw) + '滑' : '往' + side(N.yaw) + '轉'}`); return N.d > 3200 ? go(`${N.n}${far(N.d - 3200)}，往前開`) : go(`對準${N.n}`);
 }
 export { wrap };
