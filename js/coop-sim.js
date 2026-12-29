@@ -1,6 +1,6 @@
 // 3 人合力防空：純邏輯。一台手機（房主）計算 CoopSim，其他人用 CoopView 照著房主的資料畫
 // 三個崗位：msl 飛彈手、gun 快砲手、cmd 指揮手。沒人坐的位子由電腦操作
-import { AASim, FOE, LV } from './aa-sim.js';
+import { AASim, FOE, KIT, LV } from './aa-sim.js';
 export const ROLES = {
   msl: { n: '飛彈手', t: '鎖定敵機，發射天弓三型', im: 'img/u_tk3.webp' },
   gun: { n: '快砲手', t: '用快砲打下來襲飛彈和無人機', im: 'img/u_gdf.webp' },
@@ -14,60 +14,77 @@ const TOT = [, [6, 1, 8], [8, 2, 10], [9, 3, 13]], MORE = {
   easy: { cap: 3, inb: 2, dmg: .85, sp: .95, hk: .84, bot: .5, tm: 1.3 }, mid: { cap: 4, inb: 4, dmg: 1.05, sp: 1.08, hk: .76, bot: .46, tm: 1.2 }, hard: { cap: 5, inb: 5, dmg: 1.15, sp: 1.15, hk: .7, bot: .44, tm: 1.1 }
 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), len = p => Math.hypot(p.x, p.y, p.z), r1 = x => Math.round(x * 10) / 10, r3 = x => Math.round((x || 0) * 1e3) / 1e3;
+// 主線帶進來的戰鬥 m：武器、敵人種類、數量、庫存飛彈都照主線。每多一位朋友，敵人多 MATE 個
+export const MATE = 3, COKIND = ['air', 'drone', 'heli'], coTotal = (m, n) => m ? (m.kind === 'air' ? m.j16 + m.j20 : m.n) + (n - 1) * MATE : TOT[n][0] + TOT[n][1] + TOT[n][2];
 export class CoopSim extends AASim {
-  constructor({ lv = 'mid', n = 1, rnd = Math.random }) {
+  constructor({ lv = 'mid', n = 1, rnd = Math.random, m = null }) {
+    if (m) { super({ ...m, n: m.n + (n - 1) * MATE, ammo: 999, lv, rnd }); return void this.story(m, lv, n); }
     const [a, b, d] = TOT[n] || TOT[1], M = MORE[lv] || MORE.mid; super({ w: 'tk3', kind: 'air', j16: a, j20: b, ammo: 99, lv, rnd }); this.L = { ...LV[lv] || LV.mid, ...M, cap: M.cap + n - 1, dmg: M.dmg * [1, 1.45, 1, .8][n], gun: 0 }; this.n = n; this.bot = M.bot;
     this.dur = Math.round((62 + (a + b) * 9) * M.tm); this.fs = { easy: 1, mid: 1.15, hard: 1.3 }[lv] || 1;
     for (let i = 0; i < d; i++) { const g = Math.floor(i / 2), q = (i % 2 ? 1 : -1) * (.1 + rnd() * .55), s = 1650 + rnd() * 200, e = { id: this.id++, k: 'drone', F: FOE.drone, hp: 1, at: 6 + g * (this.dur * .62 / Math.ceil(d / 2)) + (i % 2) * 1.6, x: Math.sin(q) * s, z: -Math.cos(q) * s, y: 110 + rnd() * 90, ph: rnd() * 6, roll: 0, pitch: 0, st: 'in', cd: 0 }; e.yaw = Math.atan2(e.x, e.z); e.alt = e.y; this.foes.push(e); }
-    this.n0 = this.foes.length; this.need = Math.ceil(this.n0 * .75); this.ammo = this.am0 = Math.ceil((a + b) * 1.8); this.kills.drone = 0;
+    this.n0 = this.foes.length; this.need = Math.ceil(this.n0 * .75); this.ammo = this.am0 = Math.ceil((a + b) * 1.8); this.kills.drone = 0; this.posts(); }
+  // 主線的一場：總數照主線，人多時敵人多、來得密
+  story(m, lv, n) {
+    const M = MORE[lv] || MORE.mid, air = m.kind === 'air', add = (n - 1) * MATE, q = m.kind === 'drone' ? 1 + add / m.n * .85 : [1, 1, 1, .92][n]; this.L = { ...LV[lv] || LV.mid, ...M, cap: M.cap + n - 1, dmg: M.dmg * [1, 1.2, 1, .85][n], gun: 0 }; this.n = n; this.bot = M.bot; this.m = m; this.kills.drone = 0;
+    if (air) { this.dur = Math.round((58 + this.n0 * 9) * M.tm); for (let i = 0; i < add; i++) { const a = (i % 2 ? 1 : -1) * (.1 + this.rnd() * .5), s = 1650 + this.rnd() * 200, e = { id: this.id++, k: 'drone', F: FOE.drone, hp: 1, at: 6 + i * this.dur * .55 / add, x: Math.sin(a) * s, z: -Math.cos(a) * s, y: 110 + this.rnd() * 90, ph: this.rnd() * 6, roll: 0, pitch: 0, st: 'in', cd: 0 }; e.yaw = Math.atan2(e.x, e.z); e.alt = e.y; this.foes.push(e); } this.fs = { easy: 1, mid: 1.15, hard: 1.3 }[lv] || 1; this.need += Math.ceil(add * .6); }
+    else { for (const e of this.foes) e.at = 1 + (e.at - 1) * q; this.need = this.foes.length; this.dur = Math.round(95 * this.L.tm); }
+    this.n0 = this.foes.length; const own = Math.max(0, m.ammo | 0), want = Math.ceil(AASim.load(m.kind, this.n0, this.need) * 1.35); this.ammo = this.am0 = Math.min(own, want); this.rs = own - this.ammo; this.posts();
+  }
+  // 直升機降落點由房主的場景決定
+  lay(lz) { if (lz?.length) this.foes.filter(e => e.F.heli).forEach((e, i) => { const p = lz[i % lz.length]; e.to = { x: p[0], y: p[1], z: p[2] }; }); }
+  // 交回主線：多出來的敵人按比例折回原本的數量
+  tale() { const m = this.m, T = this.n0, air = m.kind === 'air', n = air ? m.j16 + m.j20 : m.n, O = this.over || {}, C = this.core || this; if (air) { const k = Math.min(n, this.kills.j16 + this.kills.j20); return { kills: k, j16: this.kills.j16, j20: this.kills.j20, left: n - k, leak: 0, used: Math.min(this.used, m.ammo), win: !!O.win }; } const lk = this.leak, lf = O.why === 'clear' ? 0 : C.left, gone = Math.min(n, Math.ceil((lk + lf) * n / T)), leak = Math.min(gone, Math.round(lk * n / T)); return { kills: n - gone, j16: 0, j20: 0, leak, left: gone - leak, used: Math.min(this.used, m.ammo), win: !!O.win }; }
+  posts() {
     this.seat = { msl: 0, gun: 0, cmd: 0 }; this.gt = 0; this.gh = 0; this.goff = false; this.mk = { a: 0, g: 0 }; this.jam = 0; this.ac = { jam: 0, fix: 0, sup: 0 }; this.st = { msl: 0, gun: 0, cmd: 0 }; this.b = { m: 1, c: 3, k: 0 };
   }
   // 指揮手標記過的目標比較好打
   pk(e) { const p = super.pk(e); return p && e.id === this.mk.a ? Math.min(.97, p + .12) : p; }
+  get mixed() { return this.kind === 'air'; }
   // 各崗位該先處理誰：指揮手標記的優先
   pick(role) {
     let b = null, m = 1e9; const sh = id => this.shots.some(s => s.to === id); for (const e of this.targets) { const d = len(e), low = e.F.msl || e.k === 'drone'; let s;
-      if (role === 'gun') { if (d > 2000) continue; s = low ? d / e.F.spd - (e.F.msl ? 2 : 0) : 30 + d / 100; if (e.id === this.mk.g) s -= 6; } else { if (e.F.msl) continue; s = d + (e.k === 'drone' ? 2600 : 0) + (sh(e.id) ? 6e3 : 0) + (e.st === 'out' ? 1500 : 0); if (role === 'cmd') s += e.id === this.mk.a || e.id === this.mk.g ? 4e3 : 0; else if (e.id === this.mk.a) s -= 2500; }
+      if (role === 'gun') { if (d > 2000 || e.F.nog) continue; s = low ? d / e.F.spd - (e.F.msl ? 2 : 0) : 30 + d / 100; if (e.id === this.mk.g) s -= 6; } else { if (e.F.msl) continue; s = d + (e.k === 'drone' && this.mixed ? 2600 : 0) + (sh(e.id) ? 6e3 : 0) + (e.st === 'out' ? 1500 : 0); if (role === 'cmd') s += e.id === this.mk.a || e.id === this.mk.g ? 4e3 : 0; else if (e.id === this.mk.a) s -= 2500; }
       if (s < m) { m = s; b = e; } } return b;
   }
-  get near() { return this.targets.filter(e => len(e) < GR && e.k !== 'bm').sort((a, b) => !!b.F.msl - !!a.F.msl || len(a) - len(b))[0]; }
+  get near() { return this.targets.filter(e => len(e) < GR && e.k !== 'bm' && !e.F.nog).sort((a, b) => !!b.F.msl - !!a.F.msl || len(a) - len(b))[0]; }
   kill(e, by) { if (e.hp <= 0) return; super.kill(e, by); if (this.st[by] !== undefined) this.st[by]++; }
   missile(m, dt) { super.missile(m, this.jam > 0 ? dt * .5 : dt); }
   drone(e, dt) { super.drone(e, this.jam > 0 ? dt * .55 : dt); }
+  heli(e, dt) { super.heli(e, this.jam > 0 ? dt * .55 : dt); }
   // 指令：崗位、動作、目標。回傳 ok 或原因
   do(role, a, id) {
     if (this.over) return ''; if (role === 'msl' && a === 'fire') { const e = this.U(id); if (e && this.can(e) && this.tgt !== id) { this.tgt = id; this.lk = 0; } if (this.lk > .7) this.lk = 1; return this.fire(); }
-    if (role !== 'cmd') return ''; if (a === 'mark') { const e = this.U(id); if (!e) return 'none'; this.mk[e.F.msl || e.k === 'drone' ? 'g' : 'a'] = e.id; this.st.cmd++; this.ev.push({ t: 'mark', e }); return 'ok'; }
-    if (!Object.hasOwn(AID, a)) return ''; if (this.ac[a] > 0) return 'cd'; if (a === 'fix' && this.hp >= 100) return 'full'; this.ac[a] = AID[a].cd; this.st.cmd++; if (a === 'jam') this.jam = 6; if (a === 'fix') this.hp = Math.min(100, this.hp + 14); if (a === 'sup') this.ammo += 4; this.ev.push({ t: 'aid', a }); return 'ok';
+    if (role !== 'cmd') return ''; if (a === 'mark') { const e = this.U(id); if (!e) return 'none'; if (e.F.msl || this.mixed) this.mk[e.F.msl || e.k === 'drone' ? 'g' : 'a'] = e.id; else this.mk.a = this.mk.g = e.id; this.st.cmd++; this.ev.push({ t: 'mark', e }); return 'ok'; }
+    if (!Object.hasOwn(AID, a)) return ''; if (this.ac[a] > 0) return 'cd'; if (a === 'fix' && this.hp >= 100) return 'full'; if (a === 'sup' && this.rs === 0) return 'dry'; this.ac[a] = AID[a].cd; this.st.cmd++; if (a === 'jam') this.jam = 6; if (a === 'fix') this.hp = Math.min(100, this.hp + 14); if (a === 'sup') { const k = Math.min(4, this.rs ?? 4); this.ammo += k; if (this.rs !== undefined) this.rs -= k; } this.ev.push({ t: 'aid', a }); return 'ok';
   }
   bots(dt) {
-    const S = this.seat, B = this.b; if (!S.msl) { const T = this.U(this.tgt); if (!T || this.shots.some(s => s.to === T.id) || T.st === 'out' && len(T) > 2600) { const b = this.pick('msl'); if (b && b.id !== this.tgt) { this.tgt = b.id; this.lk = 0; } } this.off = false; if ((B.m -= dt) <= 0) { const e = this.U(this.tgt); if (e && e.k !== 'drone' && this.lk >= 1 && this.pk(e) > .52 * (this.L.hk || 1) && !this.shots.some(s => s.to === e.id) && this.fire() === 'ok') B.m = 1.4 + this.rnd(); } }
+    const S = this.seat, B = this.b; if (!S.msl) { const T = this.U(this.tgt); if (!T || this.shots.some(s => s.to === T.id) || T.st === 'out' && len(T) > 2600) { const b = this.pick('msl'); if (b && b.id !== this.tgt) { this.tgt = b.id; this.lk = 0; } } this.off = false; if ((B.m -= dt) <= 0) { const e = this.U(this.tgt); if (e && (e.k !== 'drone' || !this.mixed) && this.lk >= 1 && this.pk(e) > .52 * (this.L.hk || 1) && !this.shots.some(s => s.to === e.id) && this.fire() === 'ok') B.m = 1.4 + this.rnd(); } }
     if (!S.gun) { const b = this.pick('gun'); this.gt = b?.id || 0; this.goff = false; this.gh = !!b && len(b) < GR * .85 && (this.gh ? this.heat < .9 : this.heat < .45); }
-    if (!S.cmd && (B.c -= dt) <= 0) { B.c = 1.6 + this.rnd(); const n = this.inb.filter(m => len(m) < 1500).length; if (this.hp < 66 && this.ac.fix <= 0) this.do('cmd', 'fix'); else if (this.ammo < 4 && this.ac.sup <= 0) this.do('cmd', 'sup'); else if (n > 1 && this.ac.jam <= 0) this.do('cmd', 'jam'); else { const e = this.pick('cmd'); if (e && !this.U(this.mk.a)) this.mk[e.k === 'drone' ? 'g' : 'a'] = e.id; } }
+    if (!S.cmd && (B.c -= dt) <= 0) { B.c = 1.6 + this.rnd(); const n = this.inb.filter(m => len(m) < 1500).length; if (this.hp < 66 && this.ac.fix <= 0) this.do('cmd', 'fix'); else if (this.ammo < 4 && this.ac.sup <= 0 && this.rs !== 0) this.do('cmd', 'sup'); else if (n > 1 && this.ac.jam <= 0) this.do('cmd', 'jam'); else { const e = this.pick('cmd'); if (e && !this.U(this.mk.a)) { if (this.mixed) this.mk[e.k === 'drone' ? 'g' : 'a'] = e.id; else this.mk.a = this.mk.g = e.id; } } }
   }
   step(dt) {
     if (this.over) return; this.t += dt; this.cd = Math.max(0, this.cd - dt); this.jam = Math.max(0, this.jam - dt); for (const k in this.ac) this.ac[k] = Math.max(0, this.ac[k] - dt);
-    if (this.t >= (this.nx || 0)) { const q = this.foes.find(e => e.at === 1e9); if (q && this.foes.filter(e => e.k !== 'drone' && this.live(e)).length < this.L.cap) { q.at = this.t; this.nx = this.t + 1.5; } }
-    for (const e of this.foes) if (this.live(e)) this[e.k === 'drone' ? 'drone' : 'jet'](e, dt); for (const m of this.inb) if (this.live(m)) this.missile(m, dt); this.inb = this.inb.filter(m => m.hp > 0 && !m.gone);
+    if (this.mixed && this.t >= (this.nx || 0)) { const q = this.foes.find(e => e.at === 1e9); if (q && this.foes.filter(e => e.k !== 'drone' && this.live(e)).length < this.L.cap) { q.at = this.t; this.nx = this.t + 1.5; } }
+    for (const e of this.foes) if (this.live(e)) this[e.k === 'drone' ? 'drone' : e.F.heli ? 'heli' : 'jet'](e, dt); for (const m of this.inb) if (this.live(m)) this.missile(m, dt); this.inb = this.inb.filter(m => m.hp > 0 && !m.gone);
     this.bots(dt); const T = this.U(this.tgt); this.lock(T, dt); for (const s of this.shots) this.shot(s, dt); this.shots = this.shots.filter(s => !s.gone); this.guns(dt);
-    if (this.hp <= 0) this.end('dead'); else if (this.kills.n >= this.need || !this.left) this.end('clear'); else if (this.t >= this.dur) this.end('time');
+    if (this.hp <= 0) this.end('dead'); else if (this.mixed && this.kills.n >= this.need || !this.left) this.end('clear'); else if (this.t >= this.dur) this.end('time');
   }
   lock(T, dt) { if (!T) this.lk = 0; else if (len(T) < this.K.range * (T.F.see || 1) && !this.off) this.lk = Math.min(1, this.lk + dt / this.K.lock / (T.k === 'j20' ? 1.35 : 1) * (T.id === this.mk.a ? 1.5 : 1)); else this.lk = Math.max(0, this.lk - dt); }
   // 快砲：打快砲手瞄的那一個；真人瞄得準比電腦有效
   guns(dt) {
-    this.aim = null; if (this.hot) { this.heat -= dt * .42; if (this.heat <= .25) this.hot = 0; } this.ag = !!this.gh; if (this.ag && !this.hot) { this.heat += dt * .26; if (this.heat >= 1) { this.hot = 1; this.ev.push({ t: 'hot' }); } const L = this.U(this.gt); if (L && !this.goff && len(L) < GR) { this.aim = L; const p = (L.F.msl ? .85 : L.k === 'drone' ? .9 : .3) * (1.25 - len(L) / GR * .6) * (L.id === this.mk.g ? 1.3 : 1) * (this.seat.gun ? 1 : this.bot); if (this.rnd() < 1 - Math.exp(-p * dt)) this.kill(L, 'gun'); } } else if (!this.hot) this.heat = Math.max(0, this.heat - dt * .3);
+    this.aim = null; if (this.hot) { this.heat -= dt * .42; if (this.heat <= .25) this.hot = 0; } this.ag = !!this.gh; if (this.ag && !this.hot) { this.heat += dt * .26; if (this.heat >= 1) { this.hot = 1; this.ev.push({ t: 'hot' }); } const L = this.U(this.gt); if (L && !this.goff && len(L) < GR) { this.aim = L; const p = (L.F.msl ? .85 : L.k === 'drone' ? .9 : L.F.heli ? .42 : .3) * (1.25 - len(L) / GR * .6) * (L.id === this.mk.g ? 1.3 : 1) * (this.seat.gun ? 1 : this.bot); if (this.rnd() < 1 - Math.exp(-p * dt)) this.kill(L, 'gun'); } } else if (!this.hot) this.heat = Math.max(0, this.heat - dt * .3);
   }
-  end(why) { this.over = { why, win: why === 'clear' }; this.ev.push({ t: 'over' }); }
+  end(why) { this.over = { why, win: this.mixed ? why === 'clear' : why !== 'dead' && why !== 'quit' && this.leak + (why === 'clear' ? 0 : this.left) <= this.n0 * .25 }; this.ev.push({ t: 'over' }); }
   /* ---------- 傳給隊友的資料 ---------- */
   snap(ev) {
     const E = e => [e.id, e.k, r1(e.x), r1(e.y), r1(e.z), r3(e.yaw), r3(e.pitch), r3(e.roll), e.st === 'out' ? 1 : 0]; return { t: r3(this.t), hp: r1(this.hp), am: this.ammo, us: this.used, cd: r3(this.cd), lk: r3(this.lk), mt: this.tgt, he: r3(this.heat), ho: this.hot ? 1 : 0, ag: this.ag ? 1 : 0, ai: this.aim?.id || 0, mk: [this.mk.a, this.mk.g], jm: r3(this.jam), ac: [r1(this.ac.jam), r1(this.ac.fix), r1(this.ac.sup)], ks: [this.kills.j16, this.kills.j20, this.kills.drone, this.kills.n], st: [this.st.msl, this.st.gun, this.st.cmd], lf: this.left, le: this.leak, ov: this.over ? [this.over.why, this.over.win ? 1 : 0] : 0,
-      f: this.foes.filter(e => this.live(e)).map(E), m: this.inb.map(E), s: this.shots.map(s => [s.id, s.to, r1(s.x), r1(s.y), r1(s.z), r3(s.dx), r3(s.dy), r3(s.dz), r1(s.v), r3(s.t)]), ev: ev.filter(e => e.t !== 'over').map(e => [e.t, e.e?.id || 0, e.s?.id || 0, e.m?.id || 0, e.by || e.a || '']) };
+      rs: this.rs, dn: this.down.map(E), f: this.foes.filter(e => this.live(e)).map(E), m: this.inb.map(E), s: this.shots.map(s => [s.id, s.to, r1(s.x), r1(s.y), r1(s.z), r3(s.dx), r3(s.dy), r3(s.dz), r1(s.v), r3(s.t)]), ev: ev.filter(e => e.t !== 'over').map(e => [e.t, e.e?.id || 0, e.s?.id || 0, e.m?.id || 0, e.by || e.a || '']) };
   }
 }
 const NUM = a => Array.isArray(a) && a.every((x, i) => i === 1 || Number.isFinite(x)) && a.length > 8;
 // 每個人自己看到的戰場：介面和 AASim 一樣，畫面程式直接拿來畫。core 只有房主有
 export class CoopView extends CoopSim {
-  constructor(cfg, role, core = null) { super(cfg); this.role = role; this.core = core; this.foes = []; this.inb = []; this.shots = []; this.seat = core?.seat || this.seat; this.old = 0; this.nl = this.n0; this.act = null; this.gun = 0; }
+  constructor(cfg, role, core = null) { super(cfg); this.down = []; this.role = role; this.core = core; this.foes = []; this.inb = []; this.shots = []; this.seat = core?.seat || this.seat; this.old = 0; this.nl = this.n0; this.act = null; this.gun = 0; }
   get best() { return this.pick(this.role); }
   get left() { return this.core ? this.core.left : this.nl ?? this.n0; }
   can(e) { return this.role === 'gun' ? len(e) < 2000 : this.role === 'msl' ? !e.F.msl : true; }
@@ -77,7 +94,7 @@ export class CoopView extends CoopSim {
   get want() { return this.role === 'msl' ? [this.tgt, this.off ? 1 : 0, 0] : this.role === 'gun' ? [this.tgt, this.off ? 1 : 0, this.gun ? 1 : 0] : [0, 0, 0]; }
   static put(core, role, w) { if (!Array.isArray(w)) return; if (role === 'msl') { if (core.tgt !== w[0]) { core.tgt = +w[0] || 0; core.lk = 0; } core.off = !!w[1]; } if (role === 'gun') { core.gt = +w[0] || 0; core.goff = !!w[1]; core.gh = !!w[2]; } }
   step(dt) {
-    const C = this.core; if (C) { if (!this.over) CoopView.put(C, this.role, this.want); C.step(dt); for (const k of ['t', 'hp', 'ammo', 'used', 'cd', 'heat', 'hot', 'ag', 'aim', 'jam', 'leak', 'foes', 'inb', 'shots', 'kills', 'mk', 'ac', 'st']) this[k] = C[k]; this.ev.push(...C.ev); this.out?.(C.ev, dt); C.ev.length = 0; if (this.role === 'msl') this.lk = C.lk; this.over = C.over; }
+    const C = this.core; if (C) { if (!this.over) CoopView.put(C, this.role, this.want); C.step(dt); for (const k of ['t', 'hp', 'ammo', 'used', 'cd', 'heat', 'hot', 'ag', 'aim', 'jam', 'leak', 'foes', 'inb', 'shots', 'kills', 'mk', 'ac', 'st', 'rs', 'down']) this[k] = C[k]; this.ev.push(...C.ev); this.out?.(C.ev, dt); C.ev.length = 0; if (this.role === 'msl') this.lk = C.lk; this.over = C.over; }
     else if (!this.over) { this.old += dt; if (this.old > 1.6) dt = 0; this.t += dt; this.cd = Math.max(0, this.cd - dt); this.jam = Math.max(0, this.jam - dt); for (const k in this.ac) this.ac[k] = Math.max(0, this.ac[k] - dt); this.glide(dt); }
     if (this.over) return; if (this.role === 'gun' && this.L.spot && !this.man) { const b = this.best, q = this.U(this.tgt); if (b && b.F.msl && len(b) < 1300 && q !== b && !(q?.F.msl && len(q) < 1300)) { this.tgt = b.id; this.lk = 0; } } const T = this.U(this.tgt); if (!T) { if (this.tgt) { this.tgt = 0; this.wt = .6; } if ((this.wt = (this.wt || 0) - dt) <= 0) this.auto(); } else if (this.role === 'msl') { if (!C) this.lock(T, dt); } else this.lk = len(T) < this.range(T) && !this.off ? 1 : 0;
   }
@@ -85,10 +102,11 @@ export class CoopView extends CoopSim {
   // 收到房主的資料：對位、補上新出現的、把事件換回自己手上的物件
   take(d) {
     if (this.core || this.over || !d || !Array.isArray(d.f) || !Array.isArray(d.m) || !Array.isArray(d.s) || !Number.isFinite(d.t) || d.t < this.last) return; const gap = Math.max(.05, d.t - (this.last ?? d.t - .16)); this.last = d.t; this.old = 0; if (Math.abs(this.t - d.t) > .4) this.t = d.t; else this.t += (d.t - this.t) * .2;
-    const old = new Map([...this.foes, ...this.inb, ...this.shots].map(e => [e.id, e])), up = a => { if (!NUM(a) || !Object.hasOwn(FOE, a[1])) return null; const [id, k, x, y, z, yaw, pitch, roll, out] = a, F = FOE[k]; let e = old.get(id); if (!e) { e = { id, k, F, hp: 1, x, y, z, yaw, pitch, roll, q: { x, y, z, vx: -Math.sin(yaw) * Math.cos(pitch) * F.spd, vy: 0, vz: -Math.cos(yaw) * Math.cos(pitch) * F.spd } }; old.set(id, e); } else { const q = e.q; q.vx = (x - q.sx) / gap; q.vy = (y - q.sy) / gap; q.vz = (z - q.sz) / gap; q.x = x; q.y = y; q.z = z; } Object.assign(e.q, { sx: x, sy: y, sz: z, yaw, pitch, roll }); e.st = out ? 'out' : F.msl ? 'msl' : 'in'; return e; };
+    const old = new Map([...this.foes, ...this.inb, ...this.shots].map(e => [e.id, e])), up = a => { if (!NUM(a) || !Object.hasOwn(FOE, a[1])) return null; const [id, k, x, y, z, yaw, pitch, roll, out] = a, F = FOE[k]; let e = old.get(id); if (!e) { e = { id, k, F, hp: 1, x, y, z, yaw, pitch, roll, q: { x, y, z, vx: -Math.sin(yaw) * Math.cos(pitch) * F.spd, vy: 0, vz: -Math.cos(yaw) * Math.cos(pitch) * F.spd } }; old.set(id, e); } else { const q = e.q; q.vx = (x - q.sx) / gap; q.vy = (y - q.sy) / gap; q.vz = (z - q.sz) / gap; q.x = x; q.y = y; q.z = z; } if (F.heli) e.to ||= { x: 0, y: -1e4, z: 0 }; Object.assign(e.q, { sx: x, sy: y, sz: z, yaw, pitch, roll }); e.st = out ? 'out' : F.msl ? 'msl' : 'in'; return e; };
+    if (Array.isArray(d.dn)) this.down = d.dn.slice(0, 20).map(a => { const e = up(a); if (e) { e.gone = 1; e.x = e.q.x; e.y = e.q.y; e.z = e.q.z; } return e; }).filter(Boolean); if (d.rs !== undefined) this.rs = +d.rs || 0;
     this.foes = d.f.slice(0, 60).map(up).filter(Boolean); this.inb = d.m.slice(0, 40).map(up).filter(Boolean); this.shots = d.s.slice(0, 40).map(a => { if (!NUM(a)) return null; const [id, to, x, y, z, dx, dy, dz, v, t] = a; let s = old.get(id); if (!s) { s = { id, x, y, z, q: {}, t }; old.set(id, s); } s.q.x = x; s.q.y = y; s.q.z = z; return Object.assign(s, { to, dx, dy, dz, v }); }).filter(Boolean);
     const N = (x, o) => Number.isFinite(x) ? x : o; this.hp = N(d.hp, this.hp); this.ammo = N(d.am, 0); this.used = N(d.us, 0); this.cd = N(d.cd, 0); this.heat = N(d.he, 0); this.hot = d.ho; this.ag = !!d.ag; this.aim = this.U(d.ai) || null; this.jam = N(d.jm, 0); this.leak = N(d.le, 0); this.nl = N(d.lf, 0); if (Array.isArray(d.mk)) this.mk = { a: d.mk[0], g: d.mk[1] }; if (Array.isArray(d.ac)) this.ac = { jam: N(d.ac[0], 0), fix: N(d.ac[1], 0), sup: N(d.ac[2], 0) }; if (Array.isArray(d.ks)) this.kills = { j16: N(d.ks[0], 0), j20: N(d.ks[1], 0), drone: N(d.ks[2], 0), n: N(d.ks[3], 0) }; if (Array.isArray(d.st)) this.st = { msl: N(d.st[0], 0), gun: N(d.st[1], 0), cmd: N(d.st[2], 0) };
-    for (const a of (Array.isArray(d.ev) ? d.ev.slice(0, 60) : [])) { if (!Array.isArray(a)) continue; const [t, e, s, m, x] = a, q = { t, e: old.get(e), s: old.get(s), m: old.get(m), by: x, a: x }; if (['kill', 'cut', 'miss', 'flare', 'mark', 'launch'].includes(t) && !q.e || ['fire', 'miss', 'fizz'].includes(t) && !q.s || t === 'launch' && !q.m || t === 'aid' && !Object.hasOwn(AID, x) || !['kill', 'cut', 'miss', 'flare', 'mark', 'launch', 'fire', 'fizz', 'aid', 'hit', 'hot'].includes(t)) continue; if (t === 'kill' || t === 'cut') q.e.hp = 0; this.ev.push(q); }
+    for (const a of (Array.isArray(d.ev) ? d.ev.slice(0, 60) : [])) { if (!Array.isArray(a)) continue; const [t, e, s, m, x] = a, q = { t, e: old.get(e), s: old.get(s), m: old.get(m), by: x, a: x }; if (['kill', 'cut', 'miss', 'flare', 'mark', 'launch', 'down'].includes(t) && !q.e || ['fire', 'miss', 'fizz'].includes(t) && !q.s || t === 'launch' && !q.m || t === 'aid' && !Object.hasOwn(AID, x) || !['kill', 'cut', 'miss', 'flare', 'mark', 'launch', 'fire', 'fizz', 'aid', 'hit', 'hot', 'down'].includes(t)) continue; if (t === 'kill' || t === 'cut') q.e.hp = 0; this.ev.push(q); }
     if (Array.isArray(d.ov)) { this.over = { why: ['clear', 'dead', 'time'].includes(d.ov[0]) ? d.ov[0] : 'time', win: !!d.ov[1] }; this.ev.push({ t: 'over' }); }
   }
 }
