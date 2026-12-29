@@ -128,7 +128,7 @@ function toMenu() { clearAll(); G = { mode: 'menu', t: 0 }; paused = false; { co
 function start(mis) {
   snd.init(); clearAll(); setJet(jetId, 1); setHome(home(), mis ? mis.home : home() === 'TW'); const J = A.JETS[jetId];
   P = { pos: at(ship.cat).add(v(0, jet.gearH, 0)), yaw: 0, pitch: 0, roll: 0, spd: 0, hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, gunCd: 0, mCd: 0, skCd: 0, sk: 0, heat: 0, man: null, ox: 0, oz: 0, ab: 0, inv: 0, dir: v(0, 0, -1), alive: true, g: 0 };
-  G = { mode: 'deck', t: 0, pts: 0, epts: 0, kills: 0, wave: -1, man: {}, sn: {}, nextW: 0, cruise: 0, lock: null, lockT: 0, refCd: 0, amb: 2, emCd: 6, force: home() === 'CN' ? 'us' : 'red', waves: WAVES[mapId] || WAVES.sea, rate: 1, L: mis ? FLV.std : FLV[getLevel()], lv: mis ? '' : LVN[getLevel()].n };
+  G = { mode: 'deck', t: 0, pts: 0, epts: 0, kills: 0, wave: -1, man: {}, sn: {}, nextW: 0, cruise: 0, lock: null, lockT: 0, refCd: 0, amb: 2, emCd: 6, force: home() === 'CN' ? 'us' : 'red', waves: WAVES[mapId] || WAVES.sea, rate: 1, L: mis ? FLV.std : FLV[getLevel()], ln: mis ? '' : LVN[getLevel()].n };
   camP.copy(P.pos).add(v(9, 5, 27)); camL.copy(P.pos).add(v(0, 1.5, -14)); $('mis').hidden = !mis; if (mis) setupMission(mis);
   $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('launch').hidden = false; drawMan(); TB.skill && (TB.skill.lastElementChild.textContent = J.skill.slice(-2));
   $('launch').textContent = W_().go; tip(ship.runway ? touch ? '按「起飛」滑行升空。' : '按空白鍵或「起飛」滑行升空。' : touch ? '機翼展開後，按「彈射」起飛。' : '機翼展開後，按空白鍵或「彈射」起飛。', 0);
@@ -395,7 +395,7 @@ let pzV = 0, pzT = 0, pzC = null;
 function pauseT() {
   if (hold || FIELD?.on || ['menu', 'over', 'camp'].includes(G.mode)) return; paused = !paused; $('paused').hidden = !paused; if (!paused) { if (pzC) { cam.position.copy(pzC.p); cam.quaternion.copy(pzC.q); cam.fov = pzC.f; cam.updateProjectionMatrix(); pzC = null; } return; }
   snd.engine(0); MIR.clear(); pzV = 0; pzT = .7; pzC = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov }; $('duoh').textContent = ''; const J = A.JETS[jetId], n = foes.filter(e => !e.dead).length;
-  PZ.show(`${J.name}　${G.lv ? G.lv + '　' : ''}${{ deck: '準備起飛', cat: '起飛中', land: '返航中', refuel: '空中加油' }[G.mode] || (n ? `敵方還有 ${n} 個` : '空中巡弋')}`, [['hp', '機體', P.hp / J.hp], ['fuel', '燃油', P.fuel / 100], ['msl', '飛彈', P.aam + P.asm], ['hard', '擊落', G.kills || 0], ['skill', '得分', G.pts], ['play', '波次', waveT().replace(/[第波\s]/g, '')], ...(sortie() ? rowsAll().slice(1).map(q => [/^我方/.test(q[0]) ? 'duo' : 'msl', q[0].replace('我方 ', ''), parseInt(q[1])]) : [])]); drawMan(); $('resume').focus({ preventScroll: true });
+  PZ.show(`${J.name}　${G.ln ? G.ln + '　' : ''}${{ deck: '準備起飛', cat: '起飛中', land: '返航中', refuel: '空中加油' }[G.mode] || (n ? `敵方還有 ${n} 個` : '空中巡弋')}`, [['hp', '機體', P.hp / J.hp], ['fuel', '燃油', P.fuel / 100], ['msl', '飛彈', P.aam + P.asm], ['hard', '擊落', G.kills || 0], ['skill', '得分', G.pts], ['play', '波次', waveT().replace(/[第波\s]/g, '')], ...(sortie() ? rowsAll().slice(1).map(q => [/^我方/.test(q[0]) ? 'duo' : 'msl', q[0].replace('我方 ', ''), parseInt(q[1])]) : [])]); drawMan(); $('resume').focus({ preventScroll: true });
 }
 // 暫停時鏡頭繞著自己的飛機；切換同框視角時，先讓玩家看到那個鏡頭
 function pauseCam(dt) {
