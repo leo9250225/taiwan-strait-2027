@@ -1,0 +1,18 @@
+// 多人房間的規則：網頁和伺服器共用，純資料
+import { KIT, LV } from './aa-sim.js';
+import { COKIND, RK } from './coop-sim.js';
+export const VER = 4, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], sideOf = r => r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' };
+// 自由開房可以選的戰鬥
+export const BATTLE = { land: { n: '地對空' }, sea: { n: '艦對空', m: { w: 'hs2', kind: 'air', j16: 6, j20: 1, ammo: 48, sea: 'ocean_d', where: '台灣海峽' } }, ship: { n: '艦對艦', m: { w: 'tuoS', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), ammo: 24, sea: 'ocean_d', where: '台灣海峽' } }, tank: { n: '戰車對戰' } };
+export const seatsOf = bt => bt === 'tank' ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
+// 這一場能不能多人：空字串是可以，其他是原因
+export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' || !K ? '戰車請用「多人連線」開房間' : c.kind === 'bm' ? '彈道飛彈這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };
+const num = (x, m = 99) => Math.min(m, Math.max(0, Math.floor(+x) || 0)), word = s => typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : '';
+// 主線戰鬥的內容：每一端都檢查。layOK(地點, 小戰場) 由網頁提供
+export const mission = (m, layOK) => {
+  if (!m || typeof m !== 'object' || !Object.hasOwn(KIT, m.w) || !COKIND.includes(m.kind) || can(m)) return null; let site = word(m.site), mini = word(m.mini); if (layOK) { if (!layOK(site)) site = ''; if (!site || !layOK(site, mini)) mini = ''; }
+  const q = { w: m.w, kind: m.kind, n: num(m.n, 30), j16: num(m.j16, 20), j20: num(m.j20, 10), z8: num(m.z8, 20), ammo: num(m.ammo, 999), site, mini, shut: !!m.shut, sup: num(m.sup, 9), v: m.kind === 'fleet' && Array.isArray(m.v) ? m.v.slice(0, 12).map(q => ({ t: q?.t === 'e' ? 'e' : 'l', hp: Math.min(3, Math.max(0, +q?.hp || 0)) })) : [], sea: ['ocean', 'ocean_d', 'ocean_n'].includes(m.sea) ? m.sea : 'ocean_d', g20: !!m.g20, where: String(m.where || '').replace(/[<>&"']/g, '').slice(0, 16) };
+  return (q.kind === 'fleet' ? q.v.some(e => e.hp > 0 && e.t === 'l') : (q.kind === 'air' ? q.j16 + q.j20 : q.n) > 0) ? q : null;
+};
+export const isLv = l => Object.hasOwn(LV, l);

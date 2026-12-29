@@ -93,6 +93,8 @@ const NUM = a => Array.isArray(a) && a.every((x, i) => i === 1 || Number.isFinit
 // 每個人自己看到的戰場：介面和 AASim 一樣，畫面程式直接拿來畫。core 只有房主有
 export class CoopView extends CoopSim {
   constructor(cfg, role, core = null) { super(cfg); this.down = []; this.role = role; this.core = core; this.foes = []; this.inb = []; this.shots = []; this.seat = core?.seat || this.seat; this.old = 0; this.nl = this.n0; this.act = null; this.gun = 0; }
+  // 主線要帶回的數字由伺服器算好
+  tale() { return this.tl || super.tale(); }
   get best() { return this.pick(this.role); }
   get left() { return this.core ? this.core.left : this.nl ?? this.n0; }
   can(e) { return this.role === 'gun' ? len(e) < 2000 && !e.F.ship : this.role === 'msl' ? !e.F.msl && super.can(e) : true; }
@@ -115,6 +117,6 @@ export class CoopView extends CoopSim {
     this.foes = d.f.slice(0, 60).map(up).filter(Boolean); this.inb = d.m.slice(0, 40).map(up).filter(Boolean); this.shots = d.s.slice(0, 40).map(a => { if (!NUM(a)) return null; const [id, to, x, y, z, dx, dy, dz, v, t] = a; let s = old.get(id); if (!s) { s = { id, x, y, z, q: {}, t }; old.set(id, s); } s.q.x = x; s.q.y = y; s.q.z = z; return Object.assign(s, { to, dx, dy, dz, v }); }).filter(Boolean);
     const N = (x, o) => Number.isFinite(x) ? x : o; this.hp = N(d.hp, this.hp); this.ammo = N(d.am, 0); this.used = N(d.us, 0); this.cd = N(d.cd, 0); this.heat = N(d.he, 0); this.hot = d.ho; this.ag = !!d.ag; this.aim = this.U(d.ai) || null; this.jam = N(d.jm, 0); this.leak = N(d.le, 0); this.nl = N(d.lf, 0); if (Array.isArray(d.mk)) this.mk = { a: d.mk[0], g: d.mk[1] }; if (Array.isArray(d.ac)) this.ac = { jam: N(d.ac[0], 0), fix: N(d.ac[1], 0), sup: N(d.ac[2], 0) }; if (Array.isArray(d.ks)) this.kills = { j16: N(d.ks[0], 0), j20: N(d.ks[1], 0), drone: N(d.ks[2], 0), n: N(d.ks[3], 0) }; if (Array.isArray(d.st)) this.st = { msl: N(d.st[0], 0), gun: N(d.st[1], 0), cmd: N(d.st[2], 0) };
     for (const a of (Array.isArray(d.ev) ? d.ev.slice(0, 60) : [])) { if (!Array.isArray(a)) continue; const [t, e, s, m, x] = a, q = { t, e: old.get(e), s: old.get(s), m: old.get(m), by: x, a: x }; if (['kill', 'cut', 'miss', 'flare', 'mark', 'launch', 'down', 'dam', 'block'].includes(t) && !q.e || ['fire', 'miss', 'fizz', 'dam', 'block'].includes(t) && !q.s || t === 'launch' && !q.m || t === 'aid' && !Object.hasOwn(AID, x) || !['kill', 'cut', 'miss', 'flare', 'mark', 'launch', 'fire', 'fizz', 'aid', 'hit', 'hot', 'down', 'dam', 'block'].includes(t)) continue; if (t === 'kill' || t === 'cut') q.e.hp = 0; this.ev.push(q); }
-    if (Array.isArray(d.ov)) { this.over = { why: ['clear', 'dead', 'time'].includes(d.ov[0]) ? d.ov[0] : 'time', win: !!d.ov[1] }; this.ev.push({ t: 'over' }); }
+    if (d.tl && typeof d.tl === 'object') this.tl = d.tl; if (Array.isArray(d.ov)) { this.over = { why: ['clear', 'dead', 'time', 'quit'].includes(d.ov[0]) ? d.ov[0] : 'time', win: !!d.ov[1] }; this.ev.push({ t: 'over' }); }
   }
 }
