@@ -9,13 +9,13 @@ import { buildUnit } from './field-models.js';
 import { bulker, pods } from './hualien.js';
 import { bar } from './kaohsiung.js';
 const PI = Math.PI, both = [-1, 1], WH = '#f1f2ee', mul = (m, ...a) => m.clone().multiply(at(...a));
-const poly = (P, d, c, t) => prim(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: d, bevelEnabled: false }).rotateX(-PI / 2), c, at(0, t - d, 0));
+export const poly = (P, d, c, t) => prim(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: d, bevelEnabled: false }).rotateX(-PI / 2), c, at(0, t - d, 0));
 const sea = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: .14, metalness: .3, transparent: o < 1, opacity: o });
 const add = (g, o, x, y, z, a = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = a; o.scale.setScalar(s); g.add(o); return o; };
 // 燈塔
-const beacon = (Q, x, y, z, c = '#c8372c', s = 1) => Q.push(cyl(3.2 * s, 3.8 * s, 3 * s, '#c4c0b2', at(x, y + 1.5 * s, z), 14), cyl(1.5 * s, 2.2 * s, 13 * s, c, at(x, y + 9 * s, z), 14), cyl(2.4 * s, 2.4 * s, .6 * s, WH, at(x, y + 15.7 * s, z), 14), cyl(1.2 * s, 1.2 * s, 2.2 * s, '#25343c', at(x, y + 17 * s, z), 10), cone(1.7 * s, 1.5 * s, c, at(x, y + 18.9 * s, z), 12));
+export const beacon = (Q, x, y, z, c = '#c8372c', s = 1) => Q.push(cyl(3.2 * s, 3.8 * s, 3 * s, '#c4c0b2', at(x, y + 1.5 * s, z), 14), cyl(1.5 * s, 2.2 * s, 13 * s, c, at(x, y + 9 * s, z), 14), cyl(2.4 * s, 2.4 * s, .6 * s, WH, at(x, y + 15.7 * s, z), 14), cyl(1.2 * s, 1.2 * s, 2.2 * s, '#25343c', at(x, y + 17 * s, z), 10), cone(1.7 * s, 1.5 * s, c, at(x, y + 18.9 * s, z), 12));
 // 防波堤：混凝土堤頂，兩側消波塊
-function mole(Q, PD, P, S, touch, R, w = 11) { for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], [p, q] = P[i + 1], l = Math.hypot(p - a, q - b), nx = -(q - b) / l, nz = (p - a) / l; Q.push(bar([a, S - 1, b], [p, S - 1, q], w, '#aba698', 9), bar([a + nx * w * .4, S + 4.2, b + nz * w * .4], [p + nx * w * .4, S + 4.2, q + nz * w * .4], 1.5, '#c6c1b2', 2)); for (let t = 0; t < l; t += touch ? 6.4 : 4) for (const e of both) for (let k = 0; k < 2; k++) PD.push([a + (p - a) * t / l + nx * e * (w * .72 + k * 3.6 + R() * 2), S + 1.7 - k * 1.6 + R(), b + (q - b) * t / l + nz * e * (w * .72 + k * 3.6 + R() * 2), 2 + R() * .8, R() * 6]); } }
+export function mole(Q, PD, P, S, touch, R, w = 11) { for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], [p, q] = P[i + 1], l = Math.hypot(p - a, q - b), nx = -(q - b) / l, nz = (p - a) / l; Q.push(bar([a, S - 1, b], [p, S - 1, q], w, '#aba698', 9), bar([a + nx * w * .4, S + 4.2, b + nz * w * .4], [p + nx * w * .4, S + 4.2, q + nz * w * .4], 1.5, '#c6c1b2', 2)); for (let t = 0; t < l; t += touch ? 6.4 : 4) for (const e of both) for (let k = 0; k < 2; k++) PD.push([a + (p - a) * t / l + nx * e * (w * .72 + k * 3.6 + R() * 2), S + 1.7 - k * 1.6 + R(), b + (q - b) * t / l + nz * e * (w * .72 + k * 3.6 + R() * 2), 2 + R() * .8, R() * 6]); } }
 
 /* ---------- 新竹南寮：漁港、白色船型服務中心、海邊廣場、魚鱗天梯海堤 ---------- */
 // 站在內陸往海看：戰車從中間的草地開向海灘，漁港在左、廣場在右。原點離海 1250 公尺

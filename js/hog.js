@@ -17,6 +17,8 @@ export const ARMS = {
   // 裝甲部隊：數量就是還能作戰的輛數
   m1: { n: 'M1A2T 戰車', src: 'veh', key: 'm1a2t', st: 12, cap: 12, re: 2, img: 'img/u_m1a2t.webp', fix: [4, 8, 12], pk: { shore: .4 } },
   cm: { n: 'CM-34 雲豹', src: 'veh', key: 'cm34', st: 12, cap: 12, re: 3, img: 'img/u_cm34.webp', fix: [4, 8, 12], pk: { shore: .3 } },
+  // 金門守軍的戰車，只在金門海灘用
+  m60: { n: 'M60A3 戰車', src: 'veh', key: 'm60a3', st: 8, cap: 8, re: 2, img: 'img/u_m60a3.webp', fix: [2, 4, 6], pk: {} },
   jf1: { n: '勁蜂一型', src: 'ar', st: 36, cap: 40, re: 12, img: 'img/u_jf1.webp', fix: [6, 12, 18], dmg: .34, pk: { fleet: .42, shore: .4 }, uav: 1 },
   ch: { n: '劍翔', src: 'ar', st: 10, cap: 12, re: 4, img: 'img/u_ch.webp', fix: [2, 4, 6], dmg: 0, pk: { fleet: .4 }, uav: 1, note: '壓制護衛艦雷達' },
   kq: { n: '快奇無人艇', src: 'ar', st: 8, cap: 10, re: 3, img: 'img/u_kq.webp', fix: [2, 4, 6], dmg: 1.2, pk: { fleet: .4 }, uav: 1, note: '想定' },
