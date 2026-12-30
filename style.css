@@ -701,3 +701,10 @@ body:has(#frd:not([hidden]),.tres.on) #now{display:none}
 @media(min-width:1001px) and (min-height:521px){#cmk:has(.ph0) .ck{flex:1 1 calc(16% - 7px)!important;min-width:118px}#cmk:has(.ph0) .ck.off,#cmk:has(.ph0) .ck:disabled{flex-grow:.8!important}#cmp:has(.frs){gap:7px!important}#cmp:has(.frs) .okn strong{font-size:38px!important}#cmp:has(.frs) .cob{min-height:36px!important;padding-block:3px!important}#cmp:has(.frs) .okc button{min-height:0!important}}
 @media(min-width:1001px) and (min-height:521px){#cmp:has(.frs,.frt,.arv)>h2{display:none}#cmp:has(.arv){gap:7px!important}#cmp:has(.arv) .cob{min-height:36px!important;padding-block:3px!important}}
 @media(orientation:portrait) and (max-width:700px){#aa.fleet #aah{top:calc(88px + env(safe-area-inset-top))}body:has(#fhud:not([hidden])):not(:has(#field.dog)) #now{top:calc(264px + env(safe-area-inset-top))}}
+/* 戰鬥按鈕按下去一定看得到：變亮、白圈、微縮 */
+:is(#btns,#fbtns,#aab) button.prs{scale:.92;filter:brightness(1.35);outline:3px solid #fff;outline-offset:2px}
+/* 無線電那一句出現時，戰報先讓開；直式放在雷達下面，擊落橫幅再往下 */
+body:has(#now:not([hidden])) .tc #feed,body:has(#now:not([hidden])).tc #feed,.tc:has(#banner.on) #feed{visibility:hidden}
+@media(orientation:portrait) and (max-width:700px){body.tc:has(#hud:not([hidden])) #now{top:calc(204px + env(safe-area-inset-top))}body.tc:has(#hud:not([hidden])) #banner{top:calc(244px + env(safe-area-inset-top))}body.tc #banner small{display:none}}
+@media(max-height:520px) and (orientation:landscape){body.tc:has(#hud:not([hidden])) #banner{top:calc(env(safe-area-inset-top) + 78px)}}
+@media(max-height:520px) and (orientation:landscape){body.tc #banner small{display:none}}

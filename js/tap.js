@@ -2,6 +2,16 @@
 // 按住型的按鈕（機砲、搖桿、拉桿）有自己的處理，不經過這裡
 export const HOLD = '#fbtns,#btns,#fstick,#stick,#aab,#aad,#aaj,#aam,.lvr';
 const sig = b => b.id + '|' + JSON.stringify(b.dataset) + '|' + b.className.replace(/\btapd\b/, '').trim().split(' ')[0];
+// 戰鬥按鈕：手指一碰就亮（iPhone 上 :active 不會亮），至少亮 0.12 秒
+export function pressFx() {
+  const P = new Map(); const up = e => { const p = P.get(e.pointerId); if (!p) return; P.delete(e.pointerId); setTimeout(() => { if (![...P.values()].some(q => q.b === p.b)) p.b.classList.remove('prs'); }, Math.max(0, 120 - performance.now() + p.t)); };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('#fbtns button,#btns button,#aab button'); if (!b) return; b.classList.add('prs'); P.set(e.pointerId, { b, t: performance.now() }); }, true);
+  for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, up, true);
+}
+// 按住型按鈕：點得再短，也至少算按了 0.12 秒而且跨過一格畫面，不會漏掉
+export function holder(set) {
+  const H = {}; return { down(k) { H[k] = performance.now(); set(k, true); }, up(k) { const t = H[k]; if (!t) return; const off = () => { if (H[k] === t) { H[k] = 0; set(k, false); } }, m = 120 - performance.now() + t; m <= 0 ? off() : setTimeout(() => requestAnimationFrame(off), m); } };
+}
 export function fastTap() {
   let D = null; const off = (ms = 0) => { const b = D?.b; D = null; if (b) ms ? setTimeout(() => b.classList.remove('tapd'), ms) : b.classList.remove('tapd'); };
   const scrolls = e => { for (; e && e !== document.body; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY) || e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return e; return null; };
