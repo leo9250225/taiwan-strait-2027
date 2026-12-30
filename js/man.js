@@ -12,7 +12,7 @@ function relief(img, o, u) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let k = 0; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) k += at(i + x, j + y); if (!k) continue; const p = v(i, j), q = v(i + 1, j), r = v(i + 1, j + 1), s = v(i, j + 1); I.push(p, s, q, q, s, r); }
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); b.setIndex(I); return b;
 }
-const kit = k => C[k] ||= (() => { const o = { ...MEN[k] }; o.hh = Math.max(...o.u.map(u => u[2])); const t = photoTex(`img/m/man_${k}.webp`), m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .95, color: k === 'cnr' ? new THREE.Color(.8, .86, .98) : new THREE.Color(.66, .68, .55), envMapIntensity: .45, side: 2 }); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); }; return { m, g: t.wait.then(v => v ? o.u.map(u => relief(t.image, o, u)) : null) }; })();
+const kit = k => C[k] ||= (() => { const o = { ...MEN[k] }; o.hh = Math.max(...o.u.map(u => u[2])); const t = photoTex(`img/m/man_${k}.webp`), m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .95, color: k === 'cna' ? new THREE.Color(1.25, 1.27, 1.3) : k === 'twa' ? new THREE.Color(.82, .84, .74) : k === 'cnr' ? new THREE.Color(.8, .86, .98) : new THREE.Color(.66, .68, .55), envMapIntensity: .45, side: 2 }); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); }; return { m, g: t.wait.then(v => v ? o.u.map(u => relief(t.image, o, u)) : null) }; })();
 const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
 // k：tw 刺針射手、us 美軍陸戰隊、jp 陸上自衛隊觀測手、cn 解放軍陸戰隊；hold 固定一個視角（0 正斜面 1 側面 2 背面）
 export function photoMan(k, x = 0, z = 0, a = 0, o = {}) {
@@ -21,7 +21,8 @@ export function photoMan(k, x = 0, z = 0, a = 0, o = {}) {
     r.getWorldPosition(A); B.setFromMatrixPosition(cam.matrixWorld).sub(A); const y = Math.atan2(B.x, B.z); r.getWorldQuaternion(Q); const w = E.setFromQuaternion(Q, 'YXZ').y; let d = y - w; d = Math.atan2(Math.sin(d), Math.cos(d)); f.rotation.y = d; // d = 0 是從背後看
     if (o.hold == null) { const n = Math.abs(d), h = .12; let t = cur; if (n < .95 - h || (cur === 2 && n < .95 + h)) t = 2; else if (n < 2.1 - h || (cur === 1 && n < 2.1 + h)) t = 1; else t = 0; cur = t; }
     // 側面照是臉朝左；從右邊看就左右翻
-    f.scale.x = cur === 1 && d > 0 ? -1 : 1; V.forEach((q, i) => { q.visible = i === cur; }); f.updateMatrix(); f.updateMatrixWorld(true);
+    f.scale.x = r.flip ?? (cur === 1 && d > 0 ? -1 : 1); V.forEach((q, i) => { q.visible = i === cur; }); f.updateMatrix(); f.updateMatrixWorld(true);
   };
+  r.set = (n, flip) => { cur = n; r.flip = flip; V.forEach((q, i) => { q.visible = i === cur; }); };
   r.wait = c.g.then(G => { if (!G) return; V = G.map((g, i) => { const m = new THREE.Mesh(g, c.m); m.castShadow = true; m.receiveShadow = false; m.visible = i === cur; m.onBeforeRender = turn; f.add(m); return m; }); }); return r;
 }

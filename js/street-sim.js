@@ -18,7 +18,7 @@ export class StreetSim {
   get up() { return this.foes.filter(f => f.st !== 'off' && f.st !== 'down'); }
   get alive() { return this.foes.filter(f => f.st !== 'down').length; }
   // 敵兵胸口的高度；躲著的時候只露出一點
-  low(f) { const h = Math.min(f.h || 0, .9); return f.st === 'cov' ? h ? -(1.6 - h) : -.5 : f.st === 'aim' || f.st === 'fire' ? h ? -Math.max(0, .75 - h) : -.12 : 0; }
+  low(f) { const h = Math.min(f.h || 0, .9); return f.st === 'cov' ? h ? -(1.6 - h) : -.42 : f.st === 'aim' || f.st === 'fire' ? h ? -Math.max(0, .75 - h) : -.42 : 0; }
   chest(f) { return 1.3 + this.low(f); }
   shown(f) { return f.st === 'off' || f.st === 'down' ? 0 : f.st === 'cov' ? f.h ? this.p.k === 'side' || this.p.k === 'hoop' ? .3 : .08 : .2 : f.st === 'run' ? .5 : .92; }
   dir(x, y, z) { const X = x - this.px, d = hyp(X, z); return [Math.atan2(X, -z), Math.atan2(y - this.S.H, d), d]; }
