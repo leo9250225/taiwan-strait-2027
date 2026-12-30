@@ -1,7 +1,7 @@
 // 戰鬥中「現在該做什麼」：一次只寫一句，並讓該按的按鈕亮黃框。戰機、纏鬥、聯合戰場、戰車共用
 import { WAVE, em } from './guide.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), far = m => `還差 ${Math.max(10, Math.ceil(m / 10) * 10)} 公尺`, side = y => y > 0 ? '左' : '右';
-let el = null, ob = null, ot = '', st = '', nt = '', nu = 0;
+let was = 0, el = null, ob = null, ot = '', st = '', nt = '', nu = 0;
 const box = () => el ||= document.body.appendChild(Object.assign(document.createElement('p'), { id: 'now', hidden: true }));
 // 按鈕的字直接讀畫面上的，電腦版換成按鍵
 const DK = { gun: '按住滑鼠左鍵', fire: '按 F', hard: '按 Q', cm: '按 X', boost: '按住 Shift' };
@@ -11,13 +11,15 @@ const say = () => { const e = box(), ug = /來襲|發現/.test(st), t = !ug && n
 export const note = (t, s = 3) => { nt = t; nu = t ? s ? performance.now() + Math.min(s, 3.5) * 1000 : Infinity : 0; say(); if (t && s) setTimeout(say, Math.min(s, 3.5) * 1000 + 30); };
 export function show(t, b) { st = t; say(); b = t ? b || null : null; if (b !== ob) { ob?.classList.remove('nw'); ob = b; b?.classList.add('nw'); } }
 export const hide = () => show('', null);
-// 戰機：s = { inc 來襲, cm 熱焰彈數, tg 目標 { d, yaw, pitch }, lock 0~1 或 -1 沒鎖到, ammo, cd, rng 飛彈射程, grng 機砲距離, aim 機砲有沒有對準, snap 正在自動轉向, hard 能不能自動轉 }
+// 戰機：s = { inc 來襲, md 飛彈距離, cw 剛放完熱焰還剩幾秒, lk 正被敵機鎖定, cm 熱焰彈數, tg 目標 { d, yaw, pitch }, lock 0~1 或 -1 沒鎖到, ammo, cd, rng 飛彈射程, grng 機砲距離, aim 機砲有沒有對準, snap 正在自動轉向, hard 能不能自動轉 }
 export function jet(s, root, touch) {
-  const k = put(root, touch), go = (t, b) => show(t, b?.b); if (s.inc) { const c = k('cm'); return s.cm > 0 ? go(`飛彈來襲，${c.s}`, c) : go('飛彈來襲，往旁邊轉'); }
+  const k = put(root, touch), go = (t, b) => show(t, b?.b); if (s.inc) { const c = k('cm'), m = s.md ? ` ${Math.max(10, Math.round(s.md / 10) * 10)} 公尺` : ''; c.b?.style.setProperty('--q', Math.min(1, (s.md || 0) / 1800).toFixed(2)); was = 1; return s.cw > 0 ? go('來襲，熱焰已放出，往旁邊轉') : s.cm > 0 ? go(`飛彈來襲${m}，${c.s}`, c) : go(`飛彈來襲${m}，熱焰用完，往旁邊轉`); }
+  if (was) { was = 0; if (s.cw > 0) note('躲開飛彈了', 1.2); }
   const T = s.tg; if (!T) return hide(); const a = Math.abs(T.yaw), f = k('fire'), g = k('gun', 1), h = k('hard');
   if (s.aim && T.d < s.grng) return go(`打得到，${g.s}`, g);
   if (s.lock >= 1) return s.ammo < 1 ? T.d < s.grng ? go('機砲對準敵機') : go(`飛彈用完，機砲${far(T.d - s.grng)}`, k('boost')) : s.cd > 0 ? go('裝填中') : go(`打得到，${f.s}`, f);
   if (s.snap) return go('正在轉向敵機'); if (s.lock >= 0) return go('鎖定中，讓敵機留在畫面中間');
+  if (a > .6 && s.lk) return go(s.hard ? `被敵機鎖定，${h.s}甩開` : `被敵機鎖定，往${side(T.yaw)}轉`, s.hard ? h : null);
   if (a > .6) return s.hard ? go(`敵機在${a > 2.2 ? '後面' : side(T.yaw) + '邊'}，${h.s}`, h) : go(`敵機在${side(T.yaw)}${a > 1.9 ? '後方' : '邊'}，往${side(T.yaw)}轉`);
   if (T.d > s.rng) { const b = k('boost'); return go(`太遠，${far(T.d - s.rng)}，${b.s}`, b); } return go(a > .12 ? `往${side(T.yaw)}一點，對準敵機` : T.pitch > .1 ? '往上一點，對準敵機' : T.pitch < -.1 ? '往下一點，對準敵機' : '讓敵機留在畫面中間');
 }
