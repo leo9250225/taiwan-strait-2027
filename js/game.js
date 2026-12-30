@@ -90,7 +90,7 @@ const HOMES = {}, buildHome = side => {
 };
 // 遠方基地：台灣、美國從戰區外起飛，升空後再切進戰場
 function setHome(side, f) { const h = HOMES[side] ||= buildHome(side); for (const k in HOMES) HOMES[k].g.visible = k === side; hm = h; far = f ? 14000 : 0; h.g.position.z = far; ship = h.s; dY = ship.deckY; escorts = h.E; if (G.mode === 'menu') G.t = 0; }
-const at = q => q.clone().add(v(0, 0, far)), W_ = () => WORDS[hm.side], home = () => A.JETS[jetId].side;
+const at = q => q.clone().add(v(0, 0, far)), W_ = () => WORDS[hm.side], home = () => { const s = A.JETS[jetId].side; return s === 'JP' ? 'TW' : s; };
 const mslMat = A.M.plain, mslG = A.missileGeo(4.2, .16), mslBig = A.missileGeo(6.4, .3, '#dfe2e3');
 
 /* ---------- 玩家座機 ---------- */
@@ -133,7 +133,7 @@ function clearAll() { o2.clearRect(0, 0, W, H); foes.forEach(f => scene.remove(f
 function toMenu() { clearAll(); G = { mode: 'menu', t: 0 }; paused = false; { const id = store.get('jet', 'f16v'); setJet(A.JETS[id] ? id : jetId); } $('menu').hidden = false; $('hud').hidden = $('end').hidden = $('paused').hidden = true; $('mis').hidden = true; if (MAPS[mapId].hidden) { setMap('kinma'); wakeM.uniforms.time = world.u.time; } tip('', 0); $('warn').textContent = ''; drawMenu(); snd.engine(0); slow = 1; }
 const asw = () => A.JETS[jetId].asw, hunted = () => asw() ? [] : foes;
 function start(mis) {
-  snd.init(); clearAll(); setJet(mis?.kind === 'hunt' ? mis.side === 'US' ? 'p8a' : 'p3c' : A.JETS[jetId].only ? store.get('jet', 'f16v') : jetId, 1); setHome(home(), mis ? mis.home : home() === 'TW'); const J = A.JETS[jetId];
+  snd.init(); clearAll(); setJet(mis?.kind === 'hunt' ? mis.side === 'US' ? 'p8a' : 'p3c' : mis?.jet && A.JETS[mis.jet] ? mis.jet : A.JETS[jetId].only ? store.get('jet', 'f16v') : jetId, 1); setHome(home(), mis ? mis.home : home() === 'TW'); const J = A.JETS[jetId];
   P = { pos: at(ship.cat).add(v(0, jet.gearH, 0)), yaw: 0, pitch: 0, roll: 0, spd: 0, hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, gunCd: 0, mCd: 0, skCd: 0, sk: 0, heat: 0, man: null, ox: 0, oz: 0, ab: 0, inv: 0, dir: v(0, 0, -1), alive: true, g: 0 };
   G = { mode: 'deck', t: 0, pts: 0, epts: 0, kills: 0, wave: -1, man: {}, sn: {}, nextW: 0, cruise: 0, lock: null, lockT: 0, refCd: 0, amb: 2, emCd: 6, force: home() === 'CN' ? 'us' : 'red', waves: WAVES[mapId] || WAVES.sea, rate: 1, L: mis ? FLV.std : FLV[getLevel()], ln: mis ? '' : LVN[getLevel()].n };
   camP.copy(P.pos).add(v(9, 5, 27)); camL.copy(P.pos).add(v(0, 1.5, -14)); $('mis').hidden = !mis; if (mis) setupMission(mis);

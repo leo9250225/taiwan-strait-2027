@@ -50,7 +50,7 @@ function draw(now) {
   raf = 0; if (!host || !gl) return; if (!host.isConnected || !host.checkVisibility?.()) { raf = 0; idle = setTimeout(kick, 400); return; } raf = requestAnimationFrame(draw); if (now - last < 30) return; last = now;
   const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(w * d), H = Math.round(h * d); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); } const s = Math.max(w, h * 16 / 9), fx = s / w, fy = s * 9 / 16 / h; gl.uniform4f(U.fit, fx, fy, (1 - fx) * pos, (1 - fy) * .5); gl.uniform1f(U.gate, ROOMS[cur]?.gate || 0); gl.uniform1f(U.mo, calm.matches ? 0 : 1); gl.uniform1f(U.t, (now - t0) / 1000 % 3600 + 3); gl.drawElements(gl.TRIANGLES, N, gl.UNSIGNED_SHORT, 0); cv.style.opacity = 1; host.classList.add('lv'); cv.dataset.n = +(cv.dataset.n || 0) + 1;
 }
-let idle = 0; const calm = matchMedia('(prefers-reduced-motion:reduce)'); // 手機開了「減少動態」時鏡頭不動，人物、螢幕與燈光照常
+let idle = 0; const calm = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)') || {}; // 手機開了「減少動態」時鏡頭不動，人物、螢幕與燈光照常
 const kick = () => { clearTimeout(idle); raf ||= requestAnimationFrame(draw); };
 // el 換上指揮所底圖時呼叫；不是指揮所的圖就收掉動態層。讀不到或不支援時維持原本的靜態圖
 export function live(el, src, x = .5) {

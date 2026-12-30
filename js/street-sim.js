@@ -7,7 +7,7 @@ export const LV = { easy: { hp: 9, sh: 4, aim: 1.1, eh: 1, dm: 28, go: 1.27, mk:
 export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22;
 export class StreetSim {
   // jav 帶來的標槍、n 上岸人數（中級的數字）
-  constructor({ city = 'dadao', lv = 'mid', n = 15, jav = 1, rnd = Math.random } = {}) { Object.assign(this, { city, lv, rnd, jav }); this.L = LV[lv]; this.C = CITY[city]; this.i = 0; this.left = lvN(n, lv); this.n0 = this.left; this.kills = 0; this.mates = [0, 1, 2].map(id => ({ id, st: 'ok' })); this.saved = 0; this.lost = 0; this.over = null; this.ev = []; this.ph = 'pick'; this.hist = []; }
+  constructor({ city = 'dadao', lv = 'mid', n = 15, jav = 1, rnd = Math.random } = {}) { Object.assign(this, { city, lv, rnd, jav }); this.C = CITY[city]; this.L = { ...LV[lv] }; this.L.eh *= this.C.ez?.[lv] ?? 1; this.i = 0; this.left = lvN(n, lv); this.n0 = this.left; this.kills = 0; this.mates = [0, 1, 2].map(id => ({ id, st: 'ok' })); this.saved = 0; this.lost = 0; this.over = null; this.ev = []; this.ph = 'pick'; this.hist = []; this.safe = 0; }
   get opts() { return this.C.line[this.i]; } get S() { return ST[this.k]; } get okm() { return this.mates.filter(m => m.st === 'ok'); }
   // 開始守一關：地點 k、位置 p
   begin(k = this.opts[0], p = 0) {
@@ -51,9 +51,10 @@ export class StreetSim {
       else if (f.st === 'aim' && f.t <= 0) { f.st = 'fire'; f.t = 1.1; f.s = 0; }
       else if (f.st === 'fire') { f.s -= dt; if (f.s <= 0) { f.s = .2; const d = hyp(f.x, f.z), ok = R() < L.eh * clamp(1.25 - d / 90, .6, 1.15) * this.p.ev * (this.mv ? 1.3 : 1 + clamp((this.stay - 10) / 20, 0, .4)) * (dragging ? .6 : 1); if (f.tg === 'me') { const h = ok && !hid; this.ev.push({ t: 'in', id: f.id, h }); if (h) { this.hp -= L.dm * (.8 + R() * .4); if (this.hp <= 0) { this.lose('hit'); return; } } } else { this.ev.push({ t: 'in', id: f.id, h: 0, m: 1 }); if (this.dnt <= 0 && R() < L.dn) { const m = this.okm[0]; if (m) { m.st = 'down'; m.t = BLEED; this.dnt = 16; this.drag = 0; this.ev.push({ t: 'mdown', id: m.id }); } } } } if (f.t <= 0) { f.st = 'cov'; f.t = 1.2 + R() * 1.8; } }
     }
+    if (this.C.evac) { this.safe = Math.min(1, this.safe + dt / this.C.evac * (hot > 2 ? .75 : 1.15)); if (this.safe >= 1) return this.win(); }
     this.dnt -= dt; for (const m of this.mates) if (m.st === 'down') { if (dragging) { this.drag += dt / DRAG; if (this.drag >= 1) { m.st = 'safe'; this.saved++; this.drag = 0; this.ev.push({ t: 'saved', id: m.id }); } } else this.drag = Math.max(0, this.drag - dt); if (m.st === 'down' && (m.t -= dt) <= 0) { m.st = 'lost'; this.lost++; this.drag = 0; this.ev.push({ t: 'mlost', id: m.id }); } }
     for (const m of this.okm) { m.c = (m.c ?? 2 + R() * 3) - dt; if (m.c <= 0) { m.c = 2.2 + R() * 1.6; const U = this.up.filter(f => f.st !== 'cov'); const f = U[Math.floor(R() * U.length)]; if (f) { const h = R() < L.mk; this.ev.push({ t: 'mshot', id: m.id, f: f.id, h }); if (h) this.kill(f, 'mate'); } } }
-    if (this.k0 >= this.need || !this.alive) this.win();
+    if (!this.C.evac && this.k0 >= this.need || !this.alive) { if (this.C.evac) this.safe = 1; this.win(); }
   }
   // 往前一排找空的掩體；第四排就是我方防線
   next(f) { const S = this.S; f.r++; if (f.r > 2) { f.tx = clamp(f.x * .5, -2.4, 2.4); f.tz = -5.9; } else { const T = S.cov[f.r].map(c => [...gp(S, c[0], c[1]), c[2]]).filter(c => !this.foes.some(o => o !== f && o.st !== 'down' && o.st !== 'off' && hyp(o.tx - c[0], o.tz - c[1]) < .6)), c = T[Math.floor(this.rnd() * T.length)] || gp(S, 800 + this.rnd() * 400, S.cov[f.r][0][1]); f.tx = c[0]; f.tz = c[1] - (c[2] ? .5 : 0); f.h = c[2] || 0; } f.st = 'run'; f.t = 9; }

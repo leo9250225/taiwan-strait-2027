@@ -1,5 +1,6 @@
 // 刺針飛彈組：雕好的士兵網格（tools/soldier.py 產生）、麻布沙包、刺針發射筒
 import { photoMan } from './man.js';
+import { pileOf } from './sandbag.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 const { at, box, cyl, merge, mesh, M } = A, PI = Math.PI;
@@ -12,31 +13,14 @@ float fw=length(fwidth(q));float wv=sin(q.x*4200.)*sin(q.y*4200.);col*=1.+.16*wv
 col=mix(col,vec3(.26,.215,.14),(.42*smoothstep(.62,.0,tP.y)+.1)*tn(q*17.+5.));col*=mix(.24,1.,tA);`;
 const patch = (m, vtx, body, amb) => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vtx[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vtx[1]); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + vtx[2] + NZ).replace('#include <color_fragment>', `#include <color_fragment>\n{vec3 col=diffuseColor.rgb;${body}diffuseColor.rgb=col;}`); if (amb) s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=tA;reflectedLight.indirectSpecular*=tA*tA;`); }; return m; };
 const MAN = patch(new THREE.MeshStandardMaterial({ roughness: .88, metalness: 0 }), ['attribute vec4 kit;attribute float occ;varying vec4 tK;varying float tA;varying vec3 tP,tO;', 'tK=kit;tA=occ;tP=position;tO=normal;', 'varying vec4 tK;varying float tA;varying vec3 tP,tO;'], 'col=pow(tK.rgb,vec3(2.2));' + CAMO, 1);
-// 沙包：麻布經緯、受潮的底、灰白的頂
-const BAG = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true }), ['attribute vec3 sac;varying vec3 tP;varying float tA;', 'tP=sac;tA=1.;', 'varying vec3 tP;varying float tA;'], `vec2 q=tP.xy;float fw=length(fwidth(q));float w=sin(q.x*900.)*.5+sin(q.y*900.)*.5;col*=1.+.22*w*(1.-smoothstep(.0012,.005,fw));col*=.62+.62*tn(q*vec2(9.,14.)+tP.z)*.7+.3*tn(q*46.);col*=1.-.2*smoothstep(.55,.8,tn(q*vec2(11.,58.)+tP.z*5.));col=mix(col,vec3(.13,.1,.06),.5*smoothstep(.55,.85,tn(q*5.+tP.z*3.)));`);
 let need, W = [];
 const load = () => need ||= fetch('data/soldier.bin').then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => {
   const n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n; const pad = () => { o += (4 - (o - 4 - n) % 4) % 4; };
   return H.map(h => { const p = new Uint16Array(b, o, h.v * 3); o += h.v * 6; pad(); const nr = new Int8Array(b, o, h.v * 4); o += h.v * 4; const c = new Uint8Array(b, o, h.v * 4); o += h.v * 4; const ix = new Uint16Array(b, o, h.t * 3); o += h.t * 6; pad(); const g = new THREE.BufferGeometry(), P = new Float32Array(h.v * 3), D = new THREE.InterleavedBuffer(nr, 4); for (let i = 0; i < P.length; i++) P[i] = h.lo[i % 3] + p[i] / 65535 * h.s; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(D, 3, 0, true)); g.setAttribute('occ', new THREE.InterleavedBufferAttribute(D, 1, 3, true)); g.setAttribute('kit', new THREE.BufferAttribute(c, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere(); return g; });
 }).catch(() => { need = null; return null; });
 export const ready = load;
-// 一個沙包：麻布袋裝八分滿，上下被壓扁、側邊鼓起、兩頭收口有束口的布耳，表面有皺褶。長約 0.7 公尺
-function sack(seed, lo) {
-  const g = new THREE.SphereGeometry(1, lo ? 14 : 26, lo ? 9 : 16).rotateZ(PI / 2), p = g.attributes.position, S = [], K = [], s1 = seed * 1.7, L = .345 + .02 * Math.sin(seed * 5), se = (x, k) => Math.sign(x) * Math.abs(x) ** k;
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i), a = Math.atan2(p.getZ(i), p.getY(i)), au = Math.abs(u), end = Math.max(0, au - .86) / .14, w = (1 - au ** 7) ** .42 * .97 + .1 * end, cy = se(Math.cos(a), .62), cz = se(Math.sin(a), .8);
-    let x = se(u, .72) * L * (1 + .05 * Math.sin(a * 2 + s1)), y = cy * w * .108, z = cz * w * (.185 + .012 * Math.sin(u * 4 + s1)); const pinch = Math.max(0, au - .45), wr = Math.sin(a * 9 + s1 * 3 + u * 2) * pinch * .03 + Math.sin(u * 11 + s1) * Math.sin(a * 3 + s1 * 2) * .009 + Math.sin(u * 23 + a * 5 + s1) * .003;
-    y += cy * wr; z += cz * wr; y -= .03 * au ** 2.2 - .008; if (end > .5) { y *= .8; z *= 1.25; x *= 1.04; } p.setXYZ(i, x, y, z);
-    const k = (.36 + .64 * Math.min(1, Math.max(0, (y + .1) / .16))) * (1 - .22 * end) * (1 - .16 * Math.max(0, -Math.sin(a * 9 + s1 * 3 + u * 2)) * pinch * 2); K.push(k, k, k); S.push(x + seed * .73, y > 0 ? z : z + 3, seed);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('sac', new THREE.Float32BufferAttribute(S, 3)); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
-}
-const TN = ['#a8987a', '#9a8a69', '#b3a486', '#8e8163', '#a19071', '#968c72'], SK = {};
-// list：每袋的位置矩陣。四種袋形輪流用，同一面牆只要四次繪圖
-export function bags(list, lo) {
-  const r = new THREE.Group(), c = new THREE.Color(), V = 4; for (let v = 0; v < V; v++) { const n = Math.ceil((list.length - v) / V); if (n < 1) continue; const m = new THREE.InstancedMesh(SK[v + !!lo * 9] ||= sack(v + 1, lo), BAG, n); m.userData.keep = 1; for (let i = 0; i < n; i++) { const q = i * V + v; m.setMatrixAt(i, list[q]); m.setColorAt(i, c.set(TN[(q * 7 + (q >> 2)) % 6]).multiplyScalar(.86 + .28 * Math.abs(Math.sin(q * 12.9)))); } m.castShadow = m.receiveShadow = true; m.frustumCulled = false; r.add(m); }
-  return r;
-}
+// list：每袋的位置矩陣，和巷戰用同一種縫線麻布袋
+export function bags(list, lo) { const r = new THREE.Group(), m = pileOf(list, lo); m.frustumCulled = false; r.add(m); return r; }
 // 沙包牆：沿著一條弧線交錯疊起來，兩端一階一階往下。hy(x, z)：地面高度。s：放大倍數
 export function wall(cx, cz, R, a0, a1, rows, s = 1.3, hy = () => 0, L = []) {
   const w = .66 * s, t = .185 * s, n = Math.max(2, Math.round(Math.abs(a1 - a0) * R / w)), q = (i, k) => Math.sin(i * 12.99 + k * 78.2) * .5; for (let k = 0; k < rows; k++) for (let i = 0; i < n - k - (k % 2 ? 0 : 0); i++) for (let d = 0; d < (k < 1 ? 2 : 1); d++) { const a = a0 + (a1 - a0) * (i + .5 + k * .5) / n, r = R + (k < 1 ? (d ? .17 : -.17) * s : 0) + q(i, k + 3) * .06 * s, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; L.push(at(x, hy(x, z) + (.09 + k * t / s) * s + q(i, k + 9) * .02, z, q(i, k + 1) * .1, -a + PI / 2 + q(i + d * 5, k) * .16, q(i, k + 5) * .1, [s, s * (1 + q(i + d, k + 7) * .1), s])); } return L;
