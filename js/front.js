@@ -1,4 +1,5 @@
 // 台灣線：金門、馬祖開場，以及新竹、台中、高雄、澎湖、桃園竹圍漁港同時遭攻擊。玩家在地圖上點一處親自守，其他交給參謀
+import { reach } from './reach.js';
 import { dock } from './dock.js';
 import { pill } from './guide.js';
 import { lvs } from './lever.js';
@@ -93,7 +94,7 @@ export const FrontUI = {
     return `${many ? `<ol class="frt">${ST.map((x, i) => mi ? this.frLi(x, i) : `<li class="${i < f.step ? 'ok' : i === f.step ? 'on' : ''}">${KN[x.kind][0]}<b>${x.n}</b></li>`).join('')}</ol>` : ''}<div class="okn"><b>${n}</b><strong>${t.n}</strong><b>${u}</b><span>${t.t}</span></div>${mi ? f.late ? `<p class="okd">晚到了，已經突破 ${f.late} ${u}。</p>` : '' : f.note ? `<p class="okd">${f.note}</p>` : ''}${this.frGear(A, cur, '')}${many && !mi ? `<div class="okb"><span>${S.n}</span><i><u style="width:${f.hp}%"></u></i><b>${f.hp}%</b></div>` : ''}${many && !mi ? '' : `<p class="ls">`}${many && !mi ? '' : mi ? `最多再放過 ${t.lim - f.late} ${u}，不然${t.m}就失守。` : `每突破 1 ${u}，守備度 -${t.cost}%，低於 ${HOLD}% 就失守。`}${many && !mi ? '' : '</p>'}${this.frCo(cur, t)}${dock({ a: 'frstep', p: mi ? w.frSubOdds(f.step) : w.frOdds(f.pick) }, { a: 'frgo', on: cur ? 1 : 0, t: cur ? `親自迎戰 ${t.n} ${u}` : '飛彈用完了' })}`;
   },
   // 用什麼打、難度：每個地方都是同一塊
-  frGear(A, cur, why) { const nm = w => ARMS[w].n.replace(' 戰車', '').replace('CM-34 ', '').replace('雄風二型、三型', '雄風飛彈'), best = A.find(a => a.n > 0); return `${pill(!cur ? '飛彈用完了，<b>交給參謀</b>' : cur === best ? `${why || '建議'}用<b>${nm(cur.w)}</b>` : `改用<b>${nm(cur.w)}</b>，建議是${nm(best.w)}`)}<div class="okc n${A.length}">${A.map(a => `<button data-a="frw" data-v="${a.w}" ${a.n > 0 ? '' : 'disabled'} aria-pressed="${cur?.w === a.w}">${img(ARMS[a.w].img)}<b>${nm(a.w)}</b><span>${a.w === 'gun' ? '不限彈藥' : a.n > 0 ? `剩 ${a.n} ${VEH(a.w) ? '輛' : '枚'}` : VEH(a.w) ? '沒有車了' : '飛彈用完'}</span></button>`).join('')}</div>${lvs()}`; },
+  frGear(A, cur, why) { const nm = w => ARMS[w].n.replace(' 戰車', '').replace('CM-34 ', '').replace('雄風二型、三型', '雄風飛彈'), best = A.find(a => a.n > 0); return `${pill(!cur ? '飛彈用完了，<b>交給參謀</b>' : cur === best ? `${why || '建議'}用<b>${nm(cur.w)}</b>` : `改用<b>${nm(cur.w)}</b>，建議是${nm(best.w)}`)}<div class="okc n${A.length}">${A.map(a => `<button data-a="frw" data-v="${a.w}" ${a.n > 0 ? '' : 'disabled'} aria-pressed="${cur?.w === a.w}">${img(ARMS[a.w].img)}<b>${nm(a.w)}</b><span>${a.w === 'gun' ? '不限彈藥' : a.n > 0 ? `剩 ${a.n} ${VEH(a.w) ? '輛' : '枚'}` : VEH(a.w) ? '沒有車了' : '飛彈用完'}</span><small>射程 ${reach(a.w)}</small></button>`).join('')}</div>${lvs()}`; },
   frLi(x, i) { const f = this.war.s.fr, b = f.sb[x.s]; return `<li class="${b ? b.w ? 'ok' : 'no' : i === f.step || f.step < 0 && this.frs === x.s ? 'on' : ''}"><button data-a="frm" data-v="${x.s}" ${b || f.step >= 0 ? 'disabled' : ''}>${x.m}<b>${b ? b.w ? '守住' : '失守' : x.n}</b></button></li>`; },
   // 選下一個小戰場：敵人多少、幾分鐘後到、趕不趕得上
   frMiniUI() {

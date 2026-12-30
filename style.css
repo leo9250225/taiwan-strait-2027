@@ -853,3 +853,17 @@ body:has(#st:not([hidden])) #turn{top:calc(env(safe-area-inset-top) + 122px)}
 /* 手機戰車畫面：一句話放在雷達下面，不壓到準星；別人的戰報不顯示 */
 #field.t:not(.dog) #ffeed{display:none}
 @media(orientation:portrait) and (max-width:700px){body:has(#fhud:not([hidden])):not(:has(#field.dog)) #now{top:calc(204px + env(safe-area-inset-top))}}
+/* 圈圈靠近畫面上緣時，數字改放圈圈下面，不壓到上方資訊 */
+#aax.dn>b{bottom:auto;top:41px}
+#aax>b small{margin-left:5px;font-size:12px;font-weight:600;color:#e6eef4}
+/* 結束卡：為什麼結束 */
+#endc{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(rgba(3,9,14,.12),rgba(3,9,14,.62));padding:16px;animation:endc .35s ease-out}#endc[hidden]{display:none}@keyframes endc{from{opacity:0}}
+#endc>div{display:grid;justify-items:center;gap:8px;width:min(420px,100%);box-sizing:border-box;padding:18px 20px 20px;text-align:center;color:#eef4f7;background:linear-gradient(180deg,rgba(34,56,70,.95),rgba(7,17,25,.97));box-shadow:inset 0 3px 0 #8fd3ff,0 12px 40px rgba(0,0,0,.5)}#endc.l>div{box-shadow:inset 0 3px 0 #ff8a72,0 12px 40px rgba(0,0,0,.5)}
+#endc b{font-size:27px;line-height:1.2;color:#8fe3ff}#endc.l b{color:#ff8a72}#endc p{margin:0;font-size:16.5px;line-height:1.5}#endc dl{display:flex;gap:20px;margin:2px 0 4px}#endc dl div{display:grid}#endc dt{font-size:13px;color:#a9bbc5}#endc dd{margin:0;font-size:20px;font-weight:700}#endc button{min-width:180px;min-height:48px}
+@media(max-height:480px){#endc>div{padding:10px 18px 12px;gap:4px}#endc b{font-size:22px}#endc p{font-size:15px}#endc dl{margin:0}#endc button{min-height:42px}}
+/* 戰鬥提示放在眼睛看的地方：左上角不寫字（只留給螢幕閱讀器），來襲方向的邊緣閃紅，血條受傷才出現 */
+#aa #aah{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%)!important;background:none!important;border:0!important}#aa:not(.dmg) #aac{visibility:hidden}
+#aaed{position:absolute;inset:0;pointer-events:none;z-index:1;--k:0}#aaed[data-s=l],#aaed[data-s=r],#aaed[data-s=c]{opacity:var(--k);animation:aaed .5s ease-in-out infinite alternate}#aaed[data-s=l]{background:linear-gradient(90deg,rgba(255,44,22,.85),rgba(255,44,22,.25) 9%,transparent 22%)}#aaed[data-s=r]{background:linear-gradient(270deg,rgba(255,44,22,.85),rgba(255,44,22,.25) 9%,transparent 22%)}#aaed[data-s=c]{background:linear-gradient(180deg,rgba(255,44,22,.7),rgba(255,44,22,.2) 9%,transparent 24%)}@keyframes aaed{from{filter:brightness(.75)}to{filter:brightness(1.25)}}@media(prefers-reduced-motion:reduce){#aaed{animation:none!important}}
+#aab button.call{animation:aacall .7s ease-in-out infinite alternate}@keyframes aacall{to{transform:scale(1.07)}}@media(prefers-reduced-motion:reduce){#aab button.call{animation:none}}
+body:has(#endc:not([hidden])) :is(#aab,#aam,#aax,#aat,#aaz,#aaed,#aad){visibility:hidden}
+#hg .ho .rg{display:block;color:#cfdae0!important;font-style:normal}

@@ -1,3 +1,4 @@
+import { dkm, zoom } from './reach.js';
 import { card } from './guide.js';
 import { fastTap, pressFx, holder, HOLD } from './tap.js';
 import * as NOW from './now.js';
@@ -372,7 +373,7 @@ function marks() { const c = o2, f = '600 15px "Barlow Condensed",sans-serif'; c
   if (G.tags?.length) G.tags = G.tags.filter(t => { const a = G.clock - t.s; if (a > 3.6) return false; if (!t.e.gone) t.p.copy(t.e.m.position); const [x, y, b] = proj(t.p); if (!b) drawKill(c, x, y - 18, t.e, t.d, a, touch ? 10 : 11); return true; });
   if (G.pip && MIR.q) MIR.frame(c, G.pip.t, G.pip.c);
   if (G.mode === 'fly' && !HT.tg && HT.goal) HT.line(c, P, mapR ||= $('map').getBoundingClientRect(), touch, '', 1);
-  if (G.mode === 'fly' && HT.tg) { ident(HT.tg); MIR.q && MIR.frame(c, `後方敵機　${HT.tg.model}　${Math.round(HT.tg.dist / 10) * 10} 公尺`); HT.line(c, P, mapR ||= $('map').getBoundingClientRect(), touch, HT.tg.model, HT.list?.length || 1); }
+  if (G.mode === 'fly' && HT.tg) { ident(HT.tg); MIR.q && MIR.frame(c, `後方敵機　${HT.tg.model}　${dkm(HT.tg.dist)}`); HT.line(c, P, mapR ||= $('map').getBoundingClientRect(), touch, HT.tg.model, HT.list?.length || 1); }
   for (const m of msl) if (!m.own && !m.lost && !m.decoy) { const [x, y, b] = proj(m.m.position); if (!b) { c.strokeStyle = '#ff4b33'; c.beginPath(); c.moveTo(x, y - 11); c.lineTo(x + 11, y); c.lineTo(x, y + 11); c.lineTo(x - 11, y); c.closePath(); c.stroke(); } }
 }
 const TB = {};
@@ -380,7 +381,7 @@ const TB = {};
 function nextStep(J) {
   if (J.asw && G.mode === 'fly' && !G.won && P.alive) { if (G.inc > .25 && P.fl > 0) return NOW.show(`飛彈來襲，按${touch ? '「熱焰」' : ' X'}`, TB.flare); const [t, b] = G.m.now(P, touch); return NOW.show(t, b && TB[b]); }
   if (G.mode !== 'fly' || G.won || !P.alive || P.man) return NOW.hide(); const e = G.lock || HT.tg; if (!e || e.dead) return NOW.none(TB.msl); const p = e.m.position, sf = !!e.T.sf, dx = p.x - P.pos.x, dy = p.y + (sf ? e.aimY || 14 : 0) - P.pos.y, dz = p.z - P.pos.z, h = Math.hypot(dx, dz), d = Math.hypot(h, dy);
-  NOW.jet({ inc: G.inc > .25, md: (1 - G.inc) * 3000, cw: P.flT > G.clock ? 1 : 0, cm: P.fl, tg: { d, yaw: wrap(Math.atan2(-dx, -dz) - P.yaw), pitch: Math.atan2(dy, h) - P.pitch }, lock: G.lock ? G.lockT / .7 : -1, ammo: sf ? P.asm : P.aam, cd: P.mCd, rng: (sf ? 5200 : 3400) * (G.lr || 1), grng: 700, aim: inFront(e) > .994, snap: HT.snap > 0, hard: true }, $('btns'), touch);
+  zoom({ g: 700, gk: 1, r: (sf ? 5200 : 3400) * (G.lr || 1), k: sf ? 148 : { idf: 60, m2000: 60 }[jetId] || (A.JETS[jetId]?.side === 'CN' ? 200 : 100) }); NOW.jet({ inc: G.inc > .25, md: (1 - G.inc) * 3000, cw: P.flT > G.clock ? 1 : 0, cm: P.fl, tg: { d, yaw: wrap(Math.atan2(-dx, -dz) - P.yaw), pitch: Math.atan2(dy, h) - P.pitch }, lock: G.lock ? G.lockT / .7 : -1, ammo: sf ? P.asm : P.aam, cd: P.mCd, rng: (sf ? 5200 : 3400) * (G.lr || 1), grng: 700, aim: inFront(e) > .994, snap: HT.snap > 0, hard: true }, $('btns'), touch);
 }
 function panel(dt) { if ((hudT -= dt) > 0) return; hudT = .1; const J = A.JETS[jetId]; misPanel(); nextStep(J);
   { const n = left(), w = !G.won && !foes.some(e => !e.dead && !e.T.st) && G.wave < G.waves.length - 1, set = (e, h) => { if (e.innerHTML !== h) e.innerHTML = h; }; set($('s2'), sortie() ? `敵機 <b>${parseInt(rowsAll()[0][1])}</b> 架` : asw() ? `潛艦 <b>${G.won ? 0 : 1}</b> 艘` : `敵人 <b>${G.won ? 0 : n}</b> 個`); set($('wave'), G.won ? '已擊退' : w && !n ? `${Math.max(1, Math.ceil(G.nextW))} 秒後來襲` : ''); }
@@ -408,7 +409,7 @@ function drawMenu() {
 const KEYS = touch ? [['左搖桿', '控制方向'], ['追敵', '變大發藍光時點一下，自動轉向目標'], ['點雷達', '換下一個目標'], ['機砲／飛彈', '先鎖定再發射'], ['熱焰', '變大發紅光時馬上按，甩開飛彈'], ['加力', '後燃器加速'], ['加油／返航', '補燃油、補彈藥'], ['飛行動作', '點上方「動作」，選一個就會做']] : [['滑鼠或 WASD', '控制方向，往上移就爬升'], ['Q', '按一下，自動轉到目標出現在前方'], ['Tab／C', '換目標／切換同框視角'], ['空白鍵／左鍵', '機砲'], ['F／右鍵', '飛彈，自動分空對空和反艦'], ['X', '熱焰彈'], ['E', '機種專長'], ['Shift／Z', '加力／減速'], ['1 至 6', '特技動作'], ['R／L', '空中加油／返航著陸'], ['T', '戰役支援指令'], ['P', '暫停']]; $('keys').innerHTML = KEYS.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
 const PZ = pausePage($('paused'), { go: 'resume', quit: 'quit', quitT: '離開', duo: 1, keys: '<h3 id="manc"></h3><ol id="manl"></ol>' + $('keys').innerHTML }); $('again').onclick = () => { if (G.mis && !CAMP.replay()) return; start(G.mis); }; $('sup').onclick = supSwitch; $('back').onclick = $('quit').onclick = () => { if (G.mis?.done) { paused = false; $('paused').hidden = true; return end(false); } CAMP.toMenu(); toMenu(); }; $('launch').onclick = launch; $('pause').onclick = $('resume').onclick = pauseT; $('manl').onclick = e => { const k = e.target.closest('li')?.dataset.k; if (k) { pauseT(); act(k); } };
 const sndUI = () => { for (const b of document.querySelectorAll('[data-snd]')) knob(b, snd.on, snd.on ? 'snd' : 'off'); $('msnd').setAttribute('aria-pressed', snd.on); $('msnd').lastElementChild.textContent = snd.on ? '聲音開' : '聲音關'; }, sndT = () => { snd.on = !snd.on; store.set('snd', snd.on); snd.init(); if (snd.m) snd.m.gain.value = snd.on ? .5 : 0; if (!snd.on) window.speechSynthesis?.cancel(); sndUI(); snd.tone(900, .08, .1, 'sine'); }; snd.ui = sndUI; $('msnd').onclick = sndT; document.addEventListener('click', e => { if (e.target.closest('[data-snd]')) sndT(); });
-const duoUI = hit => { knob($('duo'), HT.duo); const d = HT.tg && HT.tg.m.position.distanceTo(P.pos); if (hit) { pzV = 3.2; $('duoh').textContent = HT.duo ? `同框視角開了：1.5 公里內，敵我兩架一起入鏡。${d ? `最近的敵人在 ${(d / 1000).toFixed(1)} 公里。` : ''}` : '同框視角關了：鏡頭固定跟在自己飛機後面。'; } };
+const duoUI = hit => { knob($('duo'), HT.duo); const d = HT.tg && HT.tg.m.position.distanceTo(P.pos); if (hit) { pzV = 3.2; $('duoh').textContent = HT.duo ? `同框視角開了：1.5 公里內，敵我兩架一起入鏡。${d ? `最近的敵人在 ${dkm(d)}。` : ''}` : '同框視角關了：鏡頭固定跟在自己飛機後面。'; } };
 const nextTg = () => { if (G.mode !== 'fly') return; const o = HT.tg, t = HT.next(P); if (t && t !== o) { ident(t); tip(`改追 ${t.model}`, 1.5); snd.tone(700, .06, .05, 'sine'); } else tip(t ? '只剩這一個目標。' : HT.goal ? `空中沒有敵機，跟著箭頭去「${HT.goal.lab}」。` : '目前沒有目標。', 2); }, duoT = () => { HT.duo = !HT.duo; store.set('duo', HT.duo); duoUI(1); if (G.mode === 'fly' && !paused) tip(HT.duo ? '同框視角：接近敵機時，兩架一起入鏡。' : '一般視角：鏡頭固定在自己機後。', 2.5); }; $('map').addEventListener('pointerdown', e => { e.preventDefault(); nextTg(); }); $('duo').onclick = duoT; duoUI();
 let pzV = 0, pzT = 0, pzC = null;
 function pauseT() {
