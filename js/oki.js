@@ -2,6 +2,7 @@
 import { pill } from './guide.js';
 import { lvs } from './lever.js';
 import { dock } from './dock.js';
+import { lvN, LVP } from './scale.js';
 export const SPOT = { jp: { x: 127.77, y: 26.4 }, tw: { x: 122.6, y: 23.95 }, mid: { x: 124.9, y: 25.2 } };
 // 顯示用：三種兵力分配
 export const SPLIT = {
@@ -11,15 +12,15 @@ export const SPLIT = {
 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const Oki = {
-  okiStart() { this.s.oki = { st: 'ask', hp: 100, bm: 6, step: 1, side: '' }; },
+  okiStart() { this.s.oki = { st: 'ask', hp: 100, bm: lvN(6, this.s.lv), step: 1, side: '' }; },
   // 某個分配下，兩個戰場各自的參謀勝算
-  okiOdds(front, side = this.s.oki.side || 'both') { const f = side === 'both' ? 1 : side === front ? 2 : 0; return Math.round(clamp((front === 'tw' ? [32, 54, 76] : [26, 50, 76])[f] + (front === 'tw' ? (this.air - 54) * .4 : 0) - (front === 'jp' ? (100 - this.s.oki.hp) * .5 : 0), 5, 95)); },
+  okiOdds(front, side = this.s.oki.side || 'both') { const f = side === 'both' ? 1 : side === front ? 2 : 0; return Math.round(clamp((front === 'tw' ? [32, 54, 76] : [26, 50, 76])[f] + (front === 'tw' ? (this.air - 54) * .4 : 0) - (front === 'jp' ? (100 - this.s.oki.hp) * .5 : 0) + LVP[this.s.lv], 5, 95)); },
   okiChoose(side) { const o = this.s.oki; if (o?.st !== 'ask' || !['tw', 'jp', 'both'].includes(side)) return false; o.side = side; o.st = side === 'both' ? 'pick' : side; return true; },
   okiPick(f) { const o = this.s.oki; if (o?.st !== 'pick' || !['tw', 'jp'].includes(f)) return false; o.st = f; return true; },
   // 帶進戰場的兵力：分兵時各少一半
   okiPacN() { return this.s.oki.side === 'both' ? 9 : 12; },
   okiSortie(me) {
-    const o = this.s.oki, half = o.side === 'both', jp = o.st === 'jp', C = this.C, n = jp ? 7 : 6, need = jp ? 5 : 4, types = Array.from({ length: need }, (_, i) => i % 3 === 2 ? jp ? 'j20' : C.red.j20.k : jp ? 'j16' : C.red.j16.k), k = jp ? 'f15ex' : this.s.units[me]?.n > 0 ? me : this.escort;
+    const o = this.s.oki, half = o.side === 'both', jp = o.st === 'jp', C = this.C, n = lvN(jp ? 7 : 6, this.s.lv), need = Math.min(n, lvN(jp ? 5 : 4, this.s.lv)), types = Array.from({ length: need }, (_, i) => i % 3 === 2 ? jp ? 'j20' : C.red.j20.k : jp ? 'j16' : C.red.j16.k), k = jp ? 'f15ex' : this.s.units[me]?.n > 0 ? me : this.escort;
     return { me: k, n, need, types, held: 0, jets: jp ? half ? 2 : 4 : Math.min(half ? 2 : 4, this.s.units[k].n), sam: jp ? half ? 3 : 6 : this.s.sam.c, ships: jp ? 0 : 1, nav: jp ? 0 : 8, hours: this.s.hours, h: this.clock.h, tx: { jet: jp ? 'F-15EX' : C.units[k].n, sam: jp ? '愛國者三型' : C.sn, nav: '標準二型', ship: '舒普號' } };
   },
   // 第一階段：東風-16。每落地一枚，基地受損 9%
@@ -59,6 +60,6 @@ export const OkiUI = {
   // 地圖上的沖繩基地與日本參戰狀態；攻擊來臨時畫出兩條進攻路線
   okiDraw(g, arrow, chip) {
     const s = this.war.s, o = s.oki, X = this.X(SPOT.jp.x), Y = this.Y(SPOT.jp.y), hp = o ? o.hp : 100, c = o && o.st !== 'done' ? '#ff6a4d' : hp < 45 ? '#ffc65a' : '#9ff0c4'; g.save(); g.fillStyle = c; g.beginPath(); g.arc(X, Y, 5, 0, 7); g.fill(); g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 11 + (o && o.st !== 'done' ? 5 * Math.abs(Math.sin(this.t * 4)) : 0), 0, 7); g.stroke(); g.shadowColor = '#000'; g.shadowBlur = 6; const lf = X > this.W - 120, tx = X + (lf ? 14 : 18), ly = Y + (lf ? 32 : 0); g.textAlign = lf ? 'right' : 'left'; g.font = '700 14px "Noto Sans TC",sans-serif'; g.fillText(`沖繩 ${hp}%`, tx, ly - 7); g.font = '600 12px "Noto Sans TC",sans-serif'; g.fillStyle = '#e6eef2'; g.fillText(`日本：${o?.st === 'done' ? '全面參戰' : '後方支援'}`, tx, ly + 10); g.restore();
-    if (!o || o.st === 'done' || s.phase !== 'land') return; const J = SPOT.jp, T = SPOT.tw; if (o.st !== 'tw') chip(arrow([121.3, 28.6], [J.x - .35, J.y + .2], '#ff6a4d', 1), o.st === 'jp' && o.step > 1 ? 7 : o.bm); if (o.st !== 'jp') chip(arrow([124.6, 26.2], [T.x + .3, T.y + .35], '#ff6a4d', 1), 6);
+    if (!o || o.st === 'done' || s.phase !== 'land') return; const J = SPOT.jp, T = SPOT.tw; if (o.st !== 'tw') chip(arrow([121.3, 28.6], [J.x - .35, J.y + .2], '#ff6a4d', 1), o.st === 'jp' && o.step > 1 ? lvN(7, s.lv) : o.bm); if (o.st !== 'jp') chip(arrow([124.6, 26.2], [T.x + .3, T.y + .35], '#ff6a4d', 1), lvN(6, s.lv));
   }
 };

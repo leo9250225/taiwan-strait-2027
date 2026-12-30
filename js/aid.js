@@ -24,5 +24,6 @@ export const AidMix = {
   },
   // 每回合結束：貨到了就入庫，制裁持續生效
   aidTick() { const s = this.s, a = s.aid; if (!a) return; a.q = a.q.filter(q => { if (q.t > s.turn) return true; this.aidIn(q.k); return false; }); if (a.done.sanc) s.red.f = Math.max(0, s.red.f - 2); },
-  aidFleet(e) { const a = this.s.aid; if (!a?.sub) return; a.sub = 0; let n = 0; for (const t of ['l', 'e']) { const i = e.v.findIndex(v => v.t === t); if (i >= 0 && e.v.length > 3) { e.v.splice(i, 1); n++; } } e.usn = n; }
+  aidFleet(e) { const a = this.s.aid; if (!a?.sub) return; a.sub = 0; this.aidCut(e); },
+  aidCut(e) { let n = 0; for (const t of ['l', 'e']) { const i = e.v.findIndex(v => v.t === t); if (i >= 0 && e.v.length > 2) { e.v.splice(i, 1); n++; } } e.usn = n; }
 };

@@ -1,6 +1,6 @@
 // 指揮中心：台海地圖就是主畫面。調派、執行、交戰、結算都在這裡，空戰結果會帶回來
 import { pill, link } from './guide.js';
-import { setLevel, lvs, bindLever } from './lever.js';
+import { setLevel, getLevel, lvs, bindLever } from './lever.js';
 import { War, SIDES, SAMMAX, saveKey } from './war.js';
 import { photoAhead } from './photo.js';
 import { DUEL } from './intervention.js';
@@ -37,7 +37,7 @@ this.setSide('TW');
     for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { pt.delete(e.pointerId); pin = 0; }); m.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); }, { passive: false });
     m.addEventListener('click', e => { if (this.drag <= 14 && !e.target.closest('button') && this.war && !this.mv && (this.war.s.phase === 'plan' || !this.wide && this.war.s.phase === 'land')) { this.sel = this.pz = null; if (!this.wide) { this.up = 0; this.rep = null; } this.ui(); } });
     this.swipe();
-    bindLever($('cmd'), k => { setLevel(k); this.o.snd.tone({ easy: 420, mid: 560, hard: 760 }[k], .07, .07); this.o.snd.noise?.(.04, 2200, 700, .25); });
+    bindLever($('cmd'), k => { setLevel(k); if (this.war?.level(k)) { this.save(); this.ui(); } $('cmd').querySelector('.lvr')?.focus({ preventScroll: true }); this.o.snd.tone({ easy: 420, mid: 560, hard: 760 }[k], .07, .07); this.o.snd.noise?.(.04, 2200, 700, .25); }, 1);
     addEventListener('resize', () => { if (!this.active) return; this.size(); if (this.war) { this.bot = -1; this.ui(); this.fix(); } }); addEventListener('keydown', e => { if (this.active && e.key === 'Escape' && this.war?.s.phase === 'plan') { this.sel = this.pz = this.rep = null; this.ui(); } });
   }
   // 換陣營：地圖上的空域與單位標記整組重建
@@ -58,7 +58,7 @@ this.setSide('TW');
   // 鏡頭推進指揮所的牆面螢幕，螢幕裡的台海就是接下來的地圖
   dive() { const e = $('cme'), W = innerWidth, H = innerHeight, room = e.style.backgroundImage.includes(this.K.M.room), h = e.classList.contains('lv') && H > W ? H * .56 : H, w = Math.max(W, h * 16 / 9); e.style.transformOrigin = room ? `${clamp(W / 2 + this.K.wall[0] * w, 0, W)}px ${h / 2 + this.K.wall[1] * w * 9 / 16}px` : '50% 50%'; e.style.setProperty('--z', room ? 3.4 : 1.2); this.mode('dive', 1500); }
   mode(c, ms) { $('cmd').className = c; clearTimeout(this.mt); this.mt = setTimeout(() => $('cmd').classList.remove(...c.split(' ').filter(x => x !== 'in')), ms); }
-  begin(sv, plan) { this.war = new War(sv || undefined, undefined, this.side); if (plan) { this.war.adopt(plan); if (this.C.frAt && !this.skipFront) this.war.frStart('kinma'); } this.frs = this.frw = ''; this.save(); this.cam = null; this.zv = { ...this.war.s.zones }; this.o.snd.tone(520, .2, .08, 'sine'); this.dive(); this.size(1); this.ui(); this.size(1); if (this.war.s.phase !== 'plan' || this.war.s.pend) this.after(); }
+  begin(sv, plan) { this.war = new War(sv || undefined, undefined, this.side); this.war.level(getLevel()); if (plan) { this.war.adopt(plan); if (this.C.frAt && !this.skipFront) this.war.frStart('kinma'); } this.frs = this.frw = ''; this.save(); this.cam = null; this.zv = { ...this.war.s.zones }; this.o.snd.tone(520, .2, .08, 'sine'); this.dive(); this.size(1); this.ui(); this.size(1); if (this.war.s.phase !== 'plan' || this.war.s.pend) this.after(); }
   quit() { this.o.coop?.().leave(); this.active = false; $('cmd').hidden = true; this.o.menu(); }
   save() { this.o.store.set(saveKey(this.side), this.war.s); }
   /* ---------- 地圖座標 ---------- */
@@ -120,14 +120,14 @@ this.setSide('TW');
   // 六小時作戰計畫：先四選二，定案後才選戰機。紅方找幫手的消息也在這裡
   opSel() { const s = this.war.s; if (this.opT !== s.turn) { this.opT = s.turn; this.opk = this.war.opsBest(); this.opR = null; } return this.opk; }
   news() { const N = this.war.s.raid?.news; if (!N) return ''; const R = RAID[N.k]; return N.ok ? `${R.n}，<b>${R.d}</b>` : N.rec ? `偵察拆穿紅方，<b>${R.no}</b>` : R.no; }
-  opsUI() { const s = this.war.s, p = this.foc, n = p.j16 + p.j20; this.opSel(); return `<div class="ph0 opu">${s.plan.length > 1 ? `<div class="wvs">${s.plan.map(q => `<button data-a="wv" data-v="${q.z}" aria-pressed="${q === p}">${this.Z[q.z].n}<b>${q.j16 + q.j20}</b></button>`).join('')}</div>` : ''}<div class="okn"><b>敵機</b><strong>${n}</strong><b>架</b><span>飛向${this.Z[p.z].n}</span></div>${pill(this.news() || '六小時內做兩件事，<b>你選哪兩件</b>')}</div>`; }
+  opsUI() { const s = this.war.s, p = this.foc, n = p.j16 + p.j20; this.opSel(); return `<div class="ph0 opu">${s.plan.length > 1 ? `<div class="wvs">${s.plan.map(q => `<button data-a="wv" data-v="${q.z}" aria-pressed="${q === p}">${this.Z[q.z].n}<b>${q.j16 + q.j20}</b></button>`).join('')}</div>` : ''}<div class="okn"><b>敵機</b><strong>${n}</strong><b>架</b><span>飛向${this.Z[p.z].n}</span></div>${pill(this.news() || '六小時內做兩件事，<b>你選哪兩件</b>')}${lvs()}</div>`; }
   opCards() { const L = this.opSel(); return Object.entries(OPS).map(([k, o]) => `<button class="ck op" data-a="op" data-v="${k}" aria-pressed="${L.includes(k)}"><img src="${o.img}" alt=""><b>${o.n}</b><span>${o.d}</span></button>`).join(''); }
   planUI() {
     if (this.war.opsOn) return this.opsUI();
     const w = this.war, s = w.s, p = this.foc, L = s.log || [], win = L.filter(l => l.win).length, last = L.length ? `<button class="lst" data-a="rep"><i>上一回合：</i><b class="${win < L.length ? 'l' : 'g'}">${L.length === 1 ? L[0].t.replace('：', '') : [win && `守住 ${win} 處`, win < L.length && `失守 ${L.length - win} 處`].filter(Boolean).join('、')}</b><u>詳情</u></button>` : '';
     if (!p) return `<div class="ph0">${last}${pill('這回合沒有敵機，<b>機隊回基地休息</b>')}</div>`; const n = p.j16 + p.j20, go = Object.entries(s.units).filter(([k, u]) => !this.U[k].sea && u.n > 0 && (u.to || u.at) === p.z).map(([k]) => this.U[k].n), bare = w.bare().filter(q => q !== p).map(q => this.short(q.z)), o = go.length ? this.preOdds(p) : 0;
     const tip = this.ptip = !go.length ? this.C.hog ? '沒派戰機，<b>到時用飛彈攔</b>' : '這裡沒有戰機，<b>點一支機隊</b>' : bare.length ? `派<b>${go.length > 2 ? `${go.length} 支機隊` : go.join('、')}</b>，${bare.join('、')}靠飛彈` : `${s.plan.length > 1 ? n >= Math.max(...s.plan.map(q => q.j16 + q.j20)) ? '這一波最多' : '這一波也要擋' : '敵機來了'}，派<b>${go.length > 2 ? `${go.length} 支機隊` : go.join('、')}</b>`;
-    return `<div class="ph0">${s.plan.length > 1 ? `<div class="wvs">${s.plan.map(q => `<button data-a="wv" data-v="${q.z}" aria-pressed="${q === p}">${this.Z[q.z].n}<b>${q.j16 + q.j20}</b></button>`).join('')}</div>` : ''}<div class="okn"><b>敵機</b><strong>${n}</strong><b>架</b><span>${s.plan.length > 1 ? '<i>' : ''}飛向${this.Z[p.z].n}${s.plan.length > 1 ? '</i>' : ''}${go.length ? `　勝算 ${o > 98 ? '98%+' : o + '%'}` : ''}</span></div>${this.opR && this.opT === s.turn ? `<div class="opr">${Object.entries(this.opR).map(([k, t]) => `<p><b>${OPS[k].n}</b>${t}</p>`).join('')}</div>` : last}${pill(tip)}</div>`;
+    return `<div class="ph0">${s.plan.length > 1 ? `<div class="wvs">${s.plan.map(q => `<button data-a="wv" data-v="${q.z}" aria-pressed="${q === p}">${this.Z[q.z].n}<b>${q.j16 + q.j20}</b></button>`).join('')}</div>` : ''}<div class="okn"><b>敵機</b><strong>${n}</strong><b>架</b><span>${s.plan.length > 1 ? '<i>' : ''}飛向${this.Z[p.z].n}${s.plan.length > 1 ? '</i>' : ''}${go.length ? `　勝算 ${o > 98 ? '98%+' : o + '%'}` : ''}</span></div>${this.opR && this.opT === s.turn ? `<div class="opr">${Object.entries(this.opR).map(([k, t]) => `<p><b>${OPS[k].n}</b>${t}</p>`).join('')}</div>` : last}${pill(tip)}${this.C.hog ? '' : lvs()}</div>`;
   }
   zone(z) { if (this.busy()) return; if (this.sel) { this.send(this.sel, z); this.sel = null; return this.ui(); } if (!this.wide) { this.up = 1; if (this.war.s.plan.some(p => p.z === z)) { this.fz = z; this.pz = this.rep = null; this.o.snd.tone(480, .06, .05, 'sine'); this.ui(); return this.aim(); } } this.pz = this.pz === z ? null : z; this.rep = null; this.tip(''); this.o.snd.tone(480, .06, .05, 'sine'); this.ui(); if (this.pz && !this.wide) this.glide(this.view(), .4); }
   send(k, to) { const u = this.war.s.units[k]; if (!this.war.order(k, to)) return; this.save(); this.o.snd.tone(760, .08, .06, 'sine'); this.tip(u.to ? `${this.U[k].n}將${this.Z[to] ? '飛往'.replace('飛', this.U[k].sea ? '駛' : '飛') + this.Z[to].n : '返回基地'}，按「執行任務」出發。` : `${this.U[k].n}留在原地。`); }

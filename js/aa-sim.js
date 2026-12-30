@@ -38,13 +38,37 @@ export const LV = {
   mid: { n: '中級', cap: 4, inb: 3, gap: { drone: .7, bm: .6, heli: .28, fleet: .85 }, fs: { drone: 1.36, heli: 1.55, bm: 1.2 }, hk: .82, sk: .84, dmg: 1.05, sp: 1.06, tm: .98, gun: 0, spot: 1 },
   hard: { n: '高級', cap: 5, inb: 4, gap: { drone: .5, bm: .5, heli: .14, fleet: .75 }, fs: { drone: 1.52, heli: 1.8, bm: 1.25 }, hk: .71, sk: .76, dmg: 1, sp: 1.16, tm: .94, gun: 0, spot: 0 }
 };
+// 單人實戰的微調：初級、中級、高級各一個，越大越好打。用 tests/aalv.mjs 調到約 72、50、30% 勝；多人場不套用
+export const EZ = {
+  'air pac3': [0.99, 1.14, 1.41],
+  'air tk3': [0.96, 1.08, 1.33],
+  'bm pac3': [0.46, 0.76, 1.02],
+  'bm tk3': [0.46, 1.14, 1.37],
+  'drone ave': [0.46, 0.5, 0.9],
+  'drone gun': [0.46, 0.47, 0.69],
+  'drone stg': [0.46, 0.58, 0.96],
+  'drone tc2': [0.46, 0.46, 0.71],
+  'fleet harp': [0.46, 0.83, 1.05],
+  'fleet hms': [0.46, 0.46, 0.88],
+  'fleet lt2': [0.69, 1.08, 1.79],
+  'fleet tuoS': [0.46, 0.73, 1.05],
+  'heli ave': [0.46, 1.11, 2.01],
+  'heli stg': [0.46, 1.18, 1.89],
+  'heli tc2': [0.46, 0.56, 1.49],
+  air: [0.97, 1.11, 1.37],
+  bm: [0.46, 0.95, 1.2],
+  drone: [0.46, 0.5, 0.81],
+  fleet: [0.52, 0.78, 1.19],
+  heli: [0.46, 0.95, 1.8]
+};
 export const GUN = 850; const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), len = p => Math.hypot(p.x, p.y, p.z);
 // 登陸艦隊每艘船的型號：護衛艦有三艘時，由 055 帶隊
 export const hullOf = (v, i) => v[i].t !== 'e' ? 'l071' : v.filter(q => q.t === 'e').length > 2 && v.findIndex(q => q.t === 'e') === i ? 'd055' : 'd052';
 export class AASim {
   // w 武器、kind air|drone|bm、n0 開戰時總數、ammo 這次帶上陣的枚數
-  constructor({ w, kind, j16 = 0, j20 = 0, n = 0, n0, ammo, v = [], sup = 0, aim = null, z8 = 0, lz = null, lv = 'mid', rnd = Math.random }) {
+  constructor({ w, kind, j16 = 0, j20 = 0, n = 0, n0, ammo, v = [], sup = 0, aim = null, z8 = 0, lz = null, lv = 'mid', rnd = Math.random, ez }) {
     this.L = LV[lv] || LV.mid; this.gap = this.L.gap[kind] || 1; this.fs = this.L.fs[kind] || 1;
+    if (new.target === AASim) { const x = ez ?? (EZ[`${kind} ${w}`] || EZ[kind] || EZ.air)[['easy', 'mid', 'hard'].indexOf(lv)] ?? 1, L = this.L, r = Math.sqrt(x); this.L = { ...L, hk: Math.min(1.05, L.hk * Math.max(.88, r)), sk: Math.min(1.1, L.sk * Math.max(.88, r)), dmg: L.dmg / r, tm: L.tm * Math.max(.8, Math.min(1.6, r)) }; this.gap *= x; }
     this.K = KIT[w]; this.w = w; this.kind = kind; this.rnd = rnd; this.ev = []; this.t = 0; this.id = 1; this.foes = []; this.inb = []; this.down = []; this.shots = []; this.hp = 100; this.cd = 0; this.lk = 0; this.tgt = 0; this.heat = 0; this.hot = 0; this.gun = 0; this.kills = { j16: 0, j20: 0, n: 0 }; this.leak = 0; this.used = 0; this.over = null;
     if (kind === 'fleet') return this.fleet(v, sup, ammo); const T = kind === 'air' ? [...Array(j16).fill('j16'), ...Array(j20).fill('j20')] : kind === 'heli' ? [...Array(n - z8).fill('z20'), ...Array(z8).fill('z8')] : Array(n).fill(kind); this.lz = lz; this.n0 = T.length; this.need = kind === 'air' ? Math.max(1, T.length - Math.floor((n0 || T.length) * .4)) : T.length; this.ammo = this.am0 = Math.min(ammo, AASim.load(kind, T.length, this.need)); this.dur = kind === 'air' ? clamp(38 + this.need * 9, 50, 95) : 90; this.dur *= this.L.tm;
     for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }

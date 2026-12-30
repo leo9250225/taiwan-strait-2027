@@ -4,6 +4,7 @@ import { Oki } from './oki.js';
 import { Front } from './front.js';
 import { AidMix } from './aid.js';
 import { OpsMix } from './ops.js';
+import { lvN, RATE, KQ, LVP } from './scale.js';
 // 每個陣營各存一份進度
 const LOST = '船團抵達前，防線失守';
 export const saveKey = side => side === 'US' ? 'warUS' : 'war';
@@ -43,7 +44,7 @@ export class War {
   constructor(saved, seed = Date.now() % 1e9, side = 'TW') {
     const C = this.C = SIDES[saved ? saved.side || 'TW' : side];
     this.s = saved || { v: 1, side, turn: 0, hours: HOURS, seed, supply: 5, sam: { n: 25, c: 25, s: 25 }, red: { f: C.rf, lost: 0 }, blueLost: 0, zones: { ...C.z0 }, units: Object.fromEntries(Object.entries(C.units).map(([k, u]) => [k, { n: u.c, at: u.on || u.b, to: null, fat: 0, am: u.am || 0 }])), phase: 'plan', battles: [], log: [], over: null };
-    const d = this.s; d.what ??= 'beach'; d.doc ??= ''; d.land ??= 0; d.ace ??= -9; d.pend ??= null; d.isl ??= {}; d.frc ??= 0; if (C.convoy) { d.dist ??= C.convoy; d.cv ??= 100; d.sub ??= 0; d.adv ??= 0; for (const [k, u] of Object.entries(C.units)) d.units[k] ??= { n: d.turn ? 4 : u.c, at: u.b, to: null, fat: 0, am: 0 }; d.oki ??= d.turn ? { st: 'done', hp: 100 } : null; } if (C.hog) this.hogInit(); if (!saved) this.plan();
+    const d = this.s; d.lv ??= 'mid'; d.what ??= 'beach'; d.doc ??= ''; d.land ??= 0; d.ace ??= -9; d.pend ??= null; d.isl ??= {}; d.frc ??= 0; if (C.convoy) { d.dist ??= C.convoy; d.cv ??= 100; d.sub ??= 0; d.adv ??= 0; for (const [k, u] of Object.entries(C.units)) d.units[k] ??= { n: d.turn ? 4 : u.c, at: u.b, to: null, fat: 0, am: 0 }; d.oki ??= d.turn ? { st: 'done', hp: 100 } : null; } if (C.hog) this.hogInit(); if (!saved) this.plan();
   }
   rnd() { let t = this.s.seed = (this.s.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   // 開局決策
@@ -58,9 +59,15 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   zone(u) { const a = this.s.units[u].at; return this.C.zones[a] ? a : null; }
   // 下一回合紅方要打哪裡；玩家看得到確定架數與機型
   plan() {
-    const s = this.s, size = Math.min(s.red.f, Object.keys(s.isl).length + Math.round(this.C.size + s.turn * .55 + this.rnd() * 4)), p = this.rnd(), ks = Object.keys(this.C.zones), wt = ks.map(k => this.C.zones[k].w + (70 - s.zones[k]) * .004), pick = L => { let r = this.rnd() * L.reduce((a, k) => a + Math.max(.05, wt[ks.indexOf(k)]), 0); for (const k of L) if ((r -= Math.max(.05, wt[ks.indexOf(k)])) < 0) return k; return L[0]; };
-    const a = s.turn ? pick(ks) : ks[0], two = s.turn > 0 && size > 8 && p < (this.C.hog ? .42 : .62), b = two && pick(ks.filter(k => k !== a)), n = two ? Math.ceil(size * .6) : Math.min(size, 10), mk = (z, n) => { const j20 = Math.round(n * (.2 + this.rnd() * .25)) * !this.C.zones[z].noace; return { z, j20, j16: n - j20 }; };
-    s.plan = size < 1 ? [] : [mk(a, n), ...(b ? [mk(b, Math.max(2, size - n))] : [])]; for (const q of s.plan) { const n = q.j16 + q.j20, o = this.rnd() < .5 ? 0 : 1; q.lo = Math.max(1, n - 1 - o); q.hi = n + 2 - o; } if (this.C.hog) this.planEvent();
+    const s = this.s, size = Math.min(Math.round(s.red.f / RATE[s.lv]), Object.keys(s.isl).length + Math.round(this.C.size + s.turn * .55 + this.rnd() * 4)), p = this.rnd(), ks = Object.keys(this.C.zones), wt = ks.map(k => this.C.zones[k].w + (70 - s.zones[k]) * .004), pick = L => { let r = this.rnd() * L.reduce((a, k) => a + Math.max(.05, wt[ks.indexOf(k)]), 0); for (const k of L) if ((r -= Math.max(.05, wt[ks.indexOf(k)])) < 0) return k; return L[0]; };
+    const a = s.turn ? pick(ks) : ks[0], two = s.turn > 0 && size > 8 && p < (this.C.hog ? .42 : .62), b = two && pick(ks.filter(k => k !== a)), n = two ? Math.ceil(size * .6) : Math.min(size, 10), mk = (z, n) => { const j20 = Math.round(n * (.2 + this.rnd() * .25)) * !this.C.zones[z].noace; return { z, j20, j16: n - j20, m: [n - j20, j20] }; };
+    s.plan = size < 1 ? [] : [mk(a, n), ...(b ? [mk(b, Math.max(2, size - n))] : [])]; for (const q of s.plan) { const n = q.j16 + q.j20, o = this.rnd() < .5 ? 0 : 1; q.o = o; q.lo = Math.max(1, n - 1 - o); q.hi = n + 2 - o; if (s.lv !== 'mid') this.fit(q); } if (this.C.hog) this.planEvent();
+  }
+  // 難度換了：還沒開打的敵人照新的難度重算數量。m 是中級的數量，cut 是作戰計畫已經先打下的
+  fit(q) { if (!q.m || q.solo) return; const t = q.m[0] + q.m[1], n = lvN(t, this.s.lv); q.j20 = Math.min(n, Math.round(q.m[1] * n / t)); q.j16 = n - q.j20; for (let i = 0; i < (q.cut || 0) && q.j16 + q.j20 > 1; i++) if (q.j16) q.j16--; else q.j20--; const k = q.j16 + q.j20; if (q.st) q.n0 = k; else { q.lo = Math.max(1, k - 1 - (q.o || 0)); q.hi = k + 2 - (q.o || 0); } }
+  level(lv) {
+    const s = this.s, a = s.lv; if (!RATE[lv] || a === lv || s.over) return false; s.lv = lv; s.red.f = Math.round(s.red.f * RATE[lv] / RATE[a]); for (const q of s.plan) this.fit(q); for (const b of s.battles || []) if (b.st === 'open' && !b.act && !b.kk && !b.sent) this.fit(b);
+    if (s.ev && !s.ev.act && !s.ev.air) this.evFit?.(s.ev); if (s.oki?.step === 1) s.oki.bm = lvN(6, lv); return true;
   }
   intel(z) { return this.s.plan.find(p => p.z === z) || null; }
   order(u, to) { const x = this.s.units[u]; if (this.s.phase !== 'plan' || x.n <= 0 || !(this.C.zones[to] || to === this.C.units[u].b)) return false; x.to = to === x.at ? null : to; return true; }
@@ -68,7 +75,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   at(z) { return Object.keys(this.C.units).filter(k => this.s.units[k].at === z && this.s.units[k].n > 0); }
   // 執行：雙方同時行動
   execute() {
-    const s = this.s; if (s.phase !== 'plan') return false; if (this.opsOn) this.opsSet(this.opsBest()); for (const u of Object.values(s.units)) { if (u.to) { u.at = u.to; u.to = null; } } s.log = []; s.battles = s.plan.map(p => ({ z: p.z, j16: p.j16, j20: p.j20, n0: p.j16 + p.j20, solo: p.solo || 0, st: 'open' })); s.phase = 'battle';
+    const s = this.s; if (s.phase !== 'plan') return false; if (this.opsOn) this.opsSet(this.opsBest()); for (const u of Object.values(s.units)) { if (u.to) { u.at = u.to; u.to = null; } } s.log = []; s.battles = s.plan.map(p => ({ z: p.z, j16: p.j16, j20: p.j20, n0: p.j16 + p.j20, solo: p.solo || 0, m: p.m, cut: p.cut, st: 'open' })); s.phase = 'battle';
     if (!this.C.hog) for (const b of s.battles) if (!this.at(b.z).length) this.unopposed(b); if (s.battles.every(b => b.st !== 'open')) this.finish(); return true;
   }
   open() { return this.s.battles.find(b => b.st === 'open') || null; }
@@ -83,7 +90,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     for (let i = 0, m = Math.min(st, b0 ? Math.ceil(n1 * .8) : n1); i < m && rn() > n0 * .4; i++) { sam++; if (rng() < (this.s.doc === 'shield' ? .37 : .3)) killR(); }
     for (const sh of A.filter(a => a.ships && a.am > 0)) for (let i = 0, m = Math.min(sh.am, sh.ships * 3); i < m && rn() > n0 * .4; i++) { nav++; nv[sh.k] = (nv[sh.k] || 0) + 1; if (rng() < .3) killR(); }
     for (let t = 0; t < 8 && bn() > b0 * .5 && rn() > n0 * .4; t++) {
-      const bp = A.reduce((s, a) => s + a.n * a.q, 0), rp = R.j16 * this.C.red.j16.q + R.j20 * this.C.red.j20.q, hit = p => Math.floor(p * .125 * (.4 + rng() * 1.2) + rng()), hr = hit(bp * lb), hb = hit(rp * lr * (this.s.doc === 'porcupine' ? .78 : 1));
+      const bp = A.reduce((s, a) => s + a.n * a.q, 0), rp = (R.j16 * this.C.red.j16.q + R.j20 * this.C.red.j20.q) * KQ[this.s.side][this.s.lv], hit = p => Math.floor(p * .125 * (.4 + rng() * 1.2) + rng()), hr = hit(bp * lb), hb = hit(rp * lr * (this.s.doc === 'porcupine' ? .78 : 1));
       for (let i = 0; i < hr && rn() > 0; i++) killR(); for (let i = 0; i < hb && bn() > 0; i++) { let r = rng() * bn(); const a = A.find(a => (r -= a.n) < 0); if (a) { a.n--; a.l++; } }
     }
     const win = b0 > 0 && rn() <= n0 * .4 || b0 > 0 && bn() > b0 * .5 && rn() / n0 < bn() / b0; return { win, nv, left: rn(), kills: n1 - rn(), lost: Object.fromEntries(A.filter(a => a.l).map(a => [a.k, a.l])), sam, nav };
@@ -117,7 +124,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     s.log.push({ z, win, how: 'ace', t: `雙機纏鬥：${win ? `擊落${this.C.red[this.C.ace.foe === 'j20' ? 'j20' : 'j16'].n} 領隊` : '座機被擊落'}`, d: `${this.C.zones[z].n}掌握度 ${win ? '+6' : '-6'}` });
   }
   // 特殊戰鬥（登陸戰、反潛、航艦決戰）交給參謀的勝算。制空越好、軍艦還在，越有把握
-  landOdds() { const s = this.s, n = s.units[this.C.sea].n; if (s.what === 'sub') return 55 + n * 8; if (s.what === 'oki') return this.okiOdds(s.oki.st === 'tw' ? 'tw' : 'jp'); if (s.what === 'front') return s.fr.pick ? this.frOdds(s.fr.pick) : Math.round(this.frSites().reduce((a, k) => a + this.frOdds(k, false), 0) / this.frSites().length); if (s.what === 'clash') return Math.round(clamp(this.air * .8 + s.units.f35c.n * 1.5 + n * 3, 10, 88)); return Math.round(clamp(2 + this.air * .8 + n * 4 + (this.C.hog ? (s.fl.sunk - s.fl.leak) * 2 + s.fl.hm * 4 - (s.raid?.done.para ? 6 : 0) : 0), 10, 90)); }
+  landOdds() { const s = this.s, n = s.units[this.C.sea].n, D = LVP[s.lv]; if (s.what === 'sub') return clamp(55 + n * 8 + D, 10, 90); if (s.what === 'oki') return this.okiOdds(s.oki.st === 'tw' ? 'tw' : 'jp'); if (s.what === 'front') return s.fr.pick ? this.frOdds(s.fr.pick) : Math.round(this.frSites().reduce((a, k) => a + this.frOdds(k, false), 0) / this.frSites().length); if (s.what === 'clash') return Math.round(clamp(this.air * .8 + s.units.f35c.n * 1.5 + n * 3 + D, 10, 88)); return Math.round(clamp(2 + this.air * .8 + n * 4 + (this.C.hog ? (s.fl.sunk - s.fl.leak) * 2 + s.fl.hm * 4 - (s.raid?.done.para ? 6 : 0) : 0) + D, 10, 90)); }
   // 帶進聯合戰場的戰況
   landing() { const s = this.s, m = s.sam.n + s.sam.c + s.sam.s; return { Initial_Air_Control: 100 - this.air, Taiwan_Air_Defense: m < 25 ? 'DAMAGED' : m < 45 ? 'FATIGUED' : 'INTACT', Red_Ammo_Stockpile: clamp(100 - s.red.lost, 40, 100), Coalition_Response_Hours: s.hours }; }
   // 灘頭雙方火力：制空越高，紅軍越難上岸
