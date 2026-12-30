@@ -628,3 +628,14 @@ body:not(:has(#hud:not([hidden]),#fhud:not([hidden]))) #now,body:has(#paused:not
 .tc #btns.asw>[data-a=msl] span{background:var(--ti) center top/60px 38px no-repeat;padding-top:37px;min-width:62px}
 .tc #btns.asw>[data-a=msl].dim>span{opacity:.55}
 @media(min-width:701px) and (min-height:521px){.mir #banner{top:268px}}
+/* 魚雷結果：打中是綠色大字，沒打中是灰色 */
+#tres{position:absolute;z-index:4;width:max-content;max-width:94vw;left:50%;top:calc(222px + env(safe-area-inset-top));transform:translateX(-50%) scale(.8);display:grid;justify-items:center;gap:5px;padding:9px 26px 10px;background:#3a444e;color:#fff;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .15s,transform .18s,visibility .15s;pointer-events:none}
+#tres.on{opacity:1;visibility:visible;transform:translateX(-50%)}#tres.ok{background:#127a42}
+#tres b{font-size:27px;font-weight:900;line-height:1.15}#tres small{font-size:13.5px;font-weight:600}#tres i{display:flex;gap:7px}#tres u{width:15px;height:15px;border-radius:50%;border:2px solid #fff}#tres u.on{background:#fff}
+#hud:has(#tres.on) :is(#banner,#tip){visibility:hidden!important}
+@media(max-height:520px){#tres{top:max(8px,env(safe-area-inset-top));padding:6px 20px 7px}#tres b{font-size:22px}}
+@media(min-width:701px) and (min-height:521px){.mir #tres{top:268px}}
+@media(prefers-reduced-motion:reduce){#tres{transition:none}}
+/* 反潛機下方按鈕：平常只留加力、找潛艦、浮標、魚雷；飛彈來襲才出現熱焰（同時開干擾） */
+.tc #btns.asw>:is([data-a=brake],[data-a=skill],[data-a=flare].no){display:none!important}
+.tc #btns.asw>[data-a=hard]{right:95px!important;bottom:78px!important}
