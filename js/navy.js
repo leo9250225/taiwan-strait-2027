@@ -1,5 +1,7 @@
 // 軍艦：伯克級、摩耶級、沱江級、巡邏艦依圖鑑參考圖重建；055、052D、海警船用同一組零件。艦艏朝 -z，海面 y = 0，單位公尺
 import { detail } from './scenery.js';
+import { photoTex } from './photo.js';
+import { SHIP } from './photo-ship.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import { body } from './armor.js';
@@ -140,6 +142,17 @@ vec3 c=diffuseColor.rgb;c*=.93+.07*h2(floor(vec2(q.x/6.,q.y/2.4)));c*=.9+.18*n2(
 const cache = {}, tex = {};
 function num(t, h, c) { const m = tex[t + c] ||= (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d'); g.font = '700 118px "Barlow Condensed",Arial Narrow,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(20,26,32,.85)'; g.fillText(t, 134, 72); g.fillStyle = c; g.fillText(t, 128, 67); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, depthWrite: false }); })(); return new THREE.Mesh(new THREE.PlaneGeometry(h * 2, h), m); }
 // k 艦型、no 舷號。遠處自動換簡化模型
+// 使用者給的實艦照片只有斜前一個角度：從船頭這一側看時直接用照片，從正側後方看才換回立體模型
+// 照片是由上往下拍的，水線斜斜的：[水線在船頭的 x、y，每一像素往上斜多少]，把它拉平才會浮在海面上
+const WL = { tuo: [215, 640, .33], burke: [115, 595, .25], maya: [105, 575, .245], patrol: [130, 565, .23] }, PG = {}, PM = {}, sP = V(0, 0, 0), sZ = V(0, 0, 0), sC = V(0, 0, 0), sS = V(1, 1, 1), sQ = new THREE.Quaternion(), UP = V(0, 1, 0);
+const seen = (o, cam) => { sP.setFromMatrixPosition(o.matrixWorld); sC.setFromMatrixPosition(cam.matrixWorld).sub(sP); sZ.set(0, 0, -1).transformDirection(o.matrixWorld); const a = Math.atan2(sC.x, sC.z), n = a - Math.atan2(sZ.x, sZ.z); return [a, Math.atan2(Math.sin(n), Math.cos(n))]; };
+function front(r, k) {
+  const [W, H0] = SHIP[k], [bx, by, sl] = WL[k], L = r.L, g = PG[k] ||= (() => { const s = L * .95 / W, P = [], U = [], N = []; for (const m of [1, -1]) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const w = m > 0 ? u : 1 - u, X = w * W, Y = (1 - v) * H0; P.push((X - W / 2) * s * m, (by - Y - (X - bx) * sl) * s - .4, 0); U.push(w, v); N.push(0, 1, 0); } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.boundingSphere = new THREE.Sphere(V(0, 0, 0), L); return G; })();
+  const m = PM[k] ||= (() => { const o = { map: photoTex(`img/p/${k}.webp`), transparent: true, alphaTest: .25, roughness: .85, envMapIntensity: .3 }, q = new THREE.MeshStandardMaterial({ ...o, color: '#c4c9cc' }); q.wreck = new THREE.MeshStandardMaterial({ ...o, color: '#1c1a18' }); return q; })(), t = m.map, p = new THREE.Mesh(g, m), all = []; let ok = 0; t.wait?.then(v => { ok = !!v; });
+  const use = (o, cam) => { if (!ok) return [0, 0, 0]; const [a, d] = seen(o, cam); return [Math.abs(d) < 1.72 ? 1 : 0, a, d]; };
+  r.traverse(o => { if (o.isMesh) all.push(o); }); for (const o of all) { o.onBeforeRender = (_, s, cam) => o.geometry.setDrawRange(0, use(r, cam)[0] ? 0 : Infinity); o.onBeforeShadow = () => o.geometry.setDrawRange(0, Infinity); }
+  p.renderOrder = 1; p.onBeforeRender = (_, s, cam) => { const [u, a, d] = use(r, cam); g.setDrawRange(d < 0 ? 6 : 0, u ? 6 : 0); p.matrixWorld.compose(sP, sQ.setFromAxisAngle(UP, a), sS.setFromMatrixScale(r.matrixWorld)); }; r.add(p); r.wait = t.wait;
+}
 export function vessel(k, no) {
   const o = cache[k] ||= (() => { const mk = l => { LO = l; const v = SH[k](); LO = 0; return v; }, a = mk(0), b = mk(1); return { ...a, q: 0, hi: merge(a.q), lo: merge(b.q) }; })(), r = new THREE.Group(), D = new THREE.LOD(); for (const [g, d] of [[o.hi, 0], [o.lo, o.L * 7]]) { const m = new THREE.Mesh(g, shipMat()); m.castShadow = m.receiveShadow = true; D.addLevel(m, d); } r.add(D); r.L = o.L;
   const tan = (y, z) => { const d = .8, a = o.h.side(y, z), nx = V(1, (a - o.h.side(y + d, z)) / d, (a - o.h.side(y, z + d)) / d).normalize(); return [a, nx]; };
@@ -147,5 +160,6 @@ export function vessel(k, no) {
   for (const s of [1, -1]) { if (no) { const m = num(no, o.nh, o.nc || '#f0f2f1'); if (o.n) { const [x, y, z, t] = o.n; m.position.set(x * s, y, z); m.rotation.order = 'YXZ'; m.rotation.set(t, s * H, 0); r.add(m); } else stick(m, o.ny, o.nz, s); }
     // 斜條：貼著船舷的曲面
     for (const [z0, w, c] of o.slash || []) { const g = tex['s' + k + c + s] ||= (() => { const P = [], n = 8, top = o.h.yd(z0) - .15, sl = .55, p = (i, j) => { const y = 1.05 + (top - 1.05) * i / n, z = z0 + j * w + (top - y) * sl; return [(o.h.side(y, z) + .05) * s, y, z]; }; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const a = p(i, j / 4), b = p(i, (j + 1) / 4), d = p(i + 1, j / 4), e = p(i + 1, (j + 1) / 4); P.push(...(s > 0 ? [a, d, b, b, d, e] : [a, b, d, b, e, d]).flat()); } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.computeVertexNormals(); return G; })(); r.add(new THREE.Mesh(g, tex['m' + c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: .7, side: 2 }))); } }
+  if (SHIP[k]) front(r, k);
   return r;
 }

@@ -22,7 +22,7 @@ const palm = (x, y, z, s, a) => { const Q = [cyl(.22 * s, .34 * s, 9 * s, '#6d5a
 const shopM = () => shopM.m ||= cityMat(3.4, 3.2, { color: '#fff', vertexColors: true, roughness: .86, metalness: .02 });
 
 // 花蓮：筆直四線道一路通到海，兩邊三四層老街屋、密密的直式招牌，路底是磚紅色拱窗大樓
-function street(g, h, cx, z0, z1, sd) {
+function street(g, h, cx, z0, z1, sd, plain) {
   const R = rng(sd), B = [], Q = [], SP = [], SU = [], H = (x, z) => h(x, z), mid = [[cx, z0], [cx, z1]];
   road(g, strip(h, mid, 34, '#8d8a84', .5)); road(g, strip(h, mid, 24, '#5d5f61', .66)); for (const o of [-.35, .35]) road(g, strip(h, mid.map(([x, z]) => [x + o, z]), .28, '#d9a92e', .74)); for (const o of [-6, 6]) for (let z = z0; z < z1 - 6; z += 12) Q.push(box(.22, .1, 5, '#e6e6e2', at(cx + o, H(cx + o, z + 3) + .74, z + 3)));
   for (let z = z0 + 60; z < z1; z += 120) for (let i = -5; i <= 5; i++) Q.push(box(1.1, .1, 3.6, '#e8e8e4', at(cx + i * 2.1, H(cx, z) + .74, z)));
@@ -37,8 +37,8 @@ function street(g, h, cx, z0, z1, sd) {
   for (const [o, z, c] of [[-4, z0 + 90, 0], [4, z0 + 210, 3], [-8, z0 + 330, 1]]) if (z < z1) Q.push(...car(cx + o, H(cx + o, z) + .7, z, PI / 2, CARS[c]));
   for (let z = z0 + 52; z < z1; z += 120) for (const s of [-1, 1]) { const x = cx + s * 14.8, y = H(x, z); Q.push(cyl(.14, .18, 7, '#9aa3a6', at(x, y + 3.5, z), 6), box(7, .16, .16, '#9aa3a6', at(x - s * 3.5, y + 6.8, z)), box(3, 1, .5, '#2f8a72', at(x - s * 6, y + 6.7, z)), ball(.26, '#ff5a3c', at(x - s * 7, y + 6.7, z - .3))); }
   // 路底：磚紅色大樓，兩個大拱窗
-  const y = H(cx, z0 - 34); B.push(box(58, 22, 18, '#dcd6cc', at(cx, y + 7, z0 - 36))); for (const e of [-1, 1]) { Q.push(box(60, 7, 1.2, '#b0604f', at(cx, y + 17, z0 - 36 + e * 9.4)), box(60, 1, 20, '#c9bdb0', at(cx, y + 21, z0 - 36))); for (const x of [-29, 0, 29]) Q.push(box(5, 21, 1.4, '#a85848', at(cx + x, y + 8, z0 - 36 + e * 9.5))); for (const x of [-14.5, 14.5]) for (const [k, l] of [[11, 0], [9.4, 1], [6.4, 2]]) for (const q of [-1, 1]) Q.push(box(Math.max(.5, 12 - k), 1.5, 1.3, '#b0604f', at(cx + x + q * (k + (12 - k) / 2), y + 9.4 + l * 1.5, z0 - 36 + e * 9.4))); }
-  put(g, B, shopM()); put(g, Q); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(SP, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(SU, 2)); G.computeVertexNormals(); g.add(new THREE.Mesh(G, signs()));
+  if (!plain) { const y = H(cx, z0 - 34); B.push(box(58, 22, 18, '#dcd6cc', at(cx, y + 7, z0 - 36))); for (const e of [-1, 1]) { Q.push(box(60, 7, 1.2, '#b0604f', at(cx, y + 17, z0 - 36 + e * 9.4)), box(60, 1, 20, '#c9bdb0', at(cx, y + 21, z0 - 36))); for (const x of [-29, 0, 29]) Q.push(box(5, 21, 1.4, '#a85848', at(cx + x, y + 8, z0 - 36 + e * 9.5))); for (const x of [-14.5, 14.5]) for (const [k, l] of [[11, 0], [9.4, 1], [6.4, 2]]) for (const q of [-1, 1]) Q.push(box(Math.max(.5, 12 - k), 1.5, 1.3, '#b0604f', at(cx + x + q * (k + (12 - k) / 2), y + 9.4 + l * 1.5, z0 - 36 + e * 9.4))); } }
+  put(g, B, plain || shopM()); put(g, Q); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(SP, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(SU, 2)); G.computeVertexNormals(); g.add(new THREE.Mesh(G, signs()));
 }
 // 街後面一片低矮街屋
 function blocks(g, h, cx, cz, w, d, n, sd, C = ['#e6e5df', '#d6d4cc', '#c9cbc8', '#ddd2c0'], RF = ['#a9aca9', '#8f9a94', '#9d5b48', '#5f7f78'], low = 0) {
@@ -72,4 +72,5 @@ function okinawa(g, h, touch) {
   for (let i = 0; i < (touch ? 90 : 190); i++) { const a = R() * PI * 2, d = Math.sqrt(R()), x = -1240 + Math.cos(a) * d * 250, z = 330 + Math.sin(a) * d * 100; LF.push(bush(4 + R() * 3.4, ['#35502a', '#2f4a27', '#41602f'][i % 3], at(x, h(x, z) + 1 + (1 - d) * 7, z))); }
   for (let i = 0; i < 26; i++) { const s = i % 3 ? 1 : -1, x = s * (950 + R() * 700), z = 258 + R() * 12; Q.push(...palm(x, h(x, z), z, .8 + R() * .5, R() * 6)); } put(g, LF, skin('leaf')); put(g, Q);
 }
+export { strip, road, street };
 export function coast(mp, h, touch) { const g = new THREE.Group(); (mp === 'oki' ? okinawa : hualien)(g, h, touch); return g; }
