@@ -17,7 +17,7 @@ export const SITES = {
   penghu: { n: '澎湖', x: 119.58, y: 23.57, dx: -44, dy: 14, z: 'penghu', base: 57, from: [118.6, 24.2], img: 'img/u_harp.webp', tag: '海峽的門戶', mini: 1, st: [{ s: 'wind', m: '風車海岸', at: 10, lim: 3, base: 58, px: [102, -50], kind: 'drone', n: 9, arms: ['stg'], cost: 0, t: '飛向風車旁的雷達站' }, { s: 'heart', m: '雙心石滬', at: 30, lim: 2, base: 58, px: [-102, 52], kind: 'heli', n: 8, arms: ['stg'], cost: 0, t: '要降落在石滬前的淺灘' }, { s: 'mag', m: '馬公港', at: 55, lim: 1, base: 60, px: [102, 52], kind: 'fleet', n: 4, arms: ['harp', 'tuoS'], cost: 0, t: '逼近馬公，要奪下海峽的門戶' }] }
 };
 // 竹圍漁港：首波之一。守不住，敵軍就推進到桃園車站，直接進巷戰
-Object.assign(SITES, { zhuwei: { n: '桃園竹圍漁港', x: 121.24, y: 25.12, dx: 10, dy: -22, z: 'north', base: 56, from: [120.1, 25.75], img: 'img/u_cm34.webp', tag: '桃園的海邊門戶', mini: 1, st: [{ s: 'zhu', m: '海湖海岸', at: 10, lim: 3, base: 58, px: [102, -50], kind: 'drone', n: 9, arms: ['ave', 'stg'], cost: 0, t: '飛向海邊樹林裡的雄三飛彈車' }, { s: 'zbr', m: '彩虹橋', at: 30, lim: 2, base: 58, px: [-102, -50], kind: 'heli', n: 8, arms: ['stg', 'ave', 'tc2'], cost: 0, t: '載著突擊隊，要搶橋和漁港碼頭' }, { s: 'zsand', m: '竹圍沙灘', at: 55, lim: 2, base: 58, px: [-102, 52], kind: 'shore', n: 8, arms: ['m1', 'cm'], cost: 0, t: '從漁港旁的沙灘上岸' }] } });
+Object.assign(SITES, { zhuwei: { n: '桃園', x: 121.24, y: 25.12, dx: 10, dy: -22, z: 'north', base: 56, from: [120.1, 25.75], img: 'img/u_cm34.webp', tag: '桃園的海邊門戶', mini: 1, st: [{ s: 'zhu', m: '海湖海岸', at: 10, lim: 3, base: 58, px: [102, -50], kind: 'drone', n: 9, arms: ['ave', 'stg'], cost: 0, t: '飛向海邊樹林裡的雄三飛彈車' }, { s: 'zbr', m: '彩虹橋', at: 30, lim: 2, base: 58, px: [-102, -50], kind: 'heli', n: 8, arms: ['stg', 'ave', 'tc2'], cost: 0, t: '載著突擊隊，要搶橋和漁港碼頭' }, { s: 'zsand', m: '竹圍沙灘', at: 55, lim: 2, base: 58, px: [-102, 52], kind: 'shore', n: 8, arms: ['m1', 'cm'], cost: 0, t: '從漁港旁的沙灘上岸' }] } });
 export const WAVES = { kinma: ['kinmen', 'matsu'], city: ['zhuwei', 'hsinchu', 'taichung', 'kaohsiung', 'penghu'], tao: ['taoyuan'], tpe: ['taipei'], hl: ['hualien'] };
 // 只有一個城市的攻擊波：直接進去選小戰場
 const ONE = { tpe: 'taipei', hl: 'hualien' };
@@ -78,7 +78,7 @@ export const Front = {
       if (k === 'taoyuan') { const R = RUNWAY[f.rw], h = w ? R.win - (f.all ? 2 : 0) : R.lose; s.hours = Math.max(1, s.hours + h); d = `${R.n}。${w ? `${d}，聯軍${h ? `${h < 0 ? '早' : '晚'} ${Math.abs(h)} 小時` : '準時到'}` : `聯軍晚 ${h + 3} 小時，北部掌握度 -8`}`; }
       L.push({ z: S.z, win: w, how: S.mini ? S.st.some(q => f.sb[q.s].me) ? 'self' : 'staff' : me ? how : 'staff', t: `${S.n}：${w ? '守住了' : kin ? '失守' : '遭突破'}`, d: `${S.mini ? `${f.sum}。` : me && how === 'self' ? `你親自守，守備度 ${f.hp}%。` : ''}${d}` });
     }
-    L.sort((a, b) => (b.how === 'self') - (a.how === 'self')); s.log = L; s.fr = { k: f.k, st: 'done' }; if (f.k === 'hl') s.frh = 1; else if (!kin) s.frc = { tao: 2, tpe: 3 }[f.k] || 1; if (L.some(l => !l.win && l.t.includes('竹圍漁港')) && this.streetGo('zw')) return L; s.phase = 'plan'; s.what = 'beach'; this.judge(); return L;
+    L.sort((a, b) => (b.how === 'self') - (a.how === 'self')); s.log = L; s.fr = { k: f.k, st: 'done' }; if (f.k === 'hl') s.frh = 1; else if (!kin) s.frc = { tao: 2, tpe: 3 }[f.k] || 1; if (L.some(l => !l.win && l.t.startsWith('桃園：')) && this.streetGo('zw')) return L; s.phase = 'plan'; s.what = 'beach'; this.judge(); return L;
   }
 };
 const $ = id => document.getElementById(id), img = s => `<img src="${s}" alt="">`;
