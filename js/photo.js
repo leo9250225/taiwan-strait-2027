@@ -5,11 +5,11 @@ import { P as CAM } from './photo-fit.js';
 const PI = Math.PI, TX = {}, loader = new THREE.TextureLoader();
 // 圖還沒到之前先給一塊底色，不會黑一下
 const blank = c => { const v = document.createElement('canvas'); v.width = v.height = 4; const g = v.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 4, 4); return v; };
-export const photoTex = (url, rep) => TX[url] ||= (() => { let done; const w = new Promise(r => { done = r; }), t = loader.load(url, () => { t.dispose(); done(1); }, undefined, () => done(0)); t.image = blank(/tree/.test(url) ? 'rgba(0,0,0,0)' : /z8|z20/.test(url) ? '#3a4048' : /p8a|p3c|mk54/.test(url) ? '#b4b9bc' : '#5b6249'); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wait = w; return t; })();
+export const photoTex = (url, rep) => TX[url] ||= (() => { let done; const w = new Promise(r => { done = r; }), t = loader.load(url, () => { t.dispose(); done(1); }, undefined, () => done(0)); t.image = blank(/tree/.test(url) ? 'rgba(0,0,0,0)' : /z8|z20/.test(url) ? '#3a4048' : /p8a|p3c|mk54|mh60|s70|e2k|kj6|kc46|tlam/.test(url) ? '#b4b9bc' : /sub093|ssn/.test(url) ? '#33373b' : /fujian|cvn/.test(url) ? '#7c8387' : '#5b6249'); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wait = w; return t; })();
 export const photoReady = () => Promise.all(Object.values(TX).map(t => t.wait));
 // 進作戰地圖後，一張一張先抓好，開戰時就有了
-let pre; export async function photoAhead() { if (pre) return; pre = 1; for (const k of 'man_tw grass tree wall1 wall2 roof brick fab sand paint steel skin lt2000 harp avenger ls2 himars gun20 z20 z8 altius df16 man_cn p3c p8a mk46 mk54'.split(' ')) { try { const r = await fetch(`img/m/${k}.webp`, { priority: 'low' }); await r.arrayBuffer(); } catch { return; } } }
-const MT = {}, mat = k => MT[k] ||= new THREE.MeshStandardMaterial({ map: photoTex(`img/m/${k}.webp`), roughness: /altius|mk/.test(k) ? .5 : /p8a|p3c/.test(k) ? .56 : .74, metalness: .08, color: /p8a|p3c/.test(k) ? new THREE.Color(.62, .63, .64) : new THREE.Color(1.22, 1.22, 1.2) });
+let pre; export async function photoAhead() { if (pre) return; pre = 1; for (const k of 'man_tw grass tree wall1 wall2 roof brick fab sand paint steel skin lt2000 harp avenger ls2 himars gun20 z20 z8 altius df16 man_cn p3c p8a mk46 mk54 sub093 mh60r s70c e2k ssn774 kj600 cj10 tlam kc46 fujian cvn73'.split(' ')) { try { const r = await fetch(`img/m/${k}.webp`, { priority: 'low' }); await r.arrayBuffer(); } catch { return; } } }
+const MT = {}, mat = k => MT[k] ||= new THREE.MeshStandardMaterial({ map: photoTex(`img/m/${k}.webp`), roughness: /altius|mk|cj10|tlam/.test(k) ? .5 : /p8a|p3c|e2k|kj6|kc46/.test(k) ? .56 : .74, metalness: .08, color: /mh60|s70|fujian|cvn/.test(k) ? new THREE.Color(.8, .81, .82) : /p8a|p3c|e2k|kj6|kc46/.test(k) ? new THREE.Color(.62, .63, .64) : new THREE.Color(1.22, 1.22, 1.2) });
 export class Kit {
   constructor(k, o) { Object.assign(this, { k, V: [], N: [], T: [] }, o); this.cam = CAM[k]; }
   // 各方向的貼圖座標（格內 1000×562.5）
@@ -60,3 +60,11 @@ export function photoRig(k, o) {
   put(G.h, r, Z); const t = r.turret = new THREE.Group(); t.position.copy(G.y); r.add(t); put(G.t, t, G.y.clone().negate()); const g = r.gun = new THREE.Group(); g.position.copy(G.p).sub(G.y); t.add(g); const lift = r.lift = o.lift || 0, i = new THREE.Group(); i.rotation.x = -lift; g.add(i); put(G.g, i, G.p.clone().negate()); g.rotation.x = lift; r.launch = g; r.lod = NOLOD; r.wait = M.map.wait; return r;
 }
 export function photoMesh(k, o, name = 'hull') { const G = GC[k + name] ||= (() => { const q = new Kit(k, o); o[name](q); return q.geo(); })(), m = new THREE.Mesh(G, mat(k)); m.castShadow = m.receiveShadow = true; m.wait = m.material.map.wait; return m; }
+// 機翼：每站 [離中線, 側面高度, 前緣, 後緣, 半厚, 俯視圖 v, 俯視圖前緣, 俯視圖後緣]
+export function foil(q, s, S) {
+  const C = [[0, 0], [.02, .42], [.1, .8], [.35, 1], [.7, .6], [1, .05]], N = 5, mix = (a, b, t) => a.map((h, i) => h + (b[i] - h) * t), R = []; for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < N; j++) R.push(mix(S[i], S[i + 1], j / N)); R.push(S.at(-1));
+  for (let i = 0; i < R.length - 1; i++) for (let c = 0; c < C.length - 1; c++) for (const w of [-1, 1]) {
+    const A = R[i], B = R[i + 1], pt = (r, k) => [r[2] + (r[3] - r[2]) * C[k][0], r[1] + w * r[4] * C[k][1], r[0] * s], at = p => { const t = (Math.abs(p[2]) - A[0]) / (B[0] - A[0]), r = mix(A, B, t), f = .05 + .9 * (p[0] - r[2]) / (r[3] - r[2] || 1); const e = [r[6] + (r[7] - r[6]) * f, r[5]], z = q.tm ? q.tm(e) : e; return [1000 + z[0], 562.5 + z[1]]; };
+    fit4(q, [pt(A, c), pt(A, c + 1), pt(B, c + 1), pt(B, c)], [c ? 0 : -.5, w, 0], { map: 'at', at });
+  }
+}

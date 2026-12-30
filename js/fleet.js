@@ -1,6 +1,9 @@
 // 雙方裝備庫：每一款機艦各有自己的外形、陣營與武器，任務只用代號取用。
 import * as THREE from 'three';
-import { M, at, box, cyl, ball, cone, prim, merge, loft, wing, missileGeo, duct, burner, nozzle, pilot, decal, buildCarrier } from './aircraft.js';
+import { M, at, box, cyl, ball, cone, prim, merge, loft, wing, missileGeo, duct, burner, nozzle, pilot, decal, deckCrew } from './aircraft.js';
+import { photoBody, spot } from './photo-units.js';
+import { photoCarrier } from './photo-big.js';
+import { mh60r, s70c } from './heli.js';
 import { vessel } from './navy.js';
 import { h6, wz7, gj11 } from './air.js';
 
@@ -63,21 +66,12 @@ export function f16() {
 }
 
 /* ---------- 支援機 ---------- */
-// E-2D／E-2K／空警-600：上單翼雙渦槳、背負圓盤雷達、四垂尾
-function awacs(cn) {
-  const g = G('aw' + cn, () => {
-    const L = 17.7, b = cn ? '#b4bcc0' : '#9da6ab', d = cn ? '#98a2a7' : '#838d93', q = [loft([[0, .1, .1, .1, -.1, 2, d], [1, .75, .7, .7, -.05, 2], [2.6, 1.05, 1.2, 1.05, 0, 2.1], [10, 1.05, 1.15, 1.05, 0, 2.1], [15, .6, .75, .5, .25, 2], [17.7, .2, .25, .2, .45, 2, d]], L, { color: b, seg: 20, sub: 3 }),
-      cyl(3.65, 3.65, .42, b, at(0, 3.05, 1.6), 40), cyl(2.4, 3.65, .2, b, at(0, 3.36, 1.6), 40), cyl(3.65, 2.4, .2, b, at(0, 2.74, 1.6), 40), box(.3, 1.7, 2, d, at(0, 1.95, 1.6)), box(1.5, .5, .06, '#11181d', at(0, .8, 1.75 - L / 2, -.7))];
-    for (const s of [1, -1]) { q.push(wing([{ x: .5, y: 1.05, le: 5.6, te: 9.4, th: .5 }, { x: 4, y: 1.1, le: 5.8, te: 9.2, th: .42 }, { x: 12.2, y: 1.35, le: 6.9, te: 8.6, th: .16 }], L, s, b, d), loft([[3.3, .4, .4, .4, .75, 2, d], [4.2, .58, .6, .62, .75, 2], [8.6, .5, .5, .55, .75, 2], [10.4, .15, .15, .15, .85, 2, d]], L, { x: 3.3 * s, color: b, seg: 14, sub: 2 }), cone(.32, .8, d, at(3.3 * s, .75, 3 - L / 2, -Math.PI / 2)),
-      wing([{ x: .2, y: .5, le: 15.2, te: 17.3, th: .2 }, { x: 4, y: 1.15, le: 15.6, te: 17.2, th: .12 }], L, s, b), wing([{ x: 4, y: 0, le: 15.6, te: 17.5, th: .12 }, { x: 4.02, y: 2.9, le: 15.9, te: 17.4, th: .08 }], L, s, d), wing([{ x: 1.7, y: .75, le: 15.7, te: 17.4, th: .1 }, { x: 1.72, y: 2.8, le: 16, te: 17.3, th: .07 }], L, s, d)); }
-    return merge(q);
-  });
-  const r = new THREE.Group(); put(g, M.foe, r); for (const s of [1, -1]) { const p = disc(2.05); p.position.set(3.3 * s, .75, 3.1 - 8.85); r.add(p); } return r;
-}
-// MH-60R：四葉主旋翼、右側尾旋翼、機腹搜索雷達、後三點起落架
-function mh60() {
-  const g = G('mh60', () => { const L = 16, c = '#7f898f', d = '#626c72'; return { h: merge([loft([[0, .3, .3, .3, -.5, 2.6, d], [1.2, .95, .7, .8, -.3, 2.8], [3, 1.15, 1.2, 1.05, 0, 3.4], [8, 1.15, 1.2, 1.05, 0, 3.4], [9.8, .6, .6, .6, .35, 2.4], [14.4, .3, .35, .3, .55, 2]], L, { color: c, seg: 18, sub: 2 }), loft([[3.6, .8, .3, .3, 1.4, 3], [5, 1, .55, .3, 1.4, 3], [8.4, .7, .35, .3, 1.3, 2.4]], L, { color: d, seg: 14, sub: 2 }), wing([{ x: 0, y: .4, le: 13.2, te: 14.9, th: .3 }, { x: .02, y: 3, le: 14.9, te: 16, th: .2 }], L, 1, c), box(4.4, .12, 1.1, d, at(0, .55, 14.9 - L / 2)), cyl(.18, .22, .9, d, at(0, 2.15, 5.6 - L / 2)), cyl(.75, .75, .35, '#cfd4d6', at(0, -1.15, 3 - L / 2), 20), cyl(.2, .2, .2, '#111', at(0, -1.1, 13.4 - L / 2, 0, 0, Math.PI / 2)), ...two(s => [cyl(.33, .33, .3, '#111', at(1.35 * s, -1.45, 3.1 - L / 2, 0, 0, Math.PI / 2)), box(.12, .8, .12, d, at(1.25 * s, -.95, 3.1 - L / 2)), cyl(.16, .16, 2.7, '#8f999e', at(1.75 * s, -.35, 5.6 - L / 2, Math.PI / 2), 10), box(.9, .12, .7, d, at(1.45 * s, -.05, 5.6 - L / 2))])]), g: loft([[.7, .45, .1, .1, .1, 2.4], [1.7, .92, .5, .2, .35, 2.6], [2.9, 1, .4, .2, .75, 2.8], [3.4, .6, .1, .1, 1, 2.4]], L, { seg: 14, sub: 2, crease: 2 }), r: merge([0, 1, 2, 3].map(i => box(7.9, .05, .5, '#1b1d1e', at(Math.cos(i * Math.PI / 2) * 4, 0, -Math.sin(i * Math.PI / 2) * 4, 0, i * Math.PI / 2)))) }; });
-  const r = new THREE.Group(); put(g.h, M.foe, r); r.add(new THREE.Mesh(g.g, M.glass)); r.rotor = put(g.r, M.plain, r); r.rotor.position.set(0, 2.62, -2.4); const t = disc(1.6); t.rotation.y = Math.PI / 2; t.position.set(.45, 2.9, 7.4); r.add(t); return r;
+// E-2D／E-2K／空警-600：照四視圖，八葉螺旋槳會轉
+let prop8; const SPIN = m => { m.onBeforeRender = () => { m.rotation.z = performance.now() * .021 % 6.2832; m.updateMatrixWorld(); }; return m; };
+function awacs(k) {
+  const r = new THREE.Group(), b = photoBody(k); r.add(b); r.wait = b.wait;
+  prop8 ||= merge([cone(.3, .62, '#26292b', at(0, 0, -.42, -Math.PI / 2)), cyl(.3, .3, .34, '#1f2224', at(0, 0, .04, Math.PI / 2), 18), ...Array.from({ length: 8 }, (_, i) => [[.72, '#23272a', .9, .24], [1.45, '#2b3034', .66, .3], [1.88, '#c9ab45', .16, .26]].map(([y, c, h, w]) => box(w, h, .05, c, new THREE.Matrix4().makeRotationZ(i * Math.PI / 4).multiply(at(0, y, 0, 0, .55, 0))))).flat()]);
+  for (const s of [1, -1]) { const p = SPIN(new THREE.Mesh(prop8, M.plain)), d = disc(1.98, '#1d2022', .16); p.position.set(...spot(k, 302, 304, 158 * s)); d.position.copy(p.position); r.add(p, d); } return r;
 }
 
 /* ---------- 艦艇 ---------- */
@@ -98,16 +92,18 @@ export function buildIzumo() {
   const m = put(merge(q), M.ship, r); m.castShadow = true; for (const [x, z, a] of [[-9, 62, .5], [-9, 84, .5]]) { const j = f35('B'); j.children.at(-1).visible = false; j.position.set(x, H + 1.9, z); j.rotation.y = a; r.add(j); } r.deckY = H; return r;
 }
 /* ---------- 潛艦 ---------- */
-// us：維吉尼亞級（帆罩無水平舵、泵噴）；否則 093B（帆罩水平舵）
-export function buildSub(us) {
-  const L = us ? 115 : 110, c = us ? '#23292d' : '#1f262b', r = new THREE.Group(), q = [loft([[0, .4, .4, .4, -1.6, 2], [3, 3.4, 3.4, 3.4, -1.6, 2], [9, 5.1, 5.1, 5.1, -1.6, 2], [us ? 88 : 80, 5.2, 5.2, 5.2, -1.6, 2], [L - 5, 1.8, 1.8, 1.8, -1.6, 2], [L, 1.4, 1.4, 1.4, -1.6, 2]], L, { color: c, seg: 24, sub: 3 }), loft([[34, .3, 3, 3, 5.4, 2.4], [36, 1.6, 3.4, 3.4, 5.4, 2.6], [43, 1.7, 3.4, 3.4, 5.4, 2.6], [49, .2, 3, 3, 5.4, 2]], L, { color: c, seg: 16, sub: 2 }), cyl(.25, .25, 6, '#59646a', at(0, 11, 40 - L / 2)), cyl(.18, .18, 4.4, '#59646a', at(.6, 10.4, 43 - L / 2)), wing([{ x: 0, y: -1, le: L - 14, te: L - 7, th: .8 }, { x: .02, y: 5.4, le: L - 11, te: L - 7, th: .4 }], L, 1, c)];
-  for (const s of [1, -1]) { q.push(wing([{ x: 1, y: -1.6, le: L - 14, te: L - 7, th: .7 }, { x: 7, y: -1.6, le: L - 11, te: L - 7, th: .3 }], L, s, c)); if (!us) q.push(wing([{ x: 1.2, y: 6, le: 37.5, te: 41.5, th: .5 }, { x: 6.4, y: 6, le: 38.6, te: 41.2, th: .25 }], L, s, c)); } if (us) q.push(cyl(2.5, 2.2, 5, c, at(0, -1.6, L / 2 - 3, Math.PI / 2), 24)); put(merge(q), G('subm', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .25 })), r); return r;
-}
+// 093B、維吉尼亞級：照四視圖，原點在水面，上甲板露出水面約 3 公尺
+export function buildSub(us) { const r = new THREE.Group(), b = photoBody(us ? 'ssn774' : 'sub093'); b.position.y = us ? -5.2 : -4.7; r.add(b); r.wait = b.wait; return r; }
 // 天弓三型／愛國者式傾斜發射車
 export function buildLauncher() { return G('sam', () => { const q = [box(3, 1.2, 11, '#4d5744', at(0, 1.6, 0)), box(2.9, 2.2, 2.4, '#56614b', at(0, 3, -4.6)), box(2.6, .8, .1, '#10171d', at(0, 3.5, -5.85))]; for (const s of [1, -1]) { for (let i = 0; i < 4; i++) q.push(cyl(.7, .7, .5, '#17191b', at(1.4 * s, .7, -3.8 + i * 2.6, 0, 0, Math.PI / 2), 12)); for (let k = 0; k < 2; k++) q.push(box(1.2, 1.2, 7.5, '#6a745c', at(.68 * s, 5 + k * 1.3, 1.4, .85))); } return merge(q); }).clone(); }
 
-// 福建艦與喬治·華盛頓號共用建造程式，甲板布局與艦島位置各自設定
-export const buildFujian = n => buildCarrier(n, 'cn'), buildWashington = (n = 0) => buildCarrier(n, 'us');
+// 福建艦、喬治·華盛頓號：甲板照俯視圖，彈射點與降落方向對準照片上的軌道和斜角跑道
+const CVG = { fujian: { cat: [13.6, -60], end: [6.5, -148], jbd: [13.6, -40.5], l0: [8, 152], l1: [-33.8, -66], zone: [[19, 33, -34, 0], [21, 34, 62, 74], [21, 33, 110, 122]] }, cvn73: { cat: [14.8, -60], end: [7.5, -148], jbd: [15, -42], l0: [6.7, 156], l1: [-29.5, -68], zone: [[20, 33, -34, 20], [21, 34, 78, 82], [22, 33, 120, 122]] } };
+function carrier(k, n) {
+  const r = photoCarrier(k), o = CVG[k], H = r.deckY, V = ([x, z]) => new THREE.Vector3(x, H, z), jb = put(G('jbd', () => box(9, .3, 5, '#6f777c', at(0, 0, 0))), M.plain, r); jb.position.set(o.jbd[0], H + 1.8, o.jbd[1]); jb.rotation.x = -.95; r.jbd = jb; if (n) deckCrew(r, H, n, ...o.cat, o.zone);
+  r.cat = V(o.cat); r.catYaw = Math.atan2(o.cat[0] - o.end[0], o.cat[1] - o.end[1]); r.land0 = V(o.l0); r.landDir = V(o.l1).sub(r.land0).normalize(); return r;
+}
+export const buildFujian = (n = 0) => carrier('fujian', n), buildWashington = (n = 0) => carrier('cvn73', n);
 
 /* ---------- 裝備表 ---------- */
 // k=行為類別 f 戰機 h 直升機 b 大型機 s 艦艇；aa=對空武器（空白代表沒有）；gun=有機砲／近迫武器
@@ -118,9 +114,10 @@ export const UNITS = {
   f16v: { nat: '台灣', k: 'f', n: 'F-16V', aa: 'AIM-120', gun: 1, build: f16 },
   f15ex: { nat: '美國', k: 'f', n: 'F-15EX', aa: 'AIM-120', gun: 1, build: () => f15('EX') },
   f15j: { nat: '日本', k: 'f', n: 'F-15J', aa: 'AAM-4B', gun: 1, build: () => f15('J') },
-  mh60r: { nat: '美國', k: 'h', n: 'MH-60R', gun: 1, build: mh60 },
-  e2d: { nat: '美國', k: 'b', n: 'E-2D 預警機', build: () => awacs(0) },
-  e2k: { nat: '台灣', k: 'b', n: 'E-2K 預警機', build: () => awacs(0) },
+  mh60r: { nat: '美國', k: 'h', n: 'MH-60R', gun: 1, build: () => mh60r() },
+  s70c: { nat: '台灣', k: 'h', n: 'S-70C 反潛直升機', gun: 1, build: () => s70c() },
+  e2d: { nat: '美國', k: 'b', n: 'E-2D 預警機', build: () => awacs('e2k') },
+  e2k: { nat: '台灣', k: 'b', n: 'E-2K 預警機', build: () => awacs('e2k') },
   shoup: { nat: '美國', k: 's', n: '伯克級「舒普號」', aa: '標準二型', gun: 1, build: () => vessel('burke', '86') },
   mccampbell: { nat: '美國', k: 's', n: '伯克級「麥坎貝爾號」', aa: '標準二型', gun: 1, build: () => vessel('burke', '85') },
   maya: { nat: '日本', k: 's', n: '摩耶級「摩耶號」', aa: '標準二型', gun: 1, build: () => vessel('maya', '179') },
@@ -130,8 +127,8 @@ export const UNITS = {
 // 各戰場的敵軍編成，出場時輪流取用
 export const FORCES = {
   us: { f: ['f35c', 'fa18e'], h: ['mh60r'], s: ['shoup', 'mccampbell'], b: ['e2d'] },
-  tw: { f: ['f16v'], h: ['mh60r'], s: ['tuo618', 'tuo619'], b: ['e2k'] },
+  tw: { f: ['f16v'], h: ['s70c'], s: ['tuo618', 'tuo619'], b: ['e2k'] },
   mix: { f: ['f16v', 'f35c'], h: ['mh60r'], s: ['shoup'], b: ['e2d'] },
   clash: { f: ['f35c', 'fa18e', 'f35b'], h: ['mh60r'], s: ['shoup', 'maya', 'mccampbell'], b: ['e2d'] },
 };
-export const RED = { kj600: () => awacs(1), h6k: () => h6(0), wz7, gj11, s055: no => vessel('s055', no), s052: no => vessel('s052', no), s071: no => vessel('s071', no), ccg: no => vessel('ccg', no), supply };
+export const RED = { kj600: () => awacs('kj600'), h6k: () => h6(0), wz7, gj11, s055: no => vessel('s055', no), s052: no => vessel('s052', no), s071: no => vessel('s071', no), ccg: no => vessel('ccg', no), supply };

@@ -322,52 +322,13 @@ export function buildBig(foe) {
   const r = new THREE.Group(); mesh(bigGeo[k], foe ? M.foe : M.ship, r).castShadow = false; return r;
 }
 
-/* ---------- 航艦 ---------- */
-// cn：福建艦（18，三條彈射軌、兩座右舷升降機）；us：喬治·華盛頓號（73，四條彈射軌、三右一左升降機、艦島靠後）
-export function buildCarrier(crewCount = 22, type = 'cn') {
-  const us = type === 'us';
-  const r = new THREE.Group(), H = 20;
-  const out = [[-15, -158], [15, -158], [19, -80], [27, -52], [38, -20], [39, 100], [30, 134], [23, 158], [-20, 158], [-34, 120], [-40, 40], [-39, -14], [-25, -66], [-17, -110]];
-  const sh = new THREE.Shape(out.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const dg = new THREE.ExtrudeGeometry(sh, { depth: 2.6, bevelEnabled: false }); dg.rotateX(-Math.PI / 2);
-  // 甲板貼圖
-  const cv = document.createElement('canvas'), S = 6.4; cv.width = 88 * S * 2 | 0; cv.height = 320 * S | 0; const g = cv.getContext('2d');
-  g.scale(cv.width / 88, S); g.translate(44, 160);
-  g.fillStyle = '#4b4f52'; g.fillRect(-44, -160, 88, 320);
+/* ---------- 航艦甲板人員與車輛 ---------- */
+// (cx, cz)：彈射位置；人員站在彈射位置旁與右舷停機區，避開艦島與跑道
+export function deckCrew(r, H, crewCount, cx, cz, zone) {
   let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${R() < .5 ? '18,18,20' : '122,126,128'},${R() * .13})`; g.fillRect(-44 + R() * 88, -160 + R() * 320, .3 + R() * 2.2, 1 + R() * 9); }
-  g.strokeStyle = 'rgba(20,22,24,.5)'; g.lineWidth = .1; for (let z = -160; z < 160; z += 8) { g.beginPath(); g.moveTo(-44, z); g.lineTo(44, z); g.stroke(); }
-  const a0 = [6, 156], a1 = [-31, -40]; // 斜角甲板
-  const ang = Math.atan2(a1[0] - a0[0], a0[1] - a1[1]);
-  g.save(); g.translate(...a0); g.rotate(ang);
-  g.fillStyle = 'rgba(28,29,31,.4)'; for (let i = 0; i < 34; i++) g.fillRect(-4 + R() * 7, -90 - R() * 20, .5, 26 + R() * 30);
-  g.fillStyle = '#e9eaea'; g.fillRect(-12.6, -198, .55, 200); g.fillRect(12, -198, .55, 200); for (let z = -190; z < 0; z += 13) g.fillRect(-.3, z, .6, 7.5);
-  g.strokeStyle = '#111416'; g.lineWidth = .32; for (const z of [-46, -58, -70, -82]) { g.beginPath(); g.moveTo(-13, z); g.lineTo(13, z); g.stroke(); }
-  g.fillStyle = '#d9b03a'; g.fillRect(-14, -198, .4, 200); g.fillRect(13.6, -198, .4, 200); g.restore();
-  const cat = (x, z0, z1) => { g.fillStyle = '#2b2d2f'; g.fillRect(x - .7, z1, 1.4, z0 - z1); g.fillStyle = '#c4c8ca'; g.fillRect(x - .12, z1, .24, z0 - z1); g.fillStyle = 'rgba(12,12,13,.45)'; g.fillRect(x - 5, z0 + 2, 10, 9); }; cat(7, -30, -152); cat(-9, -44, -150);
-  g.save(); g.translate(...a0); g.rotate(ang); cat(-9.5, -104, -196); if (us) cat(-1.5, -112, -196); g.restore();
-  g.strokeStyle = '#d9b03a'; g.lineWidth = .5; for (const [x, z] of us ? [[25, -30], [26, 18], [26, 108], [-38, 84]] : [[24, -10], [24, 66]]) g.strokeRect(x, z, 12, 17);
-  g.setLineDash([2, 1.6]); g.strokeStyle = '#c0392b'; g.beginPath(); g.moveTo(16.5, -40); g.lineTo(21, 20); g.lineTo(21, 130); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#eceded'; g.font = '700 13px "Barlow Condensed",Arial Narrow,sans-serif'; g.textAlign = 'center'; g.fillText(us ? '73' : '18', 0, -134);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const p = dg.attributes.position, uv = dg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 44) / 88, (160 - p.getZ(i)) / 320);
-  const dm = new THREE.MeshStandardMaterial({ map: tex, roughness: .86, metalness: .05 }), sm = new THREE.MeshStandardMaterial({ color: '#7f888e', roughness: .75 });
-  const deck = new THREE.Mesh(dg, [dm, sm]); deck.position.y = H - 2.6; deck.receiveShadow = true; r.add(deck);
-  const c = '#8f999f', d = '#6d777e', L = 304, G = [];
-  G.push(loft([[0, .5, 7, 3, 10.5, 3], [24, 7, 7, 13, 10.5, 2.6], [70, 15, 7, 14, 10.5, 3.4], [150, 18.5, 7, 14, 10.5, 5], [250, 18, 7, 14, 10.5, 5], [304, 15, 7, 12, 10.5, 6]], L, { color: c, seg: 28, sub: 3 }));
-  for (let i = 0; i < 12; i++) G.push(box(3, 3.4, 12, d, at(i % 2 ? 24 : -24, 14, -34 + i * 14)), box(8, .6, 12, d, at(i % 2 ? 27 : -29, 12.5, -34 + i * 14)));
-  // 艦島
-  const ix = 31, iz = us ? 78 : 34; if (us) G.push(box(9, 9, 30, c, at(ix, H + 4.5, iz)), box(8, 7, 20, c, at(ix, H + 12, iz - 3)), box(9, 1.4, 20.6, '#121a21', at(ix, H + 13.6, iz - 3)), box(7, 4, 13, c, at(ix, H + 17.5, iz - 4)), box(8, 1.2, 13.6, '#121a21', at(ix, H + 18.4, iz - 4)), cyl(.7, 1.6, 26, d, at(ix, H + 31, iz + 1), 8), ...[26, 31, 36].map((y, i) => box(10 - i * 2, .4, .5, d, at(ix, H + y, iz + 1))), box(7, .6, 5, '#a7b0b5', at(ix, H + 24, iz - 3, .3)), cyl(.8, 1.6, 22, d, at(ix, H + 11, iz + 27), 8), box(8, 3.4, .6, '#a7b0b5', at(ix, H + 23, iz + 27, .1)), ball(1.5, '#d9dddf', at(ix + 2, H + 20, iz + 9))); else G.push(box(11, 11, 34, c, at(ix, H + 5.5, iz)), box(10, 6, 24, c, at(ix, H + 14, iz - 2)), box(11.4, 1.5, 25, '#121a21', at(ix, H + 15.4, iz - 2)), box(8.4, 5, 15, c, at(ix, H + 19, iz - 3)), box(9.2, 1.3, 15.6, '#121a21', at(ix, H + 20.4, iz - 3)), box(7, 6, 10, c, at(ix, H + 24, iz)), cyl(.6, 2, 19, d, at(ix, H + 35, iz), 8),
-    ...[29, 33, 37, 41].map((y, i) => box(9 - i * 1.6, .4, .5, d, at(ix, H + y, iz))), box(.4, 5, 5, '#a7b0b5', at(ix - 5.2, H + 24, iz, 0, .4)), box(6, 7, 9, d, at(ix, H + 14, iz + 18)), ball(2, '#d9dddf', at(ix, H + 24, iz + 11)), ball(1.6, '#d9dddf', at(ix, H + 23, iz - 9)), ball(1.4, '#d9dddf', at(ix + 3, H + 19, iz + 18)));
-  for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) G.push(box(.1, .7, 1, '#1a232b', at(ix - 5.54, H + 3 + k * 3, iz - 13 + i * 3.1)));
-  for (const [x, z] of [[33, -14], [34, 118], [-35, 112], [-33, -36]]) G.push(cyl(1.4, 1.6, 2.4, c, at(x, 17.5, z)), cyl(.16, .16, 3.6, d, at(x, 19, z - 1.8, Math.PI / 2), 8));
-  mesh(merge(G), M.ship, r);
-  const jb = mesh(box(9.5, .3, 5, '#6f777c', at(0, 0, 0)), M.plain, r); jb.position.set(7, H + 1.8, -9.5); jb.rotation.x = -.95; r.jbd = jb; if (us) r.scale.set(1, 1, 1.05);
-  // 甲板人員與車輛
   const crew = [], col = ['#d8b32a', '#2f8a4b', '#2f8a4b', '#c23b2c', '#3769b0', '#e9e6dd'];
-  for (let i = 0; i < crewCount; i++) { const near = i < 6, x = near ? [14.5, 15.2, 16.1, -1, -1.8, 15][i] : 17 + R() * 7, z = near ? [-24, -28, -35, -26, -33, -44][i] : -30 + R() * 140, cc = col[i % 6]; const cp = (r, l, q, m) => prim(new THREE.CapsuleGeometry(r, l, 3, 8), q, m), cv = '#' + new THREE.Color(cc).multiplyScalar(.75).getHexString(); crew.push(cp(.2, .36, cv, at(x, H + 1.17, z, 0, 0, 0, [1.1, 1, .8])), cp(.095, .62, '#232c35', at(x - .12, H + .42, z, .12)), cp(.095, .62, '#232c35', at(x + .12, H + .42, z, -.12)), ball(.15, cv, at(x, H + 1.68, z)), box(.2, .07, .1, '#101418', at(x, H + 1.69, z - .11)), cp(.065, .46, cv, at(x + .3, H + (near ? 1.55 : 1.12), z, 0, 0, near ? -.6 : .2)), cp(.065, .46, cv, at(x - .29, H + 1.12, z, .2, 0, -.18))); }
-  for (const [x, z] of [[21, -8], [19, 60]]) crew.push(box(2, 1.1, 4, '#d8b32a', at(x, H + .9, z)), box(1.9, .5, 1, '#1b1f22', at(x, H + 1.6, z - .7)), ...[-1, 1].flatMap(a => [-1.2, 1.2].map(b => cyl(.4, .4, .3, '#111', at(x + a, H + .4, z + b, 0, 0, Math.PI / 2)))));
+  for (let i = 0; i < crewCount; i++) { const near = i < 6, q = zone[i % zone.length], x = near ? cx + [7.5, 8.2, 9.1, -8, -8.8, 8][i] : q[0] + R() * (q[1] - q[0]), z = near ? cz + [6, 2, -5, 4, -3, -14][i] : q[2] + R() * (q[3] - q[2]), cc = col[i % 6]; const cp = (r, l, q, m) => prim(new THREE.CapsuleGeometry(r, l, 3, 8), q, m), cv = '#' + new THREE.Color(cc).multiplyScalar(.75).getHexString(); crew.push(cp(.2, .36, cv, at(x, H + 1.17, z, 0, 0, 0, [1.1, 1, .8])), cp(.095, .62, '#232c35', at(x - .12, H + .42, z, .12)), cp(.095, .62, '#232c35', at(x + .12, H + .42, z, -.12)), ball(.15, cv, at(x, H + 1.68, z)), box(.2, .07, .1, '#101418', at(x, H + 1.69, z - .11)), cp(.065, .46, cv, at(x + .3, H + (near ? 1.55 : 1.12), z, 0, 0, near ? -.6 : .2)), cp(.065, .46, cv, at(x - .29, H + 1.12, z, .2, 0, -.18))); }
+  for (const [x, z] of [[21, -8], [22, 72]]) crew.push(box(2, 1.1, 4, '#d8b32a', at(x, H + .9, z)), box(1.9, .5, 1, '#1b1f22', at(x, H + 1.6, z - .7)), ...[-1, 1].flatMap(a => [-1.2, 1.2].map(b => cyl(.4, .4, .3, '#111', at(x + a, H + .4, z + b, 0, 0, Math.PI / 2)))));
   mesh(merge(crew), M.plain, r);
-  r.deckY = H; r.cat = new THREE.Vector3(7, H, -30); r.land0 = new THREE.Vector3(a0[0], H, a0[1]); r.landDir = new THREE.Vector3(a1[0] - a0[0], 0, a1[1] - a0[1]).normalize(); return r;
 }
 

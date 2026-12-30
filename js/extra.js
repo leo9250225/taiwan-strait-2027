@@ -51,7 +51,6 @@ Object.assign(FL.UNITS, {
 Object.assign(FL.FORCES, { red: { f: ['j16', 'j20'], h: ['j16'], s: ['r052', 'r055'], b: ['h6r'] }, redsea: { f: ['j15r', 'j35r'], h: ['j15r'], s: ['r055', 'r052'], b: ['kj'] } });
 
 /* ---------- 支援機 ---------- */
-export { jetliner } from './air.js';
 // 反潛機：照四視圖做的 P-8A、P-3C；P-3C 四具 4 葉螺旋槳會轉
 let propG; const spin = m => { m.onBeforeRender = () => { m.rotation.z = performance.now() * .021 % 6.2832; m.updateMatrixWorld(); }; return m; };
 export function p8a() { const r = new THREE.Group(), b = photoBody('p8a'); r.add(b); r.wait = b.wait; return r; }

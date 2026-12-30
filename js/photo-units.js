@@ -1,5 +1,6 @@
 // 照四視圖量出來的武器車與 20 公厘機砲。座標：u 往車尾、v 往下（側面照像素）、x 往車右
-import { fit4, photoRig, photoMesh } from './photo.js';
+import { fit4, foil, photoRig, photoMesh } from './photo.js';
+import { BIG } from './photo-big.js';
 const bx = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], DKF = { f: 1 };
 // 支腳：橫樑、立柱、撐桿、腳盤
 const jack = (q, u, v0, v1, g, x, w = 22) => q.two(bx(u - w / 2, v0, u + w / 2, v1), x - 13, x + 13).two(bx(u - w * .45, v0 + 8, u + w * .45, v0 + 30), 40, x - 12).tub([u, v1 - 5, x], [u, g - 8, x], 7, { n: 10 }).tub([u, v1 - 5, -x], [u, g - 8, -x], 7, { n: 10 }).two([[u - 13, g - 9], [u + 13, g - 9], [u + 20, g], [u - 20, g]], x - 18, x + 18);
@@ -122,19 +123,12 @@ const S = { top: 'side' }, F = {
   mk46: { K: .0029, c0: 500, y0: 282, g: 420, dk: [1880, 292], hull(q) { fish(q, [[55.6, 281.8, 282.2, .2], [56.5, 276, 288, 5], [59, 262, 302, 19], [66, 249, 315, 33], [80, 236, 329, 46], [105, 223, 341, 59], [142, 216, 347, 65.5], [650, 216, 347, 65.5], [700, 219, 344, 62], [760, 229, 334, 52], [820, 243, 321, 39], [880, 259, 306, 23]], 282, [785, 805, 872, 95]); } },
   mk54: { K: .0031, c0: 500, y0: 282, g: 420, dk: [1880, 292], hull(q) { fish(q, [[64.6, 281.8, 282.2, .2], [65.5, 276, 288, 5], [68, 262, 302, 19], [75, 251, 314, 31], [90, 239, 326, 44], [115, 228, 337, 55], [155, 222, 343, 60.5], [660, 222, 343, 60.5], [710, 225, 339, 57], [770, 235, 330, 47], [820, 245, 319, 37], [880, 259, 305, 23]], 282, [787, 812, 867, 92]); } }
 };
-// 機翼：每站 [離中線, 側面高度, 前緣, 後緣, 半厚, 俯視圖 v, 俯視圖前緣, 俯視圖後緣]
-function foil(q, s, S) {
-  const C = [[0, 0], [.02, .42], [.1, .8], [.35, 1], [.7, .6], [1, .05]], N = 5, mix = (a, b, t) => a.map((h, i) => h + (b[i] - h) * t), R = []; for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < N; j++) R.push(mix(S[i], S[i + 1], j / N)); R.push(S.at(-1));
-  for (let i = 0; i < R.length - 1; i++) for (let c = 0; c < C.length - 1; c++) for (const w of [-1, 1]) {
-    const A = R[i], B = R[i + 1], pt = (r, k) => [r[2] + (r[3] - r[2]) * C[k][0], r[1] + w * r[4] * C[k][1], r[0] * s], at = p => { const t = (Math.abs(p[2]) - A[0]) / (B[0] - A[0]), r = mix(A, B, t), f = .05 + .9 * (p[0] - r[2]) / (r[3] - r[2] || 1); return [1000 + r[6] + (r[7] - r[6]) * f, 562.5 + r[5]]; };
-    fit4(q, [pt(A, c), pt(A, c + 1), pt(B, c + 1), pt(B, c)], [c ? 0 : -.5, w, 0], { map: 'at', at });
-  }
-}
 // 魚雷：圓身、十字尾翼、兩組反轉螺旋槳
 function fish(q, S, c, [a, b, d, h]) {
   q.loft(S.map(r => [...r, 2]), { at: p => q.side([p[0], c + (Math.hypot(p[1] - c, p[2]) ? Math.atan2(p[1] - c, Math.abs(p[2])) / 1.5708 * Math.hypot(p[1] - c, p[2]) * .93 : 0)]), n: 30 });
   const F = p => q.side([p[0], c - Math.hypot(p[1] - c, p[2]) * .95]); for (const [y, x] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const e of [-1.5, 1.5]) { const P = [[a, 46], [b, h], [d, h], [d, 22]].map(([u, r]) => [u, c + y * r + (x ? e : 0), x * r + (y ? e : 0)]); q.fin(...P, { map: 'at', at: p => F([p[0], p[1], p[2]]) }); }
   q.tub([880, c, 0], [936, c, 0], 22, { map: 'side', n: 20 }, 13); for (const [u, r, t] of [[896, 50, 1], [922, 45, -1]]) for (let i = 0; i < 7; i++) { const A = (i + .5 * (t > 0)) / 7 * 6.2832, C = Math.cos(A), D = Math.sin(A), p = (R, w) => [u + 9 * w * t, c + D * R - C * 8 * w, C * R + D * 8 * w]; q.fin(p(16, -1), p(r, -.8), p(r, .8), p(16, 1), { map: [1898, 250] }); }
 }
+Object.assign(F, BIG);
 export const photoBody = k => photoMesh(k, F[k]);
 export const spot = (k, u, v, x = 0) => { const o = F[k]; return [x * o.K, (o.y0 - v) * o.K, (u - o.c0) * o.K]; };

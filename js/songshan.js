@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import { cityMat, buildTower101, ridge, fbm } from './world.js';
-import { f16v, jetliner } from './extra.js';
+import { f16v } from './extra.js';
+import { jetliner } from './air.js';
 const { M, at, box, cyl, prim, merge, mesh } = A, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function buildSongshan(touch) {
