@@ -28,7 +28,7 @@ const HOLD = 60, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), n2 = (n, u) =
 // 小戰場：at 敵軍幾分鐘後到、lim 最多放過幾個、base 守軍自己守住的底數、px 地圖上的位置。晚到就先被突破，初級每 9 分鐘 1 個、中級 5 分鐘、高級 4 分鐘，打一場 15 分鐘，三處守住兩處就算守住
 export const FIGHT = 15, LATE = { easy: 9, mid: 5, hard: 4 }, WALK = { 'hall-runway': 5, 'beach-runway': 10, 'beach-hall': 10, hall: 5, runway: 5, beach: 15, 'gov-stn': 5, 'gov-tower': 15, 'stn-tower': 15, gov: 5, stn: 5, tower: 15, 'base-street': 10, 'port-street': 5, 'base-port': 10, 'kcity-zy': 10, 'kcity-kport': 5, 'kport-zy': 15, zy: 5, kcity: 5, kport: 10, 'zbr-zhu': 10, 'zbr-zsand': 5, 'zhu-zsand': 15, zhu: 5, zbr: 5, zsand: 10, 'fab-hbase': 10, 'hbase-nan': 5, 'fab-nan': 15, fab: 5, hbase: 5, nan: 10, 'cck-lib': 10, 'lib-tport': 5, 'cck-tport': 15, cck: 5, lib: 5, tport: 10, 'juk-vil': 10, 'juk-kbeach': 5, 'kbeach-vil': 15, vil: 5, juk: 5, kbeach: 10, 'mport-stone': 10, 'mport-tears': 5, 'stone-tears': 15, stone: 5, mport: 5, tears: 10, 'heart-wind': 10, 'heart-mag': 5, 'mag-wind': 15, wind: 5, heart: 5, mag: 10, base: 5, street: 5, port: 10 }, walk = (a, b) => a === b ? 0 : WALK[a ? [a, b].sort().join('-') : b];
 // 失守的後果，事先寫給玩家看
-export const LOSE = { zhuwei: '敵軍推進到桃園車站，進入巷戰', kinmen: '之後紅方每回合多 1 架', matsu: '之後紅方每回合多 1 架', hsinchu: '晶片停產，聯軍晚 3 小時', taichung: '損失經國號 2 架', kaohsiung: '南部天弓毀損 8 枚', penghu: '澎湖空域掌握度 -12', taoyuan: '聯軍晚 3 小時，北部掌握度 -8', taipei: '政府轉移指揮所，聯軍晚 3 小時，北部掌握度 -10', hualien: '損失 F-16V 2 架' };
+export const LOSE = { zhuwei: '敵軍推進到桃園車站，進入巷戰', kinmen: '之後紅方每回合多 1 架', matsu: '之後紅方每回合多 1 架', hsinchu: '晶片停產，聯軍晚 3 小時', taichung: '損失經國號 2 架', kaohsiung: '南部天弓毀損 8 枚', penghu: '澎湖空域掌握度 -12', taoyuan: '聯軍晚 3 小時，敵軍衝進航廈', taipei: '政府轉移指揮所，聯軍晚 3 小時，北部掌握度 -10', hualien: '損失 F-16V 2 架' };
 export const Front = {
   frStart(k) { const s = this.s; s.fr = { k, pick: '', step: 0, hp: 100, note: '', n: 0 }; s.phase = 'land'; s.what = 'front'; s.plan = []; s.evp = null; if (ONE[k]) this.frPick(ONE[k]); },
   frSites() { return WAVES[this.s.fr.k]; },
@@ -78,7 +78,7 @@ export const Front = {
       if (k === 'taoyuan') { const R = RUNWAY[f.rw], h = w ? R.win - (f.all ? 2 : 0) : R.lose; s.hours = Math.max(1, s.hours + h); d = `${R.n}。${w ? `${d}，聯軍${h ? `${h < 0 ? '早' : '晚'} ${Math.abs(h)} 小時` : '準時到'}` : `聯軍晚 ${h + 3} 小時，北部掌握度 -8`}`; }
       L.push({ z: S.z, win: w, how: S.mini ? S.st.some(q => f.sb[q.s].me) ? 'self' : 'staff' : me ? how : 'staff', t: `${S.n}：${w ? '守住了' : kin ? '失守' : '遭突破'}`, d: `${S.mini ? `${f.sum}。` : me && how === 'self' ? `你親自守，守備度 ${f.hp}%。` : ''}${d}` });
     }
-    L.sort((a, b) => (b.how === 'self') - (a.how === 'self')); s.log = L; s.fr = { k: f.k, st: 'done' }; if (f.k === 'hl') s.frh = 1; else if (!kin) s.frc = { tao: 2, tpe: 3 }[f.k] || 1; if (L.some(l => !l.win && l.t.startsWith('桃園：')) && this.streetGo('zw')) return L; s.phase = 'plan'; s.what = 'beach'; this.judge(); return L;
+    L.sort((a, b) => (b.how === 'self') - (a.how === 'self')); s.log = L; s.fr = { k: f.k, st: 'done' }; if (f.k === 'hl') s.frh = 1; else if (!kin) s.frc = { tao: 2, tpe: 3 }[f.k] || 1; if (L.some(l => !l.win && l.t.startsWith('桃園：')) && this.streetGo('zw')) return L; if (L.some(l => !l.win && l.t.startsWith('桃園機場：')) && this.streetGo('ap')) return L; s.phase = 'plan'; s.what = 'beach'; this.judge(); return L;
   }
 };
 const $ = id => document.getElementById(id), img = s => `<img src="${s}" alt="">`;
