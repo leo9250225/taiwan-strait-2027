@@ -629,13 +629,19 @@ body:not(:has(#hud:not([hidden]),#fhud:not([hidden]))) #now,body:has(#paused:not
 .tc #btns.asw>[data-a=msl].dim>span{opacity:.55}
 @media(min-width:701px) and (min-height:521px){.mir #banner{top:268px}}
 /* 魚雷結果：打中是綠色大字，沒打中是灰色 */
-#tres{position:absolute;z-index:4;width:max-content;max-width:94vw;left:50%;top:calc(222px + env(safe-area-inset-top));transform:translateX(-50%) scale(.8);display:grid;justify-items:center;gap:5px;padding:9px 26px 10px;background:#3a444e;color:#fff;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .15s,transform .18s,visibility .15s;pointer-events:none}
-#tres.on{opacity:1;visibility:visible;transform:translateX(-50%)}#tres.ok{background:#127a42}
-#tres b{font-size:27px;font-weight:900;line-height:1.15}#tres small{font-size:13.5px;font-weight:600}#tres i{display:flex;gap:7px}#tres u{width:15px;height:15px;border-radius:50%;border:2px solid #fff}#tres u.on{background:#fff}
-#hud:has(#tres.on) :is(#banner,#tip){visibility:hidden!important}
-@media(max-height:520px){#tres{top:max(8px,env(safe-area-inset-top));padding:6px 20px 7px}#tres b{font-size:22px}}
-@media(min-width:701px) and (min-height:521px){.mir #tres{top:268px}}
-@media(prefers-reduced-motion:reduce){#tres{transition:none}}
+.tres{position:absolute;z-index:6;width:max-content;max-width:94vw;left:50%;top:calc(222px + env(safe-area-inset-top));transform:translateX(-50%) scale(.8);display:grid;justify-items:center;gap:5px;padding:9px 26px 10px;background:#3a444e;color:#fff;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .15s,transform .18s,visibility .15s;pointer-events:none}
+.tres.on{opacity:1;visibility:visible;transform:translateX(-50%)}.tres.ok{background:#127a42}
+.tres b{font-size:27px;font-weight:900;line-height:1.15}.tres small{font-size:13.5px;font-weight:600}.tres i{display:flex;gap:7px}.tres u{width:15px;height:15px;border-radius:50%;border:2px solid #fff}.tres u.on{background:#fff}
+#hud:has(.tres.on) :is(#banner,#tip),#fhud:has(.tres.on) :is(#ftip,#fwarn){visibility:hidden!important}
+@media(max-height:520px){.tres{top:max(8px,env(safe-area-inset-top));padding:6px 20px 7px}.tres b{font-size:22px}}
+@media(min-width:701px) and (min-height:521px){.mir .tres{top:268px}}
+@media(prefers-reduced-motion:reduce){.tres{transition:none}}
 /* 反潛機下方按鈕：平常只留加力、找潛艦、浮標、魚雷；飛彈來襲才出現熱焰（同時開干擾） */
 .tc #btns.asw>:is([data-a=brake],[data-a=skill],[data-a=flare].no){display:none!important}
 .tc #btns.asw>[data-a=hard]{right:95px!important;bottom:78px!important}
+
+/* 海陸空：選戰場、五個崗位 */
+#coop .xq .xp:has([data-a=map]){grid-template-columns:repeat(3,1fr)!important}
+@media(orientation:portrait) and (max-width:700px){#coop .xr:has(.x4) .xq .xp:has([data-a=bt]){grid-template-columns:repeat(4,1fr);gap:5px}#coop .xr:has(.x4) .xq .xp button{padding:0 2px;font-size:14px}#coop .x5 button{min-height:44px}#coop .x5 button i{height:44px}#coop .xr:has(.x5){gap:8px}#coop .x4 button small{white-space:nowrap}}
+@media(max-height:520px) and (orientation:landscape){#coop .x5 div{grid-template-columns:repeat(5,1fr);gap:4px}#coop .x5 button i,#coop .x5 button small{display:none}#coop .x5 button{flex-direction:column;justify-content:center;padding:2px 0;gap:0;min-height:44px}#coop .x5 button>span{flex:none}#coop .xr:has(.x4){gap:6px}#coop .xr:has(.x4) .xq{gap:6px 10px}#coop .xr:has(.x4) .xn:empty{display:none}#coop .xr:has(.x4) .xq .xp button{min-height:36px}}
+@media(min-width:701px) and (min-height:521px){#coop .x5 div{display:grid;gap:4px}#coop .x5 button{min-height:46px}#coop .x5 button i{height:46px}#coop .x5 button small+small{display:none}#coop .xr:has(.x5){gap:8px;width:min(760px,100%)}#coop .xr:has(.x5) .xq{gap:8px}#coop .xr:has(.x5) .xq .xp:has([data-a=bt]){grid-template-columns:repeat(7,1fr)}#coop .xr:has(.x5) .xq .xp button{min-height:38px;padding:0 4px}}

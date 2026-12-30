@@ -1,3 +1,4 @@
+import { card } from './guide.js';
 import { fastTap, HOLD } from './tap.js';
 import * as NOW from './now.js';
 import { turnTip } from './media.js';
@@ -121,7 +122,7 @@ function done(k) { if (!G.man || G.man[k] || W_().man[k] === 0) return; G.man[k]
 const MANS = () => { const w = W_().man; return MAN.filter(m => w[m[0]] !== 0).map(m => w[m[0]] ? [m[0], w[m[0]], m[2]] : m); };
 function drawMan() { const n = Object.keys(G.man).length, L = MANS(); G.mn = n + '/' + L.length; $('manc').textContent = '飛行動作 ' + G.mn; $('pausedk').lastElementChild.textContent = '動作 ' + G.mn; $('manl').innerHTML = L.map(m => `<li data-k="${m[2] || ''}" class="${G.man[m[0]] ? 'ok' : ''}"><span>${m[1]}</span><kbd>${G.man[m[0]] ? '✓' : m[2] || ''}</kbd></li>`).join(''); }
 // 魚雷結果的大字卡：ok 打中、dots 已打中／需要次數
-$('banner').insertAdjacentHTML('afterend', '<div id="tres" role="status"></div>'); let verT; function verdict(ok, t, sub, dots) { const b = $('tres'); b.innerHTML = `<b>${t}</b>${dots ? `<i>${Array.from({ length: dots[1] }, (_, i) => `<u class="${i < dots[0] ? 'on' : ''}"></u>`).join('')}</i>` : ''}<small>${sub}</small>`; b.className = 'on' + (ok ? ' ok' : ''); clearTimeout(verT); verT = setTimeout(() => b.className = '', 3000); }
+$('banner').insertAdjacentHTML('afterend', '<div id="tres" class="tres" role="status"></div>'); const verdict = (...a) => card($('tres'), ...a);
 let banT; function banner(t, good, sub) { const b = $('banner'); b.textContent = t; if (sub) { const s = document.createElement('small'); s.textContent = sub; b.append(s); } b.className = 'on' + (good ? ' good' : ''); clearTimeout(banT); banT = setTimeout(() => b.className = good ? 'good' : '', 2300); }
 function feed(t) { const p = document.createElement('p'); p.textContent = t; $('feed').prepend(p); while ($('feed').children.length > (touch ? 1 : 5)) $('feed').lastChild.remove(); setTimeout(() => p.remove(), touch ? 3000 : 5000); }
 let tipT; function tip(t, s = 5) { $('tip').textContent = t; clearTimeout(tipT); if (s) tipT = setTimeout(() => $('tip').textContent = '', s * 1000); }

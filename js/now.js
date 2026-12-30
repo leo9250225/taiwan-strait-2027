@@ -31,4 +31,11 @@ export function ship(s, root, touch) {
   if (s.lock >= 1 && s.ammo > 0 && s.cd <= 0) return go(`打得到，${f.s}`, f); if (s.gun) return go(`打得到，${g.s}`, g); if (s.lock >= 1) return go(s.ammo < 1 ? '飛彈用完，靠近用艦砲' : '裝填中'); if (s.lock > 0) return go('鎖定中，不要移開');
   if (!N) return hide(); if (Math.abs(N.yaw) > .12) return go(`${N.n}在${side(N.yaw)}邊，${touch ? '手指往' + side(N.yaw) + '滑' : '往' + side(N.yaw) + '轉'}`); return N.d > 3200 ? go(`${N.n}${far(N.d - 3200)}，往前開`) : go(`對準${N.n}`);
 }
+// 潛艦：s = { seen 被發現, dive 深潛中, cm, inc 魚雷或反潛飛彈來襲, lock, ammo, cd, near { d, yaw, n } }
+export function sub(s, root, touch) {
+  const k = put(root, touch), go = (t, b) => show(t, b?.b), N = s.near, f = k('fire'), c = k('cm'); if (s.dive) return go('深潛中，換個位置再上來'); if ((s.inc || s.seen) && s.cm > 0 && !s.cc) return go(s.inc ? `敵彈來襲，${c.s}` : `被發現了，${c.s}`, c);
+  if (s.run < 6000) return go(`魚雷追擊中，還有 ${Math.round(s.run / 10) * 10} 公尺`);
+  if (s.lock >= 1) return s.ammo < 1 ? go('魚雷用完，等補充') : s.cd > 0 ? go(`裝填中 ${Math.ceil(s.cd)} 秒`) : go(`打得到，${f.s}`, f); if (s.lock > 0) return go('鎖定中，不要移開');
+  if (!N) return hide(); if (Math.abs(N.yaw) > .12) return go(`${N.n}在${side(N.yaw)}邊，${touch ? '手指往' + side(N.yaw) + '滑' : '往' + side(N.yaw) + '轉'}`); return N.d > 2400 ? go(`${N.n}${far(N.d - 2400)}，往前開`) : go(`對準${N.n}`);
+}
 export { wrap };

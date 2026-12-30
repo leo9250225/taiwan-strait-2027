@@ -244,3 +244,5 @@ export function placeSite(f, k, ox, oz, push = 0, opt = {}) {
 }
 // 外島守軍的單管 20 公厘機砲
 export const gun20 = () => { const r = photoUnit('gun20'); r.scale.setScalar(1.1); return r; };
+// 給聯合作戰的花蓮、沖繩用
+export { put, skin, bush, car, rng, village, downtown };
