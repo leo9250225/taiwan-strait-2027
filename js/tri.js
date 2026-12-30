@@ -66,14 +66,19 @@ export class Tri {
   }
   // 往下算，遇到可以親自打的大戰就停下來（pend）。can：有真人想打時才停
   run(can = () => false) {
-    while (!this.pend && this.steps.length) { const [k, z] = this.steps[0], w = this.w[z], b = w.tw + w.us; if (!this.f3 && this.fights < 3 && (k === 'air' && Math.min(b, w.cn) >= 4 && (this.lastF !== 'air' || !this.steps.some(q => q[0] === 'sea' && this.w[q[1]].ship)) && can('air') || k === 'land' && this.lastF !== 'land' && this.z[z] && this.z[z].t >= 2 && this.z[z].g > 0 && can('land'))) { this.pend = k === 'air' ? { k, z, b: Math.min(8, b), r: Math.min(8, w.cn), n: w.cn } : { k, z, b: this.z[z].g, r: Math.min(18, 5 + this.z[z].t * 3) }; return this.pend; } this.steps.shift(); this[k](w, z); }
+    while (!this.pend && this.steps.length) { const [k, z] = this.steps[0], w = this.w[z], b = w.tw + w.us; // 登陸艦三艘以上、兩邊都有戰機：空、海、陸合成一場
+      if (!this.f3 && this.fights < 3 && k === 'air' && w.ship >= 3 && b >= 2 && w.cn >= 2 && !this.z[z].f && can('all')) { const m = Math.min(8, b); return this.pend = { k: 'all', z, b: m, us: Math.round(m * w.us / b), r: Math.min(8, w.cn), n: w.cn, ship: Math.min(6, w.ship), sam: w.sam, asm: w.asm, g: this.z[z].g, t: this.z[z].t }; }
+      if (!this.f3 && this.fights < 3 && (k === 'air' && Math.min(b, w.cn) >= 4 && (this.lastF !== 'air' || !this.steps.some(q => q[0] === 'sea' && this.w[q[1]].ship)) && can('air') || k === 'land' && this.lastF !== 'land' && this.z[z] && this.z[z].t >= 2 && this.z[z].g > 0 && can('land'))) { this.pend = k === 'air' ? { k, z, b: Math.min(8, b), r: Math.min(8, w.cn), n: w.cn } : { k, z, b: this.z[z].g, r: Math.min(18, 5 + this.z[z].t * 3) }; return this.pend; } this.steps.shift(); this[k](w, z); }
     if (!this.pend) this.done(); return this.pend;
   }
   say(z, k, d) { this.tl.push({ z, k, ...d }); }
   // 親自打的結果；null 是交給參謀。每回合最多問一次，一場最多親自打 3 次
   fought(r) {
-    const p = this.pend; if (!p) return; this.pend = null; this.steps.shift(); this.f3 = 1; const w = this.w[p.z]; if (!r) { this[p.k](w, p.z); return; } this.fights++; this.lastF = p.k;
-    if (p.k === 'air') { const lb = Math.min(p.b, p.b - r.b), lr = Math.min(p.r, p.r - r.r); this.air(w, p.z, [lb, lr, r.win]); } else this.land(w, p.z, r.win);
+    const p = this.pend; if (!p) return; this.pend = null; this.steps.shift(); this.f3 = 1; const w = this.w[p.z]; if (!r) { this[p.k === 'all' ? 'air' : p.k](w, p.z); return; } this.fights++; this.lastF = p.k;
+    const lb = Math.max(0, Math.min(p.b, p.b - r.b)), lr = Math.max(0, Math.min(p.r, p.r - r.r)); if (p.k === 'air') this.air(w, p.z, [lb, lr, r.win]);
+    // 聯合作戰：一場打完空、海、陸三步。擊沉的登陸艦不會回來；守住了，已上岸的也清光
+    else if (p.k === 'all') { this.steps = this.steps.filter(q => q[1] !== p.z); this.air(w, p.z, [lb, lr, r.win]); const k = Math.min(w.ship, r.sunk || 0); this.st.CN.ship -= k; this.z[p.z].t += w.ship - k; this.say(p.z, 'sea', { n: w.ship, k2: k, asm: w.asm, me: 1 }); this.land(w, p.z, r.win, 1); }
+    else this.land(w, p.z, r.win);
   }
   bm(w, z) {
     if (!w.bm) return; let n = w.bm, cut = 0, use = 0; for (let i = 0; i < n; i++) if (w.sam > 0) { w.sam--; use++; if (this.hit(.62, 'BLUE')) cut++; } let k = 0; for (let i = 0; i < n - cut; i++) if (this.hit(.75, 'RED')) k++;
@@ -86,8 +91,8 @@ export class Tri {
     const b = w.tw + w.us; w.sup = got ? got[2] ? 1 : -1 : b === w.cn ? 0 : b > w.cn ? 1 : -1; this.say(z, 'air', { b0, r0, lb, lr, sk, sup: w.sup, me: got ? 1 : 0 }); if (z === 'oki' && w.sup < 0 && this.oki > 0) { const d = Math.min(this.oki, w.cn * 2); this.oki -= d; if (d) this.say(z, 'hit', { dmg: d }); }
   }
   sea(w, z) { if (!w.ship) return; let n = w.ship, k = 0; for (let i = 0; i < w.asm && k < n; i++) if (this.hit(w.sup < 0 ? .3 : .42, 'BLUE')) k++; if (w.sup > 0) for (let i = 0; i < (w.tw + w.us) / 2 && k < n; i++) if (this.hit(.22, 'BLUE')) k++; this.st.CN.ship -= k; this.z[z].t += n - k; this.say(z, 'sea', { n, k2: k, asm: w.asm }); }
-  land(w, z, got) {
-    const q = this.z[z]; if (!q || q.f || !q.t) return; const g0 = q.g, t0 = q.t; if (got === true) { q.t = 0; if (q.g > 1) q.g--; } else if (got === false) { q.g = Math.max(0, q.g - 3); q.t = Math.max(1, q.t - 1); }
+  land(w, z, got, big) {
+    const q = this.z[z]; if (!q || q.f || !q.t) return; const g0 = q.g, t0 = q.t; if (got === true) { q.t = 0; if (q.g > 1) q.g--; } else if (got === false) { q.g = Math.max(0, q.g - (big ? 4 : 3)); q.t = Math.max(1, q.t - 1); }
     else for (let i = 0; i < 2 && q.g && q.t; i++) { let a = 0, b = 0; for (let j = 0; j < q.g; j++) if (this.hit(w.sup > 0 ? .5 : .4, 'BLUE')) a++; for (let j = 0; j < q.t; j++) if (this.hit(w.sup < 0 ? .29 : .21, 'RED')) b++; q.t = Math.max(0, q.t - a); q.g = Math.max(0, q.g - b); }
     if (!q.g && q.t) q.f = 1; else if (!q.g) q.g = 1; this.say(z, 'land', { t0, lt: t0 - q.t, lg: Math.max(0, g0 - q.g), g: q.g, t: q.t, f: q.f, me: got === undefined ? 0 : 1 });
   }

@@ -6,29 +6,33 @@ import { ARSENAL } from './arsenal.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
 const dirOf = (yaw, p) => [-Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p)], veh = u => u.type === 'tank' || u.type === 'ifv';
 export const POSTS = ['AIR', 'SEA', 'SAM', 'ARMOR'], POSTN = { AIR: '空軍', SEA: '海軍', SAM: '防空', ARMOR: '陸軍' };
-export const JCREW = { BLUE: { AIR: ['f16v', 'idf'], SEA: ['tuo'], SAM: ['tk3', 'pac3'], ARMOR: ['m1a2t', 'cm34'] }, RED: { AIR: ['j16'], SEA: ['s052'], SAM: ['hq9b'], ARMOR: ['t99a', 'z05'] } };
+export const JCREW = { BLUE: { AIR: ['f16v', 'idf', 'fa18e'], SEA: ['tuo'], SAM: ['tk3', 'pac3'], ARMOR: ['m1a2t', 'cm34'] }, RED: { AIR: ['j16'], SEA: ['s052'], SAM: ['hq9b'], ARMOR: ['t99a', 'z05'] } };
 // 三個階段：搶制空、海上攔截（登陸艦隊出發）、灘頭決戰（登陸艦靠岸）
 export const PH = [0, 80, 190], PHN = ['', '搶制空', '海上攔截', '灘頭決戰'], NEED4 = 6, TIME4 = 360, LAND = 4, LOAD = 5;
 // 反艦飛彈與空對地武器：名稱、威力
 const ASM = { tuo: ['雄風三型', 90, 420], s052: ['鷹擊-18', 62, 380] }, AGM = { BLUE: { ship: ['魚叉', 74], land: ['AGM-65 小牛', 78] }, RED: { ship: ['鷹擊-83K', 58], land: ['空地-88', 78] } };
+// 這一場的兵力。沒有 p 就是自由開房；p 是三方戰略派到那裡的兵力：聯軍 b 架（其中美軍 us 架）、紅軍 r 架、登陸艦 ship 艘、防空飛彈 sam、反艦飛彈 asm、守軍 g、已上岸 t
+export const TRI_POST = { TW: 'SEA', US: 'AIR', CN: 'AIR' }, plan4 = p => p?.k ? { b: p.b, us: p.us, r: p.r, tuo: 1 + Math.min(3, Math.ceil(p.asm / 3)), s052: 3, sam: p.sam >= 4 ? 2 : 1, veh: Math.min(12, Math.max(5, p.g * 2)), van: Math.min(8, 2 + p.t * 2), land: p.ship, load: 4, need: 5, time: 270, ph: [0, 40, 110], jw: 14 } : { b: 14, us: 0, r: 14, tuo: 4, s052: 3, sam: 2, veh: 12, van: 6, land: LAND, load: LOAD, need: NEED4, time: TIME4, ph: PH, jw: 5 };
 const SPD = { tuo: 27, s052: 24, s071: 35 }, GUN = 2300;
 export const postOf = u => u.type === 'jet' ? 'AIR' : u.type === 'ship' ? 'SEA' : u.type === 'sam' ? 'SAM' : 'ARMOR';
 
 const mix = B => class extends B {
   setup() {
-    this.modes = POSTS; this.need = NEED4; this.time = TIME4; this.ph = 1; const v = this.vs || 1; this.bias = { BLUE: .62 / v, RED: .62 * v }; this.fixed = true; this.allied = true; this.fxT = {}; this.raidT = 26; this.vanT = 22;
+    const C = this.C = plan4(this.J); this.modes = POSTS; this.need = C.need; this.time = C.time; this.sunk = 0; this.ph = 1; const v = this.vs || 1; this.bias = { BLUE: .62 / v, RED: .62 * v }; this.fixed = true; this.allied = true; this.fxT = {}; this.raidT = 26; this.vanT = 22;
     // stock：還沒上場的；back：等著補上的
-    this.stock = { BLUE: { jet: 11, ship: 2, veh: 8 }, RED: { jet: 11, ship: 1, veh: 3, land: LAND } }; this.back = [];
-    for (let i = 0; i < 3; i++) { this.put(i < 2 ? 'f16v' : 'idf', (i - 1) * 700, 300 + i * 120, 620 + i * 60); this.put('j16', (1 - i) * 700, -3700 - i * 120, 640 + i * 60); }
-    for (const s of [-1, 1]) { this.put('tuo', s * 650, -760); this.put('s052', s * 800, -3350); this.put(s < 0 ? 'tk3' : 'pac3', s * 790, 1660); this.put('hq9b', s * 780, FAR - 1150); }
-    for (const [k, x, z] of [['m1a2t', -160, 640], ['m1a2t', 380, 700], ['m1a2t', -620, 760], ['cm34', 120, 540]]) this.put(k, x, z); for (let i = 0; i < 3; i++) this.put('z05', (i - 1) * 330, -330 - i * 50);
+    const nb = Math.min(3, C.b), nr = Math.min(3, C.r), nt = Math.min(2, C.tuo), nv = Math.min(4, C.veh), nz = Math.min(3, C.van); this.stock = { BLUE: { jet: C.b - nb, ship: C.tuo - nt, veh: C.veh - nv }, RED: { jet: C.r - nr, ship: C.s052 - 2, veh: C.van - nz, land: C.land } }; this.back = [];
+    // jk：聯軍戰機的機種順序，美軍有派就輪流上
+    this.jk = this.J.k && Array.from({ length: C.b }, (_, i) => i % 2 === 1 && i >> 1 < C.us || i >= 2 * (C.b - C.us) ? 'fa18e' : 'f16v');
+    for (let i = 0; i < nb; i++) this.put(this.jk ? this.jk.shift() : i < 2 ? 'f16v' : 'idf', (i - 1) * 700, 300 + i * 120, 620 + i * 60); for (let i = 0; i < nr; i++) this.put('j16', (1 - i) * 700, -3700 - i * 120, 640 + i * 60);
+    for (const s of [-1, 1]) { if (s < 0 || nt > 1) this.put('tuo', s * 650, -760); this.put('s052', s * 800, -3350); if (s < 0 || C.sam > 1) this.put(s < 0 ? 'tk3' : 'pac3', s * 790, 1660); this.put('hq9b', s * 780, FAR - 1150); }
+    for (const [k, x, z] of [['m1a2t', -160, 640], ['m1a2t', 380, 700], ['m1a2t', -620, 760], ['cm34', 120, 540]].slice(0, nv)) this.put(k, x, z); for (let i = 0; i < nz; i++) this.put('z05', (i - 1) * 330, -330 - i * 50);
   }
-  put(k, x, z, y) { const u = this.spawn(k, x, z, y); if (u.type === 'ship') { u.cm = u.cx = k === 's071' ? 3 : 6; u.asm = u.ax = ASM[k] ? 4 : 0; u.v = 0; if (k === 's071') u.load = LOAD; } if (u.type === 'jet') u.inv = 2; return u; }
+  put(k, x, z, y) { const u = this.spawn(k, x, z, y); if (u.type === 'ship') { u.cm = u.cx = k === 's071' ? 3 : 6; u.asm = u.ax = ASM[k] ? 4 : 0; u.v = 0; if (k === 's071') u.load = this.C.load; } if (u.type === 'jet') u.inv = 2; return u; }
   crew(f, mode) { const K = JCREW[f][mode] || []; return this.units.filter(u => !u.dead && u.faction === f && K.includes(u.key)).sort((a, b) => K.indexOf(a.key) - K.indexOf(b.key) || a.id - b.id); }
   // 同一方的真人已經坐了哪些崗位
   held(f, me) { return new Set(this.units.filter(u => !u.dead && u.ctl && u.ctl !== me && u.faction === f).map(postOf)); }
   // 各方剩下的飛機、軍艦、車輛：還沒上場、還在船上的都算
-  tally() { const n = (f, q) => this.units.filter(u => !u.dead && u.faction === f && q(u)).length, S = this.stock, a = f => [S[f].jet + n(f, u => u.type === 'jet'), S[f].ship + (S[f].land || 0) + n(f, u => u.type === 'ship'), S[f].veh + (S[f].land || 0) * LOAD + n(f, veh) + this.units.reduce((s, u) => s + (!u.dead && u.faction === f && u.load || 0), 0)]; return [...a('BLUE'), ...a('RED'), this.ph]; }
+  tally() { const n = (f, q) => this.units.filter(u => !u.dead && u.faction === f && q(u)).length, S = this.stock, a = f => [S[f].jet + n(f, u => u.type === 'jet'), S[f].ship + (S[f].land || 0) + n(f, u => u.type === 'ship'), S[f].veh + (S[f].land || 0) * this.C.load + n(f, veh) + this.units.reduce((s, u) => s + (!u.dead && u.faction === f && u.load || 0), 0)]; return [...a('BLUE'), ...a('RED'), this.ph]; }
   mark(u) { const t = u.ctl && this.U(this.players[u.ctl]?.inp.tg); return t && t.faction !== u.faction ? t : this.near(u, e => e.type === 'jet')?.e; }
   locks(P, dt) {
     const u = this.U(P.unit); if (!u) return; const D = this.D(u), T = u.type, ship = T === 'ship'; P.lead = null; if (veh(u)) return void (P.lock = {});
@@ -56,7 +60,7 @@ export class JointSim extends mix(FieldSim) {
   }
   hurt(e, d, by, n) {
     if (e.ctl && e.type === 'ship') d *= 1.7; if (by?.ctl) d *= (this.vs || 1) ** (by.faction === 'BLUE' ? -.3 : .3); const was = e.dead; super.hurt(e, d, by, n); if (was || !e.dead) return; const T = e.type, S = this.stock[e.faction], R = (k, s, wait) => { if (s && S[s] <= 0) return; if (s) S[s]--; this.back.push({ k, s, x: e.x, t: this.t + wait }); };
-    if (T === 'jet') R(e.key, 'jet', 5); else if (T === 'sam') R(e.key, '', 38); else if (e.key === 's071') { if (e.load) this.emit('msg', { t: `登陸艦沉了，少 ${e.load} 輛戰車上岸`, f: e.faction }); } else if (T === 'ship') R(e.key, 'ship', 18); else if (veh(e) && e.faction === 'BLUE') R(e.key, 'veh', 11);
+    if (T === 'jet') R(e.faction === 'BLUE' && this.jk?.length ? this.jk.shift() : e.key, 'jet', this.C.jw); else if (T === 'sam') R(e.key, '', 38); else if (e.key === 's071') { this.sunk++; if (e.load) this.emit('msg', { t: `登陸艦沉了，少 ${e.load} 輛戰車上岸`, f: e.faction }); } else if (T === 'ship') R(e.key, 'ship', 18); else if (veh(e) && e.faction === 'BLUE') R(e.key, 'veh', 11);
     if (T === 'sam' && !this.units.some(u => !u.dead && u.type === 'sam' && u.faction === e.faction)) this.emit('msg', { t: `${e.faction === 'BLUE' ? '藍軍' : '紅軍'}防空全毀，敵機可以低空攻擊`, f: e.faction });
   }
   // 電腦戰機挑目標：對方防空還在就先打飛機；防空沒了或天上沒對手，就去炸船和車
@@ -74,14 +78,16 @@ export class JointSim extends mix(FieldSim) {
     const s = Math.sin(this.t * .06 + u.ph), L = this.units.filter(e => !e.dead && e.key === 's071'), lead = L.length ? Math.max(...L.map(e => e.z)) : -3300; return blue ? go(Math.sign(u.x || 1) * (700 + 500 * s), this.ph === 1 ? -900 - 200 * s : clamp(lead + 1300, -1900, -450)) : go(Math.sign(u.x || 1) * (900 + 400 * s), this.ph === 1 ? -3000 + 300 * s : clamp(lead + 420, -3300, -700));
   }
   director(dt) {
-    const S = this.stock, go = n => { this.ph = n; this.emit('phase', { n }); };
-    if (this.ph === 1 && this.t >= PH[1]) { go(2); S.RED.land = 0; for (let i = 0; i < LAND; i++) { const u = this.put('s071', (i - (LAND - 1) / 2) * 620, FAR + 420 - (i % 2) * 260); u.lane = u.x; u.yaw = Math.PI; } } if (this.ph === 2 && (this.t >= PH[2] || this.units.some(u => u.dock))) go(3);
+    const S = this.stock, C = this.C, go = n => { this.ph = n; this.emit('phase', { n }); };
+    if (this.ph === 1 && this.t >= C.ph[1]) { go(2); S.RED.land = 0; for (let i = 0; i < C.land; i++) { const u = this.put('s071', (i - (C.land - 1) / 2) * (C.land > 4 ? 460 : 620), FAR + 420 - (i % 2) * 260); u.lane = u.x; u.yaw = Math.PI; } } if (this.ph === 2 && (this.t >= C.ph[2] || this.units.some(u => u.dock))) go(3);
     for (const b of this.back) if (this.t >= b.t) { b.done = 1; const D = ARSENAL[b.k], B = D.faction === 'BLUE', x = this.rnd(700); if (D.type === 'jet') this.put(b.k, x, B ? 1300 : -4300, 700); else if (D.type === 'sam') this.put(b.k, b.x, B ? 1660 : FAR - 1150); else if (D.type === 'ship') this.put(b.k, Math.sign(x) * 900, B ? -420 : FAR + 420); else this.put(b.k, clamp(b.x + this.rnd(150), -900, 900), 1120); } this.back = this.back.filter(b => !b.done);
     // 先遣隊：登陸艦來之前，兩棲車先上
     if ((this.vanT -= dt) <= 0) { this.vanT = 24; if (S.RED.veh > 0) { S.RED.veh--; this.put('z05', this.rnd(600), -420); } }
     if ((this.raidT -= dt) <= 0) { this.raidT = 38; const pick = L => L[Math.floor(this.rnd(0, L.length - .01))], b = this.units.filter(u => !u.dead && u.faction === 'BLUE' && (u.type === 'sam' || u.type === 'tank')), r = this.units.filter(u => !u.dead && u.key === 'hq9b'); for (let i = 0; i < 3 && b.length; i++) { const t = pick(b), h = i === 2; this.spawn(h ? 'df16' : 'cj10', h ? t.x + this.rnd(500) : this.rnd(1500), h ? FAR - 1600 : FAR - 700, h ? 3300 : 220, Math.PI).goal = t.id; } for (let i = 0; i < 2 && r.length; i++) { const t = pick(r); this.spawn('atacms', t.x + this.rnd(500), 1800, 3300, 0).goal = t.id; } this.emit('raid', {}); }
     if ((this.ammoT -= dt) <= 0) { this.ammoT = 7; for (const u of this.units) if (!u.dead) { const D = this.D(u); if (D.msl && u.msl < D.msl) u.msl++; if (u.ax && u.asm < u.ax && (u.am = (u.am || 0) + 1) >= 2) { u.am = 0; u.asm++; } if (u.cx && u.cm < u.cx && this.rnd(0, 1) < .3) u.cm++; } }
   }
+  // 三方戰略要的結果：剩下的飛機、擊沉的登陸艦
+  get res() { const c = this.tally(); return { b: c[0], r: c[3], sunk: this.sunk }; }
   judge() { if (this.breach >= this.need) return this.end('RED', `紅軍 ${this.need} 輛戰車突破防線`); if (this.t >= this.time) return this.end('BLUE', '灘頭守住了，時間到'); if (this.tally()[5] <= 0) this.end('BLUE', '紅軍登陸部隊全部被消滅'); }
 }
 

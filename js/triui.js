@@ -1,6 +1,7 @@
 // 三方戰略對戰的畫面：地圖上選地點、派兵，三方一起揭曉。戰況由伺服器算，這裡只送命令和播放結果
 import { pill } from './guide.js';
 import { dock, bindDock } from './dock.js';
+import { POSTN, TRI_POST } from './joint.js';
 import { T3, ZK, ZONE, SIDE3, LK, TURNS, WIN, canGo, campOf } from './tri.js';
 const MAP = { src: 'img/map_east.webp', x: 123.65, y1: 32.9, w: 3220, h: 2360, k: 200 }, BOX = [118.1, 128.7, 21.55, 26.75], $ = i => document.getElementById(i), px = lon => (lon - MAP.x) * .91 * MAP.k + MAP.w / 2, py = lat => (MAP.y1 - lat) * MAP.k, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sn = U => U.s || U.n;
 export class TriUI {
@@ -46,7 +47,7 @@ export class TriUI {
     const z = this.zn(q.z), R = (t, good) => ({ z, t, c: good === undefined ? '' : good === this.blue ? 'w' : 'l' }), me = q.me ? '（親自打）' : '';
     if (q.k === 'bm') return R(`東風-16 <b>${q.n}</b> 枚，攔下 <b>${q.cut}</b> 枚${q.dmg ? `，基地損壞 <b>${q.dmg}%</b>` : ''}${q.sam ? `，毀掉防空飛彈 <b>${q.sam}</b> 枚` : ''}${q.jet ? `，F-16V <b>${q.jet}</b> 架` : ''}`, q.cut * 2 >= q.n);
     if (q.k === 'air') return !q.r0 ? null : !q.b0 ? R(`殲-16 <b>${q.r0}</b> 架闖入，沒有飛機攔截${q.lr ? `，防空飛彈擊落 <b>${q.lr}</b> 架` : ''}`, false) : R(`空戰${me}　聯軍 <b>${q.b0}</b> 架對殲-16 <b>${q.r0}</b> 架，聯軍損失 <b>${q.lb}</b>，擊落 <b>${q.lr}</b>`, q.sup > 0 ? true : q.sup < 0 ? false : undefined);
-    if (q.k === 'sea') return R(`登陸艦 <b>${q.n}</b> 艘，擊沉 <b>${q.k2}</b> 艘${q.n > q.k2 ? `，<b>${q.n - q.k2}</b> 艘上岸` : ''}`, q.k2 * 2 >= q.n);
+    if (q.k === 'sea') return R(`登陸艦${me} <b>${q.n}</b> 艘，擊沉 <b>${q.k2}</b> 艘${q.n > q.k2 ? `，<b>${q.n - q.k2}</b> 艘上岸` : ''}`, q.k2 * 2 >= q.n);
     if (q.k === 'land') return q.f ? R(`灘頭戰${me}　守軍失守`, false) : R(q.t ? `灘頭戰${me}　守軍剩 <b>${q.g}</b>，登陸部隊剩 <b>${q.t}</b>` : `灘頭戰${me}　登陸部隊全滅，守軍剩 <b>${q.g}</b>`, !q.t ? true : undefined);
     if (q.k === 'hit') return R(`基地遭空襲，損壞 <b>${q.dmg}%</b>`, false); if (q.k === 'sup') return R(q.ok ? '補給送到台灣，飛彈和飛機補充' : q.why === 'cn' ? '補給被殲-16 擋住' : '沒有美軍戰機護送，補給沒到', !!q.ok); return null;
   }
@@ -68,7 +69,7 @@ export class TriUI {
   }
   showUI(d) {
     const p = d.pend, me = this.me, v = d.ph === 'vote' && p && (!this.busy || this.end - Date.now() < 14e3), T = this.log.map((l, i) => `<li class="${l.c}${i === this.log.length - 1 ? ' nw' : ''}"><i>${l.z}</i><span>${l.t}</span></li>`).join('') || '<li class="nw"><span>三方同時行動</span></li>';
-    if (v) return `<h3 class="big">${this.zn(p.z)}${p.k === 'air' ? '空戰' : '灘頭戰'}<small>${p.k === 'air' ? `聯軍 ${p.b} 架　${p.n > p.r ? '第一批' : ''}殲-16 <em>${p.r}</em> 架` : `紅軍登陸車 <em>${p.r}</em> 輛`}</small></h3><p class="tq">${d.v[me] === 0 ? '等其他人決定' : '有人按「執行任務」，大家一起進戰場'}</p>${dock({ a: 'staff', t: '電腦算結果', on: +(d.v[me] === undefined) }, { a: 'go', t: '親自打', on: 1 })}`;
+    if (v) return `<h3 class="big">${this.zn(p.z)}${p.k === 'all' ? '登陸戰' : p.k === 'air' ? '空戰' : '灘頭戰'}<small>${p.k === 'all' ? this.blue ? `敵機 <em>${p.r}</em>　登陸艦 <em>${p.ship}</em>` : `敵機 <em>${p.b}</em>　守軍 <em>${p.g}</em>` : p.k === 'air' ? `聯軍 ${p.b} 架　${p.n > p.r ? '第一批' : ''}殲-16 <em>${p.r}</em> 架` : `紅軍登陸車 <em>${p.r}</em> 輛`}</small></h3><p class="tq">${d.v[me] === 0 ? '等其他人決定' : p.k === 'all' ? `海陸空一起打，約 4 分半。你先坐${POSTN[TRI_POST[me]]}，可以換` : '有人按「執行任務」，大家一起進戰場'}</p>${dock({ a: 'staff', t: '電腦算結果', on: +(d.v[me] === undefined) }, { a: 'go', t: '親自打', on: 1 })}`;
     return `<h3>${d.ph === 'fight' ? '戰鬥進行中' : '揭曉'}<small>大陸已拿下 ${d.took}／${WIN} 處</small></h3><ol class="tl">${T}</ol>${d.ph === 'show' && !this.busy ? `<button class="go" data-a="go"${d.v[me] ? ' disabled' : ''}>${d.v[me] ? '等其他人' : '下一回合'}</button>` : ''}`;
   }
   overUI(d) { const w = d.over.w === campOf(this.me); return `<h3 class="big ${w ? 'w' : 'l'}">${w ? '你這一方獲勝' : '對方獲勝'}<small>${d.over.why}</small></h3><p class="tq">守住 ${LK.filter(z => !d.z[z].f).map(z => this.zn(z)).join('、') || '無'}　沖繩基地 ${d.oki}%　補給送到 ${d.sup} 次</p><button class="go" data-a="home">回到房間</button>`; }

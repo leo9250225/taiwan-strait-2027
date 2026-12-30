@@ -4,7 +4,7 @@ import { Net } from './net.js';
 import { CoopView, ROLES, RK, AID, coTotal } from './coop-sim.js';
 import { FieldView } from './field-net.js';
 import { KIT, LV } from './aa-sim.js';
-import { JointView, POSTS, POSTN, LAND, TIME4 } from './joint.js';
+import { JointView, POSTS, POSTN } from './joint.js';
 import { VER, PLACE, BATTLE, T6, T8, PLANES, JETS, fieldCfg, isVs, seatsOf, sideOf, can, mission as check } from './rules.js';
 import { lever, bindLever, getLevel } from './lever.js';
 import { PIC } from './aa.js';
@@ -80,7 +80,7 @@ export class Coop {
   }
   // 三方戰略中親自打的那一戰，打完回到地圖
   fight3(d) {
-    if (this.view || this.done === d.gid) return; const side = sideOf(this.role), p = d.pend, air = p.k === 'air'; this.vg = d.gid; this.w1 = 0; this.e.hidden = this.tri.e.hidden = true; const cfg = fieldCfg(air ? 'air' : 'tank', d.lv, p); this.view = new FieldView(cfg, this.id, side, (k, q) => this.net?.send(k, q));
+    if (this.view || this.done === d.gid) return; const side = sideOf(this.role), p = d.pend, air = p.k === 'air', all = p.k === 'all'; this.vg = d.gid; this.w1 = 0; this.e.hidden = this.tri.e.hidden = true; const cfg = fieldCfg(all ? 'all' : air ? 'air' : 'tank', d.lv, p); this.view = new (all ? JointView : FieldView)(cfg, this.id, side, (k, q) => this.net?.send(k, q));
     this.o.play({ where: this.tri.zn(p.z), ...(air && { dog: [cfg.team.jets.BLUE[0], cfg.team.jets.RED[0]] }), co: this, side, view: this.view, done: win => { this.done = this.vg; this.view = null; if (win === null) { this.net?.send('t', { a: 'out' }); this.o.stop(); } this.tri.back(); } });
   }
   // 直升機降落點、海平面由畫面決定，開打前告訴伺服器
