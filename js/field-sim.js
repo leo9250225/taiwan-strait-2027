@@ -39,10 +39,12 @@ export const WLV = {
 // 守灘戰車戰難度：me 隊友傷害、foe 敵車傷害、hurt 玩家受傷、more 後面幾波多來幾成、t99 上岸的 99A 戰車、at 反戰車飛彈間隔、hp 敵車耐打、gap 後面幾波隔幾秒；w wf wm wa 是寬灘頭（守軍集中不起來）時各項的倍率
 export const TLV = {
   easy: { me: .27, foe: 1.6, hurt: 1.4, more: 2.4, t99: 1, tw: 0, at: 11, hp: 1.2, gap: 9, w: .25, wf: .75, wm: 1.5, wa: 1.3 },
-  mid: { me: .4, foe: 1.5, hurt: 1.8, more: 1.2, t99: 1, tw: 1, at: 11, hp: 1.1, gap: 14, w: 0, wf: .47, wm: 2, wa: 2 },
-  hard: { me: .42, foe: 1.4, hurt: 1.6, more: .7, t99: 1, tw: 1, at: 8, hp: 1.15, gap: 13, w: 0, wf: .52, wm: 2.1, wa: 2.4 }
+  mid: { me: .4, foe: 1.5, hurt: 1.8, more: 1.2, t99: 1, tw: 1, at: 11, hp: 1.15, gap: 14, w: 0, wf: .53, wm: 2, wa: 2 },
+  hard: { me: .4, foe: 1.5, hurt: 1.7, more: .8, t99: 1, tw: 1, at: 8, hp: 1.2, gap: 13, w: 0, wf: .52, wm: 2.1, wa: 2.4 }
 };
 if (globalThis.process?.env?.TLV) for (const [l, o] of Object.entries(JSON.parse(process.env.TLV))) Object.assign(TLV[l], o);
+// 玩家的戰車：砲塔待發架打完才要停下來補彈（mag 發），中間只隔裝一發的時間
+export const REARM = 8, reload = (u, D) => { if (!(u.rd > 0)) u.rd = Math.min(D.mag, u.msl + 1); u.rd = Math.min(u.rd - 1, u.msl); return u.rd > 0 || u.msl <= 0 ? D.cdm / 2 : REARM; };
 export class FieldSim {
   // mode：介入程度；world：戰略層數值（可省略），影響飛彈存量、補彈、防空網與盟軍抵達時間
   constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, gap = 230, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false } = {}) {
@@ -113,7 +115,7 @@ export class FieldSim {
     const D = this.D(u), L = Object.entries(P.lock).filter(([, v]) => v.k >= 1).map(([id]) => this.U(+id)).filter(Boolean); if (u.cd.m > 0) return { ok: false, why: 'reload' };
     if (D.type === 'jet') { if (u.msl <= 0) return { ok: false, why: 'empty' }; if (!L[0]) return { ok: false, why: 'lock' }; u.msl--; u.cd.m = .9; this.launch(u, L[0], { agm: !isAir(L[0]) }); return { ok: true }; }
     if (D.type === 'sam') { if (u.msl <= 0) return { ok: false, why: 'empty' }; if (!L.length) return { ok: false, why: 'lock' }; const n = Math.min(4, L.length, u.msl); for (let i = 0; i < n; i++) this.launch(u, L[i]); u.msl -= n; u.cd.m = 1.6; return { ok: true, n }; }
-    if (D.type === 'tank') { if (u.msl <= 0) return { ok: false, why: 'empty' }; const q = this.solve(u); this.shell(u, q.az, q.el); u.cd.m = D.cdm; return { ok: true }; }
+    if (D.type === 'tank') { if (u.msl <= 0) return { ok: false, why: 'empty' }; const q = this.solve(u); this.shell(u, q.az, q.el); u.cd.m = reload(u, D); return { ok: true }; }
     if (D.type === 'loiter') { if (!L[0]) return { ok: false, why: 'lock' }; u.dive = L[0].id; return { ok: true }; }
     return { ok: false, why: 'none' };
   }
@@ -127,7 +129,7 @@ export class FieldSim {
   }
   boom(x, y, z, s, fac, dmg, r, src, n) { this.emit('boom', { x, y, z, s }); if (dmg) for (const e of this.units) if (!e.dead && e.faction !== fac && !isAir(e) && e.type !== 'sub') { const d = hyp(e.x - x, e.y - y, e.z - z) - this.D(e).r; if (d < r) this.hurt(e, dmg * clamp(1 - d / r, .25, 1), src, n); } }
   hurt(e, d, by, n) {
-    if (e.dead || e.inv > 0) return; if (e.armor > 0) { const a = e.armor; e.armor = Math.max(0, a - d * .5); d *= 1 - .42 * a / 100; } if (by && !by.ctl && (this.team || this.J || !e.ctl)) d *= this.bias[by.faction] * (this.dog ? 1 : by.faction === this.pf ? this.L.me : this.L.foe); if (e.ctl) { d *= this.dog ? this.X.hurt : (isAir(e) ? .5 : .6) * this.L.hurt; this.emit('hit', { p: e.ctl, d }); } e.hp -= d; e.hitT = this.t; if (e.hp > 0) return; e.hp = 0; e.dead = true; e.deadT = this.t; const P = by?.ctl && this.players[by.ctl]; this.lostBy[e.key] = (this.lostBy[e.key] || 0) + 1; if (by) this.kills[by.faction]++; if (P) P.k++;
+    if (e.dead || e.inv > 0) return; if (e.armor > 0) { const a = e.armor; e.armor = Math.max(0, a - d * .5); d *= 1 - .42 * a / 100; } if (by && !by.ctl && (this.team || this.J || !e.ctl)) d *= this.bias[by.faction] * (this.dog ? 1 : by.faction === this.pf ? this.L.me : this.L.foe); if (e.ctl) { d *= this.dog ? this.X.hurt : (isAir(e) ? .5 : .6) * this.L.hurt; this.emit('hit', { p: e.ctl, d, ...(by && { u: by.id, ax: Math.round(by.x), az: Math.round(by.z) }) }); } e.hp -= d; e.hitT = this.t; if (e.hp > 0) return; e.hp = 0; e.dead = true; e.deadT = this.t; const P = by?.ctl && this.players[by.ctl]; this.lostBy[e.key] = (this.lostBy[e.key] || 0) + 1; if (by) this.kills[by.faction]++; if (P) P.k++;
     this.emit('kill', { u: e.id, by: by?.id, p: by?.ctl, n, x: e.x, y: e.y, z: e.z }); this.emit('boom', { x: e.x, y: e.y + (isAir(e) ? 0 : 3), z: e.z, s: e.type === 'ship' || e.type === 'sub' ? 2.6 : e.type === 'heavy' ? 2 : ['loiter', 'missile'].includes(e.type) ? .7 : 1.2 });
     if (e.ctl) { const Q = this.players[e.ctl]; if (Q) { Q.dead = this.J ? 5 : 2.6; Q.unit = null; } } if (this.team) { this.left[e.faction]--; if (this.left[e.faction] >= this.team.wing) this.back.push({ f: e.faction, i: e.no, t: this.t + 5 }); } const T = e.type, k = e.key; if (!this.dog && !this.J && T !== 'missile' && T !== 'ship' && k !== 'loiterKP') { const g = T === 'tank' || T === 'ifv', slow = e.country === 'JP' && this.has('RU') ? 1.5 : 1, wait = slow * (T === 'jet' ? 9 : T === 'sam' ? 32 : T === 'loiter' ? 5 : g ? 14 : 40); if (!g || e.faction === 'BLUE') this.queue.push({ k, t: this.t + wait * (e.country !== 'TW' && e.faction === 'BLUE' && this.t < 150 ? 1.5 : 1), x: e.x }); }
   }
