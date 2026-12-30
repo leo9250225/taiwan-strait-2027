@@ -80,4 +80,4 @@ export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dik
   // evac：守到民眾全部進屋（秒），ppl 人數；敵人越少，走得越快
   nahast: { n: '國際通', line: [['nst']], own: ['jpr', 'jpa'], img: 'img/nh_st.webp', evac: 62, ppl: 48, ez: EZ.nst, al: ['敵軍滲透小隊進入國際通', '請立刻進入最近的店家或地下室，遠離窗戶。', '「民眾還在街上！守住路口，等大家都進去！」'], run: '撤回港邊' },
   nahalane: { n: '石板巷', line: [['nlane']], own: ['jpr', 'jpa'], img: 'img/nh_lane.webp', ez: EZ.nlane, al: ['敵軍小隊躲進石板巷', '請留在屋內，鎖好門窗，遠離窗戶。', '「巷子窄，一次只來幾個。守住巷口！」'], run: '撤回港邊' },
-  tyst: { n: '桃園車站周邊', line: [['tybr'], ['tycross'], ['tyold', 'tyroof'], ['tyshop'], ['tysta']], own: ['twr', 'twa'], img: 'img/ty_br.webp', ez: EZ.tyst, al: ['敵軍從海岸推進到桃園市區', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們要搶火車站！守住跨鐵路橋！」'], run: '往海邊撤退' } };
+  tyst: { n: '桃園車站周邊', line: [['tybr'], ['tycross'], ['tyold', 'tyroof'], ['tyshop'], ['tysta']], own: ['twr', 'twa'], img: 'img/ty_br.webp', ez: EZ.tyst, sh: { hard: 2 }, dm: { hard: 1.4 }, al: ['敵軍從海岸推進到桃園市區', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們要搶火車站！守住跨鐵路橋！」'], run: '往海邊撤退' } };

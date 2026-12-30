@@ -7,7 +7,7 @@ export const LV = { easy: { hp: 9, sh: 4, aim: 1.1, eh: 1, dm: 28, go: 1.27, mk:
 export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22;
 export class StreetSim {
   // jav 帶來的標槍、n 上岸人數（中級的數字）
-  constructor({ city = 'dadao', lv = 'mid', n = 15, jav = 1, rnd = Math.random } = {}) { Object.assign(this, { city, lv, rnd, jav }); this.C = CITY[city]; this.L = { ...LV[lv] }; this.L.eh *= this.C.ez?.[lv] ?? 1; this.i = 0; this.left = lvN(n, lv); this.n0 = this.left; this.kills = 0; this.mates = [0, 1, 2].map(id => ({ id, st: 'ok' })); this.saved = 0; this.lost = 0; this.over = null; this.ev = []; this.ph = 'pick'; this.hist = []; this.safe = 0; }
+  constructor({ city = 'dadao', lv = 'mid', n = 15, jav = 1, rnd = Math.random } = {}) { Object.assign(this, { city, lv, rnd, jav }); this.C = CITY[city]; this.L = { ...LV[lv] }; this.L.eh *= this.C.ez?.[lv] ?? 1; this.L.sh += this.C.sh?.[lv] ?? 0; this.L.dm *= this.C.dm?.[lv] ?? 1; this.i = 0; this.left = lvN(n, lv); this.n0 = this.left; this.kills = 0; this.mates = [0, 1, 2].map(id => ({ id, st: 'ok' })); this.saved = 0; this.lost = 0; this.over = null; this.ev = []; this.ph = 'pick'; this.hist = []; this.safe = 0; }
   get opts() { return this.atk ? [this.lostK()] : this.C.line[this.i]; } get S() { return ST[this.k]; } get okm() { return this.mates.filter(m => m.st === 'ok'); }
   // 往前推進：守住後追擊，奪回上一條丟掉的街。敵兵躲在掩體後面，多幾個人來接應
   lostK(i = this.i) { return [...this.hist].reverse().find(h => this.C.line[i]?.includes(h[0]))?.[0] || this.C.line[i][0]; }
