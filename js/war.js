@@ -135,7 +135,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   // 制空、制海都丟了，灘頭又失守，紅軍才進得了城：小艇溯淡水河打大稻埕，或從桃園海岸推進到火車站
   streetGo() { const s = this.s; if (!this.C.hog || s.street || this.air < 25 || this.air >= 60 || s.hours <= 0 || Object.values(s.zones).some(v => v <= 0) || !Object.keys(this.C.units).some(k => !this.C.units[k].sea && s.units[k].n > 0)) return false; s.phase = 'land'; s.what = 'street'; s.city = this.rnd() < .5 ? 'dadao' : 'tyst'; s.plan = []; s.evp = null; return true; }
   // 守住：紅軍退回河上，多撐 6 小時；失守：聯軍晚 3 小時
-  streeted(win, how, o) { const s = this.s; s.street = win ? 1 : 2; for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + (win ? 8 : -6), 1, 100); s.hours = Math.max(0, s.hours + (win ? -6 : 3)); s.log = [{ z: 'north', win, how, t: `${s.city === 'tyst' ? '桃園車站' : '大稻埕'}巷戰：${win ? '守住了' : '失守'}`, d: `${o ? `擊倒 ${o.kills} 人，救回 ${o.saved} 名隊友${o.lost ? `，失去 ${o.lost} 名` : ''}。` : ''}${win ? '聯軍早 6 小時，掌握度 +8' : '聯軍晚 3 小時，掌握度 -6'}` }]; s.phase = 'plan'; s.what = 'beach'; this.judge(); }
+  streeted(win, how, o) { const s = this.s; s.street = win ? 1 : 2; for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + (win ? 8 + 3 * (o?.took || 0) : -6), 1, 100); s.hours = Math.max(0, s.hours + (win ? -6 : 3)); s.log = [{ z: 'north', win, how, t: `${s.city === 'tyst' ? '桃園車站' : '大稻埕'}巷戰：${win ? '守住了' : '失守'}`, d: `${o ? `擊倒 ${o.kills} 人，救回 ${o.saved} 名隊友${o.lost ? `，失去 ${o.lost} 名` : ''}。` : ''}${o?.took ? `奪回 ${o.took} 條街。` : ''}${win ? `聯軍早 6 小時，掌握度 +${8 + 3 * (o?.took || 0)}` : '聯軍晚 3 小時，掌握度 -6'}` }]; s.phase = 'plan'; s.what = 'beach'; this.judge(); }
   // 特殊戰鬥由哪一型戰機出動：不管派駐在哪，挑還有飛機的主力
   get escort() { return this.C.lead.find(k => this.s.units[k].n > 0) || this.C.lead[0]; }
   // 美國線的兩場特殊戰鬥：反潛、航艦決戰
