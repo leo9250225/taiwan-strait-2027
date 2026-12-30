@@ -2,7 +2,7 @@
 import { photoBody } from './photo-units.js';
 import { PIC3, picUnit } from './pic-unit.js';
 import { z20, z8 } from './heli.js';
-import { sting, bags, trooper } from './troops.js';
+import { sting, bags, wall, trooper } from './troops.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import * as FL from './fleet.js';
@@ -50,7 +50,8 @@ const SOLO = { ls2: 1, himars: 1, lt2000: 1, harp: 1, avenger: 1 };
 function site(k) {
   const r = Gr(), tw = ['pac3', 'tk3', 'tk2'].includes(k), solo = !!SOLO[k], n = solo ? 1 : 2; r.tel = []; for (let i = 0; i < n; i++) { const t = launcher(k); t.position.set(n > 1 ? (i ? 11 : -11) : 0, 0, i ? 3 : 0); r.add(t); r.tel.push(t); } r.lod = v => { for (const o of [...r.tel, r.rad, r.aaa]) o?.lod(v); }; r.wait = r.tel[0].wait; if (solo) return r;
   r.rad = radarCar(k === 'tk2' ? 'tk3' : k, ...(k === 'pac3' ? [2.5, 2.5, 4.6] : tw ? [3.1, 2.4, 4.5] : k === 'hq9b' ? [2.6, 3.2, 5] : [2.4, 2, 4.3])); r.rad.position.set(0, 0, 16); r.add(r.rad); r.aaa = gunMount(tw ? 'tw' : 'cn'); r.aaa.position.set(0, 0, -9); r.add(r.aaa);
-const b = []; for (let k = 0; k < 3; k++) for (let i = 0; i < 88; i++) { const a = (i + (k % 2) * .5) / 88 * PI * 2; if (Math.abs(Math.sin(a)) > .2) b.push(at(Math.cos(a) * 25, .2 + k * .32, Math.sin(a) * 23 + 2, 0, -a + PI / 2 + Math.sin(i * 7 + k) * .12, 0, [2.6, 2.1, 2.1])); } r.add(bags(b, 1)); for (const [x, z, a, w] of tw ? [[7.5, 9, .3], [-5.5, 12.5, -.5], [3.2, -4.5, .1], [-16, 6, .35, 'tw']] : [[7.5, 9, .3, 'cn'], [-5.5, 12.5, -.5, 'cn'], [3.2, -4.5, .1, 'cn'], [-14, 9, 2.6, 'cn']]) r.add(trooper(x, z, a, w)); r.ally = () => { for (const [x, z, a, w] of [[14.6, 7, -.3, 'us'], [16.6, 9.6, -.1, 'jp']]) r.add(trooper(x, z, a, w)); }; return r;
+// 沙包牆：近迫砲前面一圈，左右發射車外側各一段。fit(hy) 在擺好位置後照地形重疊一次
+  r.fit = hy => { if (r.bagw) r.remove(r.bagw); const L = []; wall(0, -9, 5.2, PI * 1.08, PI * 1.92, 5, 1.3, hy, L); wall(0, 0, 19, PI * 1.13, PI * 1.36, 4, 1.3, hy, L); wall(0, 0, 19, PI * 1.64, PI * 1.87, 4, 1.3, hy, L); wall(-15.4, 6, 3.2, PI * .75, PI * 1.5, 5, 1.3, hy, L); wall(15.4, 7, 3.2, PI * 1.5, PI * 2.25, 5, 1.3, hy, L); r.add(r.bagw = bags(L, 1)); }; r.fit(() => 0); for (const [x, z, a, w] of tw ? [[7.5, 9, .3], [-5.5, 12.5, -.5], [3.2, -4.5, .1], [-14.4, 6.4, .35, 'tw']] : [[7.5, 9, .3, 'cn'], [-5.5, 12.5, -.5, 'cn'], [3.2, -4.5, .1, 'cn'], [-14, 9, 2.6, 'cn']]) r.add(trooper(x, z, a, w)); r.ally = () => { for (const [x, z, a, w] of [[14.6, 7, -.3, 'us'], [16.6, 9.6, -.1, 'jp']]) r.add(trooper(x, z, a, w)); }; return r;
 }
 const patrol = () => vessel('patrol');
 const msl = (k) => { const r = Gr(); if (k === 'df16') { const m = photoBody('df16'); r.add(m); r.wait = m.wait; return r; } if (k === 'df16' || k === 'atacms') { // 尖拱彈頭、級間環、彈體接縫、後掠尾翼、噴口

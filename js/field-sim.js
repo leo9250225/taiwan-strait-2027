@@ -38,7 +38,7 @@ export const WLV = {
 };
 export class FieldSim {
   // mode：介入程度；world：戰略層數值（可省略），影響飛彈存量、補彈、防空網與盟軍抵達時間
-  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false } = {}) {
+  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, gap = 230, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false } = {}) {
     // arm：只能操作戰車與步戰車（戰車對戰）。vs：紅軍強度，電腦單位的火力、增援數量和間隔一起調
     this.arm = arm; this.vs = vs; if (vs) bias = { BLUE: .5 / vs, RED: 1.6 * vs };
     // team：空對空團體戰 { jets: { BLUE, RED }, wing 同時在天上, n 全部架數 }；先打光對方的一方獲勝
@@ -59,7 +59,7 @@ export class FieldSim {
     S('hq9b', -720, FAR - 1500); S('hq16', 860, FAR - 1100); S('t99a', -260, 190, 0, Math.PI); S('t99a', 330, 230, 0, Math.PI); S('z05', 40, 120, 0, Math.PI); S('z05', -560, 60, 0, Math.PI); S('z05', 640, -160, 0, Math.PI); S('z05', -60, -420, 0, Math.PI); S('loiterCN', 200, -500, 180, Math.PI);
     if (mode === DUEL) { S('stingTW', -420, 760); S('f16v', -1500, 2300, 760, 0); S('f16v', 1500, 2100, 720, 0); S('m1a2t', 800, 760); S('teng', 700, 1500, 520, 0); }
     // 搶灘：紅軍只有突破的那幾輛車，藍軍裝甲數量依庫存
-    if (raid) { this.units = this.units.filter(u => !(u.faction === 'RED' && ['tank', 'ifv', 'heavy'].includes(u.type)) && !(tanks && ['m1a2t', 'cm34'].includes(u.key) && this.units.filter(q => q.key === u.key && q.id <= u.id).length > tanks[u.key])); const heavy = vs ? Math.floor(raid / 3) : 0; for (let i = 0; i < raid - heavy; i++) this.spawn('z05', (i % 5 - 2) * 230 + this.rnd(60), 130 - Math.floor(i / 5) * 420 - (i % 2) * 120); Object.assign(this.pool, { z05: 0, t99a: heavy, m1a2t: vs ? 3 : 0, cm34: vs ? 2 : 0 }); }
+    if (raid) { this.units = this.units.filter(u => !(u.faction === 'RED' && ['tank', 'ifv', 'heavy'].includes(u.type)) && !(tanks && ['m1a2t', 'cm34'].includes(u.key) && this.units.filter(q => q.key === u.key && q.id <= u.id).length > tanks[u.key])); const heavy = vs ? Math.floor(raid / 3) : 0; for (let i = 0; i < raid - heavy; i++) this.spawn('z05', (i % 5 - 2) * gap + this.rnd(60), 130 - Math.floor(i / 5) * 420 - (i % 2) * 120); Object.assign(this.pool, { z05: 0, t99a: heavy, m1a2t: vs ? 3 : 0, cm34: vs ? 2 : 0 }); }
     if (this.w.ac > 65) S('j15t', -1100, -4300, 720, Math.PI); if (this.w.net !== 'INTACT') for (const u of this.units) if (u.type === 'sam' && u.country === 'TW') { u.msl = Math.ceil(u.msl * .6); if (this.w.net === 'DAMAGED') u.hp *= .7; }
     if (this.allyAt <= 0) this.arrive();
   }
