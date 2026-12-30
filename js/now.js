@@ -26,7 +26,7 @@ export const nope = () => { if (!fb || !blk) return; fb.classList.remove('nope')
 // 戰機：s = { inc 來襲, md 飛彈距離, cw 剛放完熱焰還剩幾秒, lk 正被敵機鎖定, cm 熱焰彈數, tg 目標 { d, yaw, pitch }, lock 0~1 或 -1 沒鎖到, ammo, cd, rng 飛彈射程, grng 機砲距離, aim 機砲有沒有對準, snap 正在自動轉向, hard 能不能自動轉 }
 export function jet(s, root, touch) {
   gate(put(root, touch)('fire').b, { d: s.tg?.d, rng: s.rng, lock: s.lock, ammo: s.ammo, cd: s.cd });
-  const k = put(root, touch), go = (t, b) => show(t, b?.b); if (s.inc) { const c = k('cm'), m = s.md ? ` ${Math.max(10, Math.round(s.md / 10) * 10)} 公尺` : ''; c.b?.style.setProperty('--q', Math.min(1, (s.md || 0) / 1800).toFixed(2)); was = 1; return s.cw > 0 ? go('來襲，熱焰已放出，往旁邊轉') : s.cm > 0 ? go(`飛彈來襲${m}，${c.s}`, c) : go(`飛彈來襲${m}，熱焰用完，往旁邊轉`); }
+  const k = put(root, touch), go = (t, b) => show(t, b?.b); if (s.inc) { const c = k('cm'), m = s.md ? ` ${Math.max(10, Math.round(s.md / 10) * 10)} 公尺` : ''; c.b?.style.setProperty('--q', Math.min(1, (s.md || 0) / 1800).toFixed(2)); was = 1; if (s.wait && s.cw <= 0 && s.cm > 0 && s.md > s.wait) return go(`飛彈來襲${m}，靠近再放熱焰`); return s.cw > 0 ? go('來襲，熱焰已放出，往旁邊轉') : s.cm > 0 ? go(`飛彈來襲${m}，${c.s}`, c) : go(`飛彈來襲${m}，熱焰用完，往旁邊轉`); }
   if (was) { was = 0; if (s.cw > 0) note('躲開飛彈了', 1.2); }
   const T = s.tg; if (!T) return hide(); const a = Math.abs(T.yaw), f = k('fire'), g = k('gun', 1), h = k('hard');
   if (s.aim && T.d < s.grng) return go(`打得到，${g.s}`, g);

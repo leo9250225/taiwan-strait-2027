@@ -5,7 +5,7 @@ import { KIT, hullOf } from './aa-sim.js';
 import { dock, foeLine, cards, k2 } from './dock.js';
 import { pill } from './guide.js';
 import { lvs } from './lever.js';
-import { AID } from './aid.js';
+import { AID, ARRIVE } from './aid.js';
 import { reach } from './reach.js';
 import { svg } from './icons.js';
 const $ = i => document.getElementById(i), TAB = { msl: '飛彈', uav: '無人機', jet: '飛機', sea: '船艦', mob: '機動載具', tank: '裝甲部隊', hold: '保留戰力' };
@@ -15,6 +15,8 @@ const WHY = { bm: { jet: '戰機攔不到彈道飛彈', sea: '艦上飛彈攔不
 const CLS = k => { const W = ARMS[k]; return W.src === 'unit' ? 'sea' : W.src === 'veh' ? 'tank' : W.uav ? 'uav' : W.mob ? 'mob' : 'msl'; }, NAME = { msl: '發射飛彈', mob: '機動載具', tank: '戰車出動', jet: '飛機出擊', sea: '船艦開火', uav: '派無人機', hold: '保留戰力' };
 const COAST = { n: [121.02, 25.07], c: [120.4, 24.1], s: [120.1, 23.0] }, short = k => ARMS[k].n.replace(/ 戰車|CM-34 /, '');
 const SHORE = { n: [121.5, 25.1], c: [120.42, 23.9], s: [120.3, 22.72] }, img = (s, a = '') => `<img src="${s}" alt="${a}" draggable="false">`;
+// 戰術帶動美軍：一句話
+const USN = { shield: '台灣之盾：桃園機場守住，美軍戰機較肯來', porcupine: '刺蝟反擊：每擊沉一艘登陸艦，美軍早到 1 小時', resilience: '韌性動員：每談成一項支援，美軍早到 2 小時' };
 export const HogUI = {
   /* ---------- 開關 ---------- */
   raise(t) { this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; this.lower = 0; if (t?.usn) this.hs.note = `美國潛艦先擊沉 ${t.usn} 艘。`; this.tip(''); this.ui(); this.size(); this.glide(this.hlook(t, this.wide ? 1.3 : 1.45)); this.o.snd.tone(300, .3, .12); },
@@ -36,7 +38,7 @@ export const HogUI = {
   // 由易到難排成一條階梯；請求時先閃無線電，再蓋章
   aidUI() {
     const w = this.war, r = this.aidR;
-    return `${pill('越上面越容易談成，<b>每回合請求一次</b>')}<ul class="ars aid">${Object.entries(AID).map(([k, A], i) => { const why = w.aidWhy(k), p = w.aidOdds(k), me = r?.k === k, wait = me && !r.end, done = w.s.aid.done[k] && !A.more; return `<li data-k="${k}" class="${wait ? 'wait' : me ? r.ok ? 'yes' : 'no' : ''}${done ? ' done' : ''}${why && !me && !done ? ' off' : ''}">${img(A.img)}<b><i class="lvn">${i + 1}</i>${A.n}</b><span>${A.d}</span>${wait ? '<em class="wvs"><i></i><i></i><i></i><i></i><i></i></em><em class="st">呼叫中</em>' : me ? `<em class="st">${r.ok ? A.eta ? '同意，6 小時後到' : '同意' : '這次沒談成'}</em>` : why ? `<em class="st">${done ? '支援中' : why}</em>` : `<button class="btn ask" data-a="aask" data-v="${k}">請求<small>成功率 ${p}%</small></button>`}</li>`; }).join('')}</ul><p class="fine">成功率是遊戲設定，會隨戰況改變。</p>`;
+    return `${pill('越上面越容易談成，<b>每回合請求一次</b>')}<ol class="arv4" aria-label="美軍到達順序">${ARRIVE.map(([k, n]) => { const on = k !== 'cv' && w.s.aid.done[k]; return `<li class="${on ? 'ok' : ''}"><b>${n}</b><span>${k === 'cv' ? `${w.s.hours} 小時後` : on ? '已到' : k === 'jets' && w.apLost() ? '不能降落' : '未到'}</span></li>`; }).join('')}</ol><p class="fine arvn">${USN[w.s.doc] || ''}</p><ul class="ars aid">${Object.entries(AID).map(([k, A], i) => { const why = w.aidWhy(k), p = w.aidOdds(k), me = r?.k === k, wait = me && !r.end, done = w.s.aid.done[k] && !A.more; return `<li data-k="${k}" class="${wait ? 'wait' : me ? r.ok ? 'yes' : 'no' : ''}${done ? ' done' : ''}${why && !me && !done ? ' off' : ''}">${img(A.img)}<b><i class="lvn">${i + 1}</i>${A.n}</b><span>${A.d}</span>${wait ? '<em class="wvs"><i></i><i></i><i></i><i></i><i></i></em><em class="st">呼叫中</em>' : me ? `<em class="st">${r.ok ? A.eta ? '同意，6 小時後到' : '同意' : '這次沒談成'}${r.soon ? `，美軍早 ${r.soon} 小時` : ''}</em>` : why ? `<em class="st">${done ? '支援中' : why}</em>` : `<button class="btn ask" data-a="aask" data-v="${k}">請求<small>成功率 ${p}%</small></button>`}</li>`; }).join('')}</ul><p class="fine">成功率是遊戲設定，會隨戰況改變。</p>`;
   },
   // 敵情一行：[名稱, 數量, 單位, 在哪裡]
   title(t) {

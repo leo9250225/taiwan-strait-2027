@@ -703,6 +703,8 @@ body:has(#frd:not([hidden]),.tres.on) #now{display:none}
 @media(orientation:portrait) and (max-width:700px){#aa.fleet #aah{top:calc(88px + env(safe-area-inset-top))}body:has(#fhud:not([hidden])):not(:has(#field.dog)) #now{top:calc(264px + env(safe-area-inset-top))}}
 /* 戰鬥按鈕按下去一定看得到：變亮、白圈、微縮 */
 :is(#btns,#fbtns,#aab) button.prs{scale:.92;filter:brightness(1.35);outline:3px solid #fff;outline-offset:2px}
+/* 加力、減速是開關：開著時整顆變亮橘、白圈 */
+.tc #btns>button.tgo,#field.t #fbtns button.tgo{filter:none!important;color:#fff!important;background:radial-gradient(circle at 50% 30%,#ffc46b,#c25a12 74%)!important;box-shadow:0 0 0 2.5px #fff,0 0 16px 3px rgba(255,160,60,.7)!important}
 /* 無線電那一句出現時，戰報先讓開；直式放在雷達下面，擊落橫幅再往下 */
 body:has(#now:not([hidden])) .tc #feed,body:has(#now:not([hidden])).tc #feed,.tc:has(#banner.on) #feed{visibility:hidden}
 @media(orientation:portrait) and (max-width:700px){body.tc:has(#hud:not([hidden])) #now{top:calc(204px + env(safe-area-inset-top))}body.tc:has(#hud:not([hidden])) #banner{top:calc(244px + env(safe-area-inset-top))}body.tc #banner small{display:none}}
@@ -925,3 +927,6 @@ body:has(#endc:not([hidden])) :is(#aab,#aam,#aax,#aat,#aaz,#aaed,#aad){visibilit
 @media(orientation:portrait){#stp{top:calc(max(12px,env(safe-area-inset-top)) + 102px)}}
 @media(max-height:520px) and (orientation:landscape){#stp{left:auto;right:92px;transform:none;top:12px;max-width:260px}}
 #st:has(#sts.fin) .stn{visibility:hidden}#aa #aab [data-a=fire].blk>.wy{right:26px}#aa #aab [data-a=fire].blk.slow em{scale:.85}
+
+/* 盟軍支援：美軍到達順序 */
+.arv4{display:flex;gap:4px;margin:6px 0 4px;padding:0;list-style:none}.arv4 li{position:relative;flex:1;min-width:0;padding:6px 2px;border-radius:8px;background:rgba(255,255,255,.07);text-align:center;font-size:12px;line-height:1.35;color:#a9bccb}.arv4 li b,.arv4 li span{display:block;white-space:nowrap}.arv4 li b{font-size:13px;color:#e6f0f7}.arv4 li.ok{background:rgba(70,190,120,.24)}.arv4 li.ok span{color:#8ff0b4}.arv4 li+li:before{content:'›';position:absolute;left:-6px;top:50%;transform:translateY(-50%);color:#ffd98a;font-size:16px;z-index:1}.arvn{margin:0 0 6px!important;text-align:center}

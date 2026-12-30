@@ -1,6 +1,6 @@
 import { dkm, zoom } from './reach.js';
 import { card } from './guide.js';
-import { fastTap, pressFx, holder, HOLD } from './tap.js';
+import { fastTap, pressFx, holder, toggles, HOLD } from './tap.js';
 import * as NOW from './now.js';
 import { turnTip } from './media.js';
 import * as THREE from 'three';
@@ -107,18 +107,21 @@ function burn(k) { jet.burners.forEach(b => { b.children[0].visible = k > .05; b
 /* ---------- 遊戲狀態 ---------- */
 let foes = [], msl = [], flares = [], shake = 0, slow = 1, paused = false; const HT = new Hunt(), trail = new Ribbon(scene, 60, .6); HT.duo = store.get('duo', true);
 const MAN = [['launch', '電磁彈射起飛'], ['cruise', '高空巡航'], ['alpha', '大仰角拉起', '1'], ['fold', '機翼展開整備'], ['land', '阻攔著艦', 'L'], ['skim', '超低空掠海', '2'], ['bank', '九十度急轉', '3'], ['inv', '倒飛', '4'], ['refuel', '空中加油', 'R'], ['weapon', '飛彈接戰', 'F'], ['brk', '編隊解散', '5'], ['zoom', '垂直躍升', '6']];
-// 戰機出擊難度：rate 全場飛彈間隔、cd 單架飛彈間隔、trk 飛彈追蹤力、dmg 玩家受傷、gap 敵機機砲間隔、aim 機砲散布、turn 敵機轉彎、fl 熱焰彈成功率。架數三級都一樣；主線任務用 std
+// 戰機出擊難度：rate 全場飛彈間隔、cd 單架飛彈間隔、trk 飛彈追蹤力、dmg 玩家受傷、gap 敵機機砲間隔、aim 機砲散布、turn 敵機轉彎、fl 熱焰彈成功率、re 反艦飛彈用完後幾秒補一枚（沒有就要自己返航）。架數三級都一樣；主線任務也照難度
 const FLV = {
-  std: { rate: 1, cd: 1, trk: 1, dmg: 1, gap: 1, aim: 1, turn: 1, fl: .88 },
+  easy: { rate: 2.6, cd: 2, trk: .7, dmg: .37, gap: 2, aim: 1.7, turn: .85, fl: 1, re: 7 },
+  mid: { rate: 1.9, cd: 1.5, trk: .85, dmg: .33, gap: 1.2, aim: 1.15, turn: 1, fl: .92, re: 9 },
+  hard: { rate: 1.5, cd: 1.2, trk: .95, dmg: .42, gap: .85, aim: .9, turn: 1.12, fl: .85, re: 14 }
+}, FLM = { // 主線任務一場只有兩三波，敵機打得比較兇
   easy: { rate: 1.9, cd: 1.6, trk: .8, dmg: .5, gap: 1.6, aim: 1.4, turn: .92, fl: .95 },
-  mid: { rate: 1.3, cd: 1.2, trk: .95, dmg: .72, gap: 1.2, aim: 1.15, turn: 1, fl: .9 },
+  mid: { rate: 1.15, cd: 1.1, trk: .95, dmg: .85, gap: 1.1, aim: 1.1, turn: 1, fl: .9 },
   hard: { rate: .85, cd: .9, trk: 1.08, dmg: 1, gap: .85, aim: .9, turn: 1.12, fl: .82 }
 }, bestKey = () => jetId + mapId + { easy: '_easy', mid: '', hard: '_hard' }[getLevel()];
 const WAVES = {
   sea: [{ f: 3 }, { f: 2, s: 2 }, { f: 5 }, { f: 3, s: 3 }, { f: 4, s: 2, boss: 'ship' }],
   city: [{ f: 2, h: 3 }, { f: 5 }, { f: 3, h: 4 }, { f: 4, b: 2 }, { f: 4, h: 2, b: 1, boss: 'big' }]
 };
-const key = {}, stick = { x: 0, y: 0 }, mouse = { x: 0, y: 0, on: false }; let fire = false, lastDone = {};
+let TG = null; const key = {}, stick = { x: 0, y: 0 }, mouse = { x: 0, y: 0, on: false }; let fire = false, lastDone = {};
 function done(k) { if (!G.man || G.man[k] || W_().man[k] === 0) return; G.man[k] = 1; G.pts += 25; drawMan(); feed(`動作完成　${MANS().find(m => m[0] === k)[1]}　+25`); snd.tone(880, .12, .06, 'sine'); }
 const MANS = () => { const w = W_().man; return MAN.filter(m => w[m[0]] !== 0).map(m => w[m[0]] ? [m[0], w[m[0]], m[2]] : m); };
 function drawMan() { const n = Object.keys(G.man).length, L = MANS(); G.mn = n + '/' + L.length; $('manc').textContent = '飛行動作 ' + G.mn; $('pausedk').lastElementChild.textContent = '動作 ' + G.mn; $('manl').innerHTML = L.map(m => `<li data-k="${m[2] || ''}" class="${G.man[m[0]] ? 'ok' : ''}"><span>${m[1]}</span><kbd>${G.man[m[0]] ? '✓' : m[2] || ''}</kbd></li>`).join(''); }
@@ -136,7 +139,7 @@ const asw = () => A.JETS[jetId].asw, hunted = () => asw() ? [] : foes;
 function start(mis) {
   snd.init(); clearAll(); setJet(mis?.kind === 'hunt' ? mis.side === 'US' ? 'p8a' : 'p3c' : mis?.jet && A.JETS[mis.jet] ? mis.jet : A.JETS[jetId].only ? store.get('jet', 'f16v') : jetId, 1); setHome(home(), mis ? mis.home : home() === 'TW'); const J = A.JETS[jetId];
   P = { pos: at(ship.cat).add(v(0, jet.gearH, 0)), yaw: 0, pitch: 0, roll: 0, spd: 0, hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, gunCd: 0, mCd: 0, skCd: 0, sk: 0, heat: 0, man: null, ox: 0, oz: 0, ab: 0, inv: 0, dir: v(0, 0, -1), alive: true, g: 0 };
-  G = { mode: 'deck', t: 0, pts: 0, epts: 0, kills: 0, wave: -1, man: {}, sn: {}, nextW: 0, cruise: 0, lock: null, lockT: 0, refCd: 0, amb: 2, emCd: 6, force: home() === 'CN' ? 'us' : 'red', waves: WAVES[mapId] || WAVES.sea, rate: 1, L: mis ? FLV.std : FLV[getLevel()], ln: mis ? '' : LVN[getLevel()].n };
+  G = { mode: 'deck', t: 0, pts: 0, epts: 0, kills: 0, wave: -1, man: {}, sn: {}, nextW: 0, cruise: 0, lock: null, lockT: 0, refCd: 0, amb: 2, emCd: 6, force: home() === 'CN' ? 'us' : 'red', waves: WAVES[mapId] || WAVES.sea, rate: 1, L: (mis ? FLM : FLV)[getLevel()], ln: mis ? '' : LVN[getLevel()].n };
   camP.copy(P.pos).add(v(9, 5, 27)); camL.copy(P.pos).add(v(0, 1.5, -14)); $('mis').hidden = !mis; if (mis) setupMission(mis);
   $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('launch').hidden = false; drawMan(); TB.skill && (TB.skill.lastElementChild.textContent = J.skill.slice(-2), $('btns').classList.toggle('sv', J.sk === 'salvo'), $('btns').classList.toggle('asw', !!J.asw), TB.msl.lastElementChild.textContent = J.asw ? '魚雷' : '飛彈', TB.hard.lastElementChild.textContent = J.asw ? '找潛艦' : '追敵', J.asw && (TB.msl.style.setProperty('--ti', `url("${new URL(`img/i_${J.tp[0]}.webp`, document.baseURI).href}")`)));
   $('launch').textContent = W_().go; tip(ship.runway ? touch ? '按「起飛」滑行升空。' : '按空白鍵或「起飛」滑行升空。' : touch ? '機翼展開後，按「彈射」起飛。' : '機翼展開後，按空白鍵或「彈射」起飛。', 0);
@@ -222,7 +225,7 @@ function input() {
   if (!x && !y) { if (touch) { x = stick.x; y = -stick.y; } else if (mouse.on) { const dz = a => Math.abs(a) < .07 ? 0 : (a - Math.sign(a) * .07) / .93; x = dz(clamp(mouse.x * 1.5, -1, 1)); y = -dz(clamp(mouse.y * 1.5, -1, 1)); } } return [x, y];
 }
 function updFly(dt) {
-  const J = A.JETS[jetId]; let [ix, iy] = input(); const held = key.KeyQ || key.t_hard, hard = HT.chase(P, held, dt) && HT.to, st = hard && (!held || (touch ? !stick.x && !stick.y : true) && !['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(k => key[k])) && HT.steer(P); if (st) [ix, iy] = st; const hk = hard ? 1.4 : 1; P.ix = ix; const boost = (key.ShiftLeft || key.ShiftRight || key.t_boost) && P.fuel > 0, brake = key.KeyZ || key.ControlLeft || key.t_brake;
+  const J = A.JETS[jetId]; let [ix, iy] = input(); const held = key.KeyQ || key.t_hard, hard = HT.chase(P, held, dt) && HT.to, st = hard && (!held || (touch ? !stick.x && !stick.y : true) && !['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(k => key[k])) && HT.steer(P); if (st) [ix, iy] = st; const hk = hard ? 1.4 : 1; P.ix = ix; const boost = (key.ShiftLeft || key.ShiftRight || key.t_boost && !key.KeyZ) && P.fuel > 0, brake = key.KeyZ || key.ControlLeft || key.t_brake;
   let yr = -ix * .82 * J.turn * hk, pr_ = iy * .8 * J.turn * hk, rollT = -ix * 1.22, spdT = (boost ? 330 : brake ? 105 : 205) * J.speed, ox = 0, oz = 0; const M = P.man;
   if (M) {
     M.t += dt; const k = M.t / M.D, env = Math.sin(Math.min(1, k) * Math.PI);
@@ -256,6 +259,7 @@ function updFly(dt) {
   // 機砲
   if (J.asw) { if ((fire || key.Space) && !(G.asg > G.clock)) { G.asg = G.clock + 4; tip('水下目標，請用魚雷。按 F 投放。', 2); } } else if ((fire || key.Space || key.t_gun) && P.gunCd <= 0) { P.gunCd = .055; const q = P.pos.clone().add(v(1.4, .2, -7).applyQuaternion(jet.holder.quaternion)); let d = P.dir.clone(); let near = null, nc = .994; for (const e of foes) if (!e.dead && e.dist < 1500) { const a = e.m.position.clone().addScaledVector(e.vel, e.dist / 1200); if (e.T.sf) a.y += e.aimY || 10; const c = a.sub(q).normalize().dot(P.dir); if (c > nc) { nc = c; near = a; } } if (near) d.lerp(near, .85).normalize(); d.add(v(rnd(.004), rnd(.004), rnd(.004))); tr.add(q, d.multiplyScalar(1200), true, 1.35); fx.add(q.x, q.y, q.z, P.dir.x * P.spd, P.dir.y * P.spd, P.dir.z * P.spd, .06, 2.4, 4, 6, 4, 1.6, 1, 1); if (!G.gs || G.gs < G.clock) { G.gs = G.clock + .075; snd.gun(); } shake = Math.max(shake, .06); }
   // 關卡
+  if (G.L.re && !J.asw && P.asm < 1 && foes.some(e => !e.dead && e.T.sf)) { if ((G.reT = (G.reT || 0) + dt) > G.L.re) { G.reT = 0; P.asm = 1; tip('反艦飛彈補好一枚', 1.5); } }
   if (!G.won && !foes.some(e => !e.dead && !e.T.st)) { G.nextW -= dt; if (G.nextW < 0) { if (G.wave < G.waves.length - 1) { if (G.wave >= 0) { if (!J.asw) P.aam = Math.min(J.aam, P.aam + 4); P.asm = Math.min(J.asm, P.asm + 2); P.fl = Math.min(6, P.fl + 2); P.hp = Math.min(J.hp, P.hp + 25); } nextWave(); G.nextW = 3; } else if (G.m?.loop) { G.waves.push(G.waves.at(-1)); } else if (!G.m || G.m.won()) { G.won = 1; banner('敵軍已全數擊退', true); tip(backTip(), 0); } } }
 }
 /* ---------- 戰役任務 ---------- */
@@ -307,6 +311,7 @@ function airborne() {
 // 指揮中心的空戰：座機被擊落後，由中隊下一架接手
 function relieve() { G.mode = 'cine'; P.spd = 0; fade(() => { if (G.mode !== 'cine') return; const J = A.JETS[jetId]; Object.assign(P, { hp: J.hp, fuel: 100, aam: J.aam, asm: J.asm, fl: 6, alive: true, man: null, heat: 0 }); jet.holder.visible = true; airborne(); P.inv = 4; G.arr = 0; G.emCd = 5; tip(`下一架 ${A.JETS[jetId].name} 接手，我方剩 ${G.m.left} 架。`, 5); }); }
 function step(dt, raw) {
+  if (G.mode !== 'fly' || P.fuel <= 0) TG?.off();
   G.t += dt; if (G.q?.length) { const due = []; G.q = G.q.filter(x => (x.s -= dt) > 0 || !due.push(x)); due.forEach(x => x.f()); } G.clock = (G.clock || 0) + dt; ship.jbd.position.y = dY + .17 - Math.sin(ship.jbd.rotation.x) * 2.4; A.M.flame.uniforms.t.value = G.clock; const c = at(ship.cat);
   escorts.forEach((e, i) => { e.m.rotation.z = Math.sin(G.clock * .5 + i) * .012; });
   if (G.mode === 'menu') {
@@ -406,7 +411,7 @@ const LOB = new Lobby({ level: () => LOB.draw(jetId, mapId, store.get('best', {}
 function drawMenu() {
   LOB.draw(jetId, mapId, store.get('best', {})[bestKey()]); for (const i of ['rot', 'flip', 'undo']) $(i).hidden = !custom[jetId];
 }
-const KEYS = touch ? [['左搖桿', '控制方向'], ['追敵', '變大發藍光時點一下，自動轉向目標'], ['點雷達', '換下一個目標'], ['機砲／飛彈', '先鎖定再發射'], ['熱焰', '變大發紅光時馬上按，甩開飛彈'], ['加力', '後燃器加速'], ['加油／返航', '補燃油、補彈藥'], ['飛行動作', '點上方「動作」，選一個就會做']] : [['滑鼠或 WASD', '控制方向，往上移就爬升'], ['Q', '按一下，自動轉到目標出現在前方'], ['Tab／C', '換目標／切換同框視角'], ['空白鍵／左鍵', '機砲'], ['F／右鍵', '飛彈，自動分空對空和反艦'], ['X', '熱焰彈'], ['E', '機種專長'], ['Shift／Z', '加力／減速'], ['1 至 6', '特技動作'], ['R／L', '空中加油／返航著陸'], ['T', '戰役支援指令'], ['P', '暫停']]; $('keys').innerHTML = KEYS.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
+const KEYS = touch ? [['左搖桿', '控制方向'], ['追敵', '變大發藍光時點一下，自動轉向目標'], ['點雷達', '換下一個目標'], ['機砲／飛彈', '先鎖定再發射'], ['熱焰', '變大發紅光時馬上按，甩開飛彈'], ['加力／減速', '點一下開，再點一下關'], ['加油／返航', '補燃油、補彈藥'], ['飛行動作', '點上方「動作」，選一個就會做']] : [['滑鼠或 WASD', '控制方向，往上移就爬升'], ['Q', '按一下，自動轉到目標出現在前方'], ['Tab／C', '換目標／切換同框視角'], ['空白鍵／左鍵', '機砲'], ['F／右鍵', '飛彈，自動分空對空和反艦'], ['X', '熱焰彈'], ['E', '機種專長'], ['Shift／Z', '加力／減速'], ['1 至 6', '特技動作'], ['R／L', '空中加油／返航著陸'], ['T', '戰役支援指令'], ['P', '暫停']]; $('keys').innerHTML = KEYS.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
 const PZ = pausePage($('paused'), { go: 'resume', quit: 'quit', quitT: '離開', duo: 1, keys: '<h3 id="manc"></h3><ol id="manl"></ol>' + $('keys').innerHTML }); $('again').onclick = () => { if (G.mis && !CAMP.replay()) return; start(G.mis); }; $('sup').onclick = supSwitch; $('back').onclick = $('quit').onclick = () => { if (G.mis?.done) { paused = false; $('paused').hidden = true; return end(false); } CAMP.toMenu(); toMenu(); }; $('launch').onclick = launch; $('pause').onclick = $('resume').onclick = pauseT; $('manl').onclick = e => { const k = e.target.closest('li')?.dataset.k; if (k) { pauseT(); act(k); } };
 const sndUI = () => { for (const b of document.querySelectorAll('[data-snd]')) knob(b, snd.on, snd.on ? 'snd' : 'off'); $('msnd').setAttribute('aria-pressed', snd.on); $('msnd').lastElementChild.textContent = snd.on ? '聲音開' : '聲音關'; }, sndT = () => { snd.on = !snd.on; store.set('snd', snd.on); snd.init(); if (snd.m) snd.m.gain.value = snd.on ? .5 : 0; if (!snd.on) window.speechSynthesis?.cancel(); sndUI(); snd.tone(900, .08, .1, 'sine'); }; snd.ui = sndUI; $('msnd').onclick = sndT; document.addEventListener('click', e => { if (e.target.closest('[data-snd]')) sndT(); });
 const duoUI = hit => { knob($('duo'), HT.duo); const d = HT.tg && HT.tg.m.position.distanceTo(P.pos); if (hit) { pzV = 3.2; $('duoh').textContent = HT.duo ? `同框視角開了：1.5 公里內，敵我兩架一起入鏡。${d ? `最近的敵人在 ${dkm(d)}。` : ''}` : '同框視角關了：鏡頭固定跟在自己飛機後面。'; } };
@@ -434,8 +439,8 @@ if (!touch) { addEventListener('pointermove', e => { mouse.on = true; mouse.x = 
 // 以開火鍵為圓心的兩道弧：[代號, 名稱, 直徑, 半徑, 角度（0 左、90 上）]
 { $('btns').innerHTML = [['gun', '機砲', 88, 0, 0], ['boost', '加力', 56, 95, -4], ['msl', '飛彈', 68, 96, 43], ['flare', '熱焰', 56, 95, 90], ['brake', '減速', 44, 150, 14], ['hard', '追敵', 54, 154, 35], ['skill', '專長', 48, 152, 58], ['sup', '支援', 48, 151, 81]].map(([a, t, d, r, k]) => `<button data-a="${a}" aria-label="${t}" style="width:${d}px;height:${d}px;right:${(48 + r * Math.cos(k * Math.PI / 180) - d / 2).toFixed(1)}px;bottom:${(48 + r * Math.sin(k * Math.PI / 180) - d / 2).toFixed(1)}px"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[a]}</svg><span>${t}</span></button>`).join('') + '<div id="ctx"><button data-a="refuel">呼叫加油</button><button data-a="land">返航補給</button></div>';
   for (const b of $('btns').querySelectorAll('button')) TB[b.dataset.a] = b;
-  const TH = holder((k, on) => key['t_' + k] = on);
-  $('btns').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); b.setPointerCapture(e.pointerId); const a = b.dataset.a; TH.down(a); navigator.vibrate?.(8); ({ refuel, land, skill, flare: () => { flare(); if (asw() && P.fl >= 0) skill(1); }, sup: supSwitch, hard: () => HT.snap = 6, msl: shootMissile, zoom: () => manoeuvre('zoom') })[a]?.(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('btns').addEventListener(t, e => { const b = e.target.closest('button'); if (b) TH.up(b.dataset.a); });
+  const TH = holder((k, on) => key['t_' + k] = on); TG = toggles(key, k => TB[k], ['boost', 'brake']);
+  $('btns').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); b.setPointerCapture(e.pointerId); const a = b.dataset.a; navigator.vibrate?.(8); if (TG.has(a)) { const on = TG.flip(a); snd.tone(on ? 620 : 360, .07, .06); return; } TH.down(a); ({ refuel, land, skill, flare: () => { flare(); if (asw() && P.fl >= 0) skill(1); }, sup: supSwitch, hard: () => HT.snap = 6, msl: shootMissile, zoom: () => manoeuvre('zoom') })[a]?.(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('btns').addEventListener(t, e => { const b = e.target.closest('button'); if (b) TH.up(b.dataset.a); });
   const s = $('stick'), n = s.firstElementChild; let id = null; const mv = e => { if (e.pointerId !== id) return; const r = s.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; n.style.transform = `translate(${stick.x * 44}px,${stick.y * 44}px)`; }; s.addEventListener('pointerdown', e => { id = e.pointerId; s.setPointerCapture(id); mv(e); }); s.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, () => { id = null; stick.x = stick.y = 0; n.style.transform = ''; }); }
 
 /* ---------- Tripo GLB 匯入 ---------- */

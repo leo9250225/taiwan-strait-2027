@@ -12,6 +12,11 @@ export function pressFx() {
 export function holder(set) {
   const H = {}; return { down(k) { H[k] = performance.now(); set(k, true); }, up(k) { const t = H[k]; if (!t) return; const off = () => { if (H[k] === t) { H[k] = 0; set(k, false); } }, m = 120 - performance.now() + t; m <= 0 ? off() : setTimeout(() => requestAnimationFrame(off), m); } };
 }
+// 開關型按鈕（加力、減速）：點一下開，再點一下關；兩顆只能開一顆。K 是按鍵表，回傳關掉全部的函式
+export function toggles(K, btn, ks) {
+  const show = () => { for (const k of ks) { const b = btn(k), v = !!K['t_' + k]; if (b && b.classList.contains('tgo') !== v) { b.classList.toggle('tgo', v); b.setAttribute('aria-pressed', v); } } };
+  return { has: k => ks.includes(k), flip(k) { const v = !K['t_' + k]; for (const q of ks) K['t_' + q] = false; K['t_' + k] = v; show(); return v; }, off() { if (!ks.some(k => K['t_' + k])) return; for (const k of ks) K['t_' + k] = false; show(); } };
+}
 export function fastTap() {
   let D = null; const off = (ms = 0) => { const b = D?.b; D = null; if (b) ms ? setTimeout(() => b.classList.remove('tapd'), ms) : b.classList.remove('tapd'); };
   const scrolls = e => { for (; e && e !== document.body; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY) || e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return e; return null; };
