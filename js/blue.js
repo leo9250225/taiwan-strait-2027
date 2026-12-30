@@ -99,7 +99,7 @@ class Sortie extends Blue {
 
 /* 護航：能源船進港，低空逼退海警船 */
 class Escort extends Blue {
-  start() { const m = this.m; this.got = this.lost = 0; this.alert = m.state.Global_Alert; this.port = v(m.port[0], 0, m.port[1]); this.ch = m.charges || 3; this.ships = m.convoy.map(([x, z], i) => { const o = this.add(FL.RED.supply(i)); o.position.set(x, 0, z); this.x.wake(o, 90, 420, -98); return { m: o, wait: i * 7 }; }); this.cut = []; this.cc = 6; this.left_ = m.cutters; }
+  start() { const m = this.m; this.got = this.lost = 0; this.alert = m.state.Global_Alert; this.port = v(m.port[0], 0, m.port[1]); this.ch = m.charges || 3; this.ships = m.convoy.map(([x, z], i) => { const o = this.add(FL.RED.supply(i)); o.position.set(x, 0, z); this.x.wake(o, 90, 420, -o.L / 2); return { m: o, wait: i * 7 }; }); this.cut = []; this.cc = 6; this.left_ = m.cutters; }
   sailing() { return this.ships.filter(s => !s.end); }
   cutter() { const i = this.m.cutters - this.left_--, o = this.add(FL.RED.ccg(['2901', '5901', '2502', '1303'][i % 4])), s = this.sailing().sort((a, b) => a.m.position.z - b.m.position.z)[i % Math.max(1, this.sailing().length)], f = this.m.cutFrom || [0, -2600], sd = i % 2 ? 1 : -1; o.position.set(f[0] + sd * (900 + i * 90), 0, f[1] + (i % 3) * 200); this.x.wake(o, 80, 420, -80); this.cut.push({ m: o, s, t: 0, b: 0, off: 0, hits: 0, sd }); this.x.feed('海警船出動，正在靠近能源船'); }
   repel(c, how) { c.hits++; c.off = c.hits > 1 ? 1e9 : 34; c.t = c.b = 0; this.x.G().pts += 60; this.x.feed(`${how}　海警船轉向　+60`); this.x.snd.tone(780, .15, .07, 'sine'); }

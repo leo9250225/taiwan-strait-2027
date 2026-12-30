@@ -5,6 +5,7 @@ import { photoBody, spot } from './photo-units.js';
 import { photoCarrier } from './photo-big.js';
 import { mh60r, s70c } from './heli.js';
 import { vessel } from './navy.js';
+import { picUnit } from './pic-unit.js';
 import { h6, wz7, gj11 } from './air.js';
 
 const cache = {}, G = (k, f) => cache[k] ||= f();
@@ -81,8 +82,8 @@ const gun = (q, y, z, c, l = 8, w = 4) => q.push(tap(w, 3, w * 1.4, .6, .7, c, 0
 const ciws = (q, x, y, z) => q.push(cyl(.8, 1, 1.6, '#d3d8da', at(x, y + .8, z), 12), ball(.8, '#eceeee', at(x, y + 2.4, z)), cyl(.12, .12, 2.2, '#333a40', at(x, y + 1.6, z - 1.4, Math.PI / 2), 6));
 const pad = (q, L, w, y = 6.2) => q.push(box(w, .25, 24, '#474e54', at(0, y, L / 2 - 14)), cyl(4, 4, .06, '#d9dddd', at(0, y + .16, L / 2 - 14), 28), cyl(3.6, 3.6, .08, '#474e54', at(0, y + .17, L / 2 - 14), 28));
 const ship = (geo, L) => { const r = new THREE.Group(), m = put(geo, M.ship, r); m.castShadow = true; r.L = L; return r; };
-// 能源補給船：球型艙 LNG 船與油輪
-function supply(i) { const lng = i % 2 === 0, g = G('sup' + (lng ? 'l' : 'o') + i % 4, () => { const L = lng ? 200 : 190, hc = [['#23415e', '#7a2f28', '#2d5f66', '#33383d'][i % 4]][0], q = [loft([[0, .4, 5, 3, 7, 3], [14, 8, 3, 8, 6, 2.6], [40, 15, 1.4, 8, 5.6, 5], [165, 15, 1.4, 8, 5.6, 6], [L, 12, 1.4, 7, 5.6, 5]], L, { color: hc, seg: 20, sub: 2 }), box(24, 20, 14, '#e4e5df', at(0, 17, L / 2 - 26)), box(28, 2, 8, '#1a242c', at(0, 25, L / 2 - 29)), box(7, 9, 7, hc, at(0, 30, L / 2 - 20)), box(28, .4, L - 60, lng ? '#6f7c80' : '#8a3b30', at(0, 7.1, -8))]; if (lng) for (let k = 0; k < 4; k++) q.push(ball(14, '#e6e2d6', at(0, 10, -68 + k * 31)), cyl(14.4, 14.4, 3, '#c9c5ba', at(0, 8.6, -68 + k * 31), 28)); else { for (let k = -2; k < 3; k++) q.push(cyl(.45, .45, L - 70, '#c9cfd0', at(k * 1.6, 8.6, -10, Math.PI / 2), 8)); for (let k = 0; k < 6; k++) q.push(box(22, 1, 1.2, '#b7bfc1', at(0, 8.2, -74 + k * 24))); for (const s of [1, -1]) q.push(cyl(.5, .7, 13, '#d8dcdc', at(5 * s, 14, -4), 8), cyl(.3, .3, 12, '#d8dcdc', at(5 * s, 19, -9, Math.PI / 2 - .3), 8)); } return merge(q); }); return ship(g, 195); }
+// 能源補給船：天然氣船與油輪，直接用圖片
+const supply = i => picUnit(i % 2 ? 'tanker' : 'lng');
 // 出雲號：全通平直甲板、方形艦艏（2026 年改裝後）、右舷艦島，無彈射器與斜角甲板
 export function buildIzumo() {
   const r = new THREE.Group(), H = 16, L = 248, W = 38, cv = document.createElement('canvas'); cv.width = 380; cv.height = 2480; const g = cv.getContext('2d'); g.fillStyle = '#4c5154'; g.fillRect(0, 0, 380, 2480); let s = 5; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R() < .5 ? '20,20,22' : '125,130,132'},${R() * .1})`; g.fillRect(R() * 380, R() * 2480, 3 + R() * 18, 10 + R() * 90); }

@@ -56,7 +56,7 @@ class Strike extends Base {
 
 /* 方案 B：封鎖 */
 class Blockade extends Base {
-  setup() { this.alert = this.m.state.Global_Alert; this.jam = 0; this.ships = (this.m.ships || [[-900, -1300], [1050, -1500], [-1750, -1900], [1900, -1100], [-300, -2500], [1500, -2600], [-2300, -900], [2500, -300]]).slice(0, this.m.target).map(([x, z], i) => { const o = this.add(FL.RED.supply(i)); o.position.set(x, 0, z); o.rotation.y = i * 1.3 + .5; this.x.wake(o, 90, 420, -98); return { m: o, t: 0, d: 9e9, yaw: o.rotation.y }; }); }
+  setup() { this.alert = this.m.state.Global_Alert; this.jam = 0; this.ships = (this.m.ships || [[-900, -1300], [1050, -1500], [-1750, -1900], [1900, -1100], [-300, -2500], [1500, -2600], [-2300, -900], [2500, -300]]).slice(0, this.m.target).map(([x, z], i) => { const o = this.add(FL.RED.supply(i)); o.position.set(x, 0, z); o.rotation.y = i * 1.3 + .5; this.x.wake(o, 90, 420, -o.L / 2); return { m: o, t: 0, d: 9e9, yaw: o.rotation.y }; }); }
   deploy() { const a = this.add(FL.RED.s055('102')); a.position.set(-450, 0, -700); this.x.wake(a, 80, 420, -100); this.cut = [this.add(FL.RED.ccg('2901')), this.add(FL.RED.ccg('5901'))].map((m, i) => { m.position.set(i ? 420 : -260, 0, -420); this.x.wake(m, 80, 420, -80); return { m }; }); this.x.tip('兩艘海警船會自己去登檢，你負責其他補給船。', 6); }
   cable() { this.jam = 18; this.bump(4); this.x.feed('對方指管中斷，飛彈停火 18 秒'); }
   standoff() { const S = this.m.standoff; this.x.choose(this.m.key_events.find(e => e.do === 'standoff').text, S.text, S.options, o => { this.bump(o.alert); if (o.jam) this.jam = o.jam; if (o.hours) this.hours = Math.max(1, this.hours + o.hours); this.left().sort((a, b) => a.d - b.d).slice(0, o.ships).forEach(s => this.board(s)); this.x.feed(`${o.label}　${o.hint}`); }); }
