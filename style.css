@@ -833,3 +833,4 @@ body:has(#st:not([hidden])) #turn{top:calc(env(safe-area-inset-top) + 122px)}
 #hg.ddo>:is(.hq,.he,.hw,.ja,.fa){display:none!important}
 @media(orientation:landscape){#aa #aah{left:max(16px,env(safe-area-inset-left))!important;right:auto!important;transform:none!important;top:calc(env(safe-area-inset-top) + 48px)!important}}
 @media(max-width:380px){#mtop h1{font-size:14px;white-space:nowrap}#mtop nav{gap:5px;flex-wrap:nowrap}#mtop nav button{white-space:nowrap;font-size:12px;padding-left:7px;padding-right:7px;min-width:0}}
+@media(max-width:380px) and (orientation:portrait){#cmd #cmp .okc.cty button[aria-pressed=true]{padding-right:92px!important}}
