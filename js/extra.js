@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import * as FL from './fleet.js';
+import { photoBody, spot } from './photo-units.js';
 const { M, at, box, cyl, ball, cone, merge, loft, wing, missileGeo, gearLeg, pilot, decal, nozzle, mesh } = A, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* ---------- 玩家座機：在編隊用的外形上加起落架、座艙、標誌、摺翼與掛載 ---------- */
@@ -51,9 +52,19 @@ Object.assign(FL.FORCES, { red: { f: ['j16', 'j20'], h: ['j16'], s: ['r052', 'r0
 
 /* ---------- 支援機 ---------- */
 export { jetliner } from './air.js';
-// P-3C：四具渦槳、低單翼、尾部磁探桿
+// 反潛機：照四視圖做的 P-8A、P-3C；P-3C 四具 4 葉螺旋槳會轉
+let propG; const spin = m => { m.onBeforeRender = () => { m.rotation.z = performance.now() * .021 % 6.2832; m.updateMatrixWorld(); }; return m; };
+export function p8a() { const r = new THREE.Group(), b = photoBody('p8a'); r.add(b); r.wait = b.wait; return r; }
 export function p3c() {
-  const L = 35.6, c = '#a7afb3', d = '#858e93', q = [loft([[0, .2, .2, .2, -.3, 2, d], [1.6, 1.2, 1.1, 1.2, -.15, 2], [4, 1.72, 1.75, 1.72, 0, 2], [22, 1.72, 1.75, 1.72, 0, 2], [30, .7, 1, .5, .55, 2], [31.5, .2, .2, .2, .9, 2], [35.6, .12, .12, .12, .95, 2, d]], L, { color: c, seg: 22, sub: 3 }), wing([{ x: 0, y: 1.2, le: 24, te: 31, th: .4 }, { x: .02, y: 7.2, le: 27.6, te: 31, th: .2 }], L, 1, d), box(2.1, .5, .1, '#10151b', at(0, 1.05, 2.9 - L / 2, -.7))], r = new THREE.Group();
-  for (const s of [1, -1]) { q.push(wing([{ x: 1, y: -.9, le: 11.6, te: 17.4, th: .8 }, { x: 15.2, y: .3, le: 13.2, te: 15.6, th: .2 }], L, s, c), wing([{ x: .5, y: .9, le: 26.8, te: 30, th: .3 }, { x: 6.5, y: 1.4, le: 28.4, te: 30, th: .12 }], L, s, d)); for (const x of [4.6, 9.4]) { q.push(loft([[8.8, .3, .3, .3, -.2, 2, d], [9.8, .6, .7, .7, -.25, 2], [15, .5, .5, .6, -.3, 2], [17.2, .2, .2, .2, -.3, 2, d]], L, { x: x * s, color: c, seg: 14, sub: 2 })); const p = FL.disc(2.05); p.position.set(x * s, -.2, 8.7 - L / 2); r.add(p); } }
-  mesh(merge(q), M.ship, r).castShadow = false; return r;
+  const r = new THREE.Group(), b = photoBody('p3c'); r.add(b); r.wait = b.wait;
+  propG ||= merge([cone(.44, 1.05, '#1d2022', at(0, 0, -.55, -Math.PI / 2)), cyl(.44, .44, .5, '#1d2022', at(0, 0, .2, Math.PI / 2), 16), ...[0, 1, 2, 3].flatMap(i => [[.95, '#24282b', 1.2, .4], [1.78, '#5b6367', .52, .36], [2.03, '#c5cacd', .08, .34]].map(([y, c, h, w]) => box(w, h, .07, c, new THREE.Matrix4().makeRotationZ(i * Math.PI / 2 + .4).multiply(at(0, y, 0, 0, .5, 0)))))]);
+  for (const s of [1, -1]) for (const [x, v, u] of [[132, 341, 287], [250, 331, 298]]) { const p = spin(new THREE.Mesh(propG, M.plain)), d = FL.disc(2.1); p.position.set(...spot('p3c', u - 6, v, x * s)); d.position.copy(p.position); r.add(p, d); }
+  return r;
 }
+const heavy = (b, w, h, o) => () => { const root = b(), g = () => { const q = new THREE.Group(); q.visible = false; root.add(q); return q; }; return { root, folds: [], gear: g(), gearH: 5, hook: g(), burners: [], tips: [V(w, h, o), V(-w, h, o)], probe: V(0, 2, -18), L: 39, wait: root.wait }; };
+Object.assign(A.JETS, {
+  p8a: { name: 'P-8A', en: 'P-8A 海神', side: 'US', role: '反潛', only: 1, asw: 1, hp: 170, speed: .8, turn: .74, aam: 5, asm: 0, w: ['Mk 54 魚雷', 'Mk 54 魚雷', 'Mk 54 魚雷', 'Mk 54 魚雷'], tp: ['mk54', 'Mk 54'], esc: 'fa18e', sk: 'jam', skill: '自衛干擾', skillInfo: '7 秒內敵方飛彈全部失去導引', build: heavy(p8a, 18.7, 1, 6.8) },
+  p3c: { name: 'P-3C', en: 'P-3C 獵戶座', side: 'TW', role: '反潛', only: 1, asw: 1, hp: 160, speed: .72, turn: .76, aam: 6, asm: 0, w: ['MK 46 魚雷', 'MK 46 魚雷', 'MK 46 魚雷', 'MK 46 魚雷'], tp: ['mk46', 'MK 46'], esc: 'f16v', sk: 'jam', skill: '自衛干擾', skillInfo: '7 秒內敵方飛彈全部失去導引', build: heavy(p3c, 15.2, .2, -4) }
+});
+// 空投魚雷：本體加降落傘
+let chG; export function torpedo(k) { const r = new THREE.Group(), b = photoBody(k), c = new THREE.Group(); b.scale.setScalar(2); r.add(b); chG ||= [new THREE.SphereGeometry(3.4, 18, 8, 0, 6.2832, 0, 1.35).applyMatrix4(at(0, 0, 13, Math.PI / 2, 0, 0, [1, .75, 1])), new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 10 }, (_, i) => [0, 0, 2.6, Math.cos(i * .628) * 3.3, Math.sin(i * .628) * 3.3, 13.6]).flat(), 3))]; c.add(new THREE.Mesh(chG[0], new THREE.MeshStandardMaterial({ color: '#d9dccf', side: 2, roughness: .9 })), new THREE.LineSegments(chG[1], new THREE.LineBasicMaterial({ color: '#c9ccc2' }))); c.visible = false; r.add(c); r.chute = c; r.rotation.order = 'YXZ'; return r; }

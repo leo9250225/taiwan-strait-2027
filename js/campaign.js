@@ -38,7 +38,7 @@ export class Campaign {
   stage() { this.o.hideMenu(); this.bk ||= new Bunker(this.o.touch); this.bk.tint(this.S.tint); this.size(innerWidth / innerHeight); this.active = this.gl = this.bkOn = true; this.o.view(this.bk); $('scene1').hidden = false; this.hum(1); }
   begin() { if (this.fsm.state !== 'ESTABLISH') this.fsm.go('ESTABLISH'); }
   sp(n) { return /^[A-Z]/.test(n) ? ` ${n} ` : n; }
-  crewBtn() { const c = this.def().kind === 'tactical' ? { n: 1 } : this.o.crew(this.side); $('c2j').hidden = c.n < 2; if (c.next) $('c2j').textContent = `換乘${this.sp(c.next).trimEnd()}`; }
+  crewBtn() { const c = /tactical|hunt/.test(this.def().kind) ? { n: 1 } : this.o.crew(this.side); $('c2j').hidden = c.n < 2; if (c.next) $('c2j').textContent = `換乘${this.sp(c.next).trimEnd()}`; }
   toMenu() { if (!this.fsm) return; if (this.fsm.state !== 'MENU') this.fsm.go('MENU'); }
   replay() { return this.fsm.go('MISSION'); }
   show(...ids) { for (const i of ['say', 'dec', 'tm', 'card2', 'skip', 'vars', 'sum']) $(i).hidden = !ids.includes(i); }
@@ -84,7 +84,7 @@ export class Campaign {
     else if (n.kind === 'clash') { e.push(`彈藥庫存 ${S.Red_Ammo_Stockpile}%，可發射鷹擊-20 共 ${m.yj} 枚`); if (S.Korea_US_Forces !== 'AVAILABLE') e.push('駐韓美軍困在半島，每波少 1 架敵機'); if (S.Blue_Energy_Level < 60) e.push('藍方能源吃緊，每波再少 1 架敵機'); }
     else { if (m.fewer) e.push(`制空優勢：前兩波敵機最多各少 ${m.fewer} 架`); if (m.ammo < 1) e.push(`資源吃緊：彈藥 ${Math.round(m.ammo * 100)}%，燃油 ${m.fuel}%`); e.push(`外部勢力 ${S.Coalition_Response_Hours} 小時後介入，遊戲中約 ${Math.round(m.coalition / 60 * 10) / 10} 分鐘`); }
     if (n.kind !== 'clash' && n.kind !== 'tactical') { const w = this.war(), [a, b] = MODE_INFO[w]; e.push(`${a}：${b}`); } $('c2fb').hidden = !this.canField();
-    $('c2e').innerHTML = e.map(x => `<li>${x}</li>`).join(''); if (n.kind !== 'tactical') this.o.crew(this.side); $('c2go').textContent = n.kind === 'tactical' ? (this.side === 'CN' ? '接手藍方指揮' : '開始指揮') : `駕駛${this.sp(this.o.jetName())}出擊`; $('c2sb').hidden = !this.canSand(); this.crewBtn(); $('c2sb').textContent = '用戰術沙盤指揮'; $('c2go').focus();
+    $('c2e').innerHTML = e.map(x => `<li>${x}</li>`).join(''); if (n.kind !== 'tactical') this.o.crew(this.side); $('c2go').textContent = n.kind === 'tactical' ? (this.side === 'CN' ? '接手藍方指揮' : '開始指揮') : `駕駛${n.kind === 'hunt' ? this.side === 'US' ? ' P-8A ' : ' P-3C ' : this.sp(this.o.jetName())}出擊`; $('c2sb').hidden = !this.canSand(); this.crewBtn(); $('c2sb').textContent = '用戰術沙盤指揮'; $('c2go').focus();
   }
   // 第一階段結算
   summary() {

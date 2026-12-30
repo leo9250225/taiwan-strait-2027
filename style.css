@@ -620,3 +620,11 @@ body:not(:has(#hud:not([hidden]),#fhud:not([hidden]))) #now,body:has(#paused:not
 #field.joint.t #fbar{display:none}@media(orientation:portrait) and (max-width:700px){#field.joint.t #ftip{top:calc(max(8px,env(safe-area-inset-top)) + 150px);left:max(14px,env(safe-area-inset-left));transform:none;bottom:auto;width:auto;max-width:calc(100vw - 150px);text-align:left}#field.joint.t #fwarn{top:calc(max(8px,env(safe-area-inset-top)) + 112px)}}#field.joint #ftabs.op~#ftip{visibility:hidden}
 #field.joint #frd{width:max-content;max-width:94vw;padding:14px 20px}#field.joint #frd span{white-space:normal;text-align:center}
 @media(orientation:portrait) and (max-width:700px){#coop .xr:has(.x4) .xq{gap:8px}#coop .xr:has(.x4) .xq .xp button{min-height:38px}#coop .x4 button{min-height:50px}#coop .x4 button i{height:50px}}
+/* 反潛機：沒有機砲，魚雷放在主要發射位置 */
+.tc #btns.asw>[data-a=gun]{display:none!important}
+.tc #btns.asw>[data-a=msl]{width:76px!important;height:76px!important;right:0!important;bottom:0!important}
+.tc #btns.asw>[data-a=sup]{width:68px!important;height:68px!important;right:88px!important;bottom:0!important}
+.tc #btns.asw>[data-a=msl] svg{display:none}
+.tc #btns.asw>[data-a=msl] span{background:var(--ti) center top/60px 38px no-repeat;padding-top:37px;min-width:62px}
+.tc #btns.asw>[data-a=msl].dim>span{opacity:.55}
+@media(min-width:701px) and (min-height:521px){.mir #banner{top:268px}}

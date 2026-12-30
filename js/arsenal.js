@@ -40,8 +40,8 @@ export const SUPPORT = [
 export const CREW = { BLUE: { AIR: ['f16v', 'f35c', 'idf', 'm2000'], SAM: ['pac3', 'tk3'], ARMOR: ['m1a2t', 'cm34', 'altius'] }, RED: { AIR: ['j20', 'j16d'], SAM: ['hq9b', 'hq16'], ARMOR: ['t99a', 'z05', 'loiterCN'] } };
 
 // 有核對過外形的裝備照片（img/u_代號.webp）。外形有誤或還沒做的不列，圖鑑會標「圖片待補」
-export const PHOTO = new Set('f16v idf m2000 pac3 tk3 m1a2t cm34 teng tuo s052 s071 f35c fa18e p8a burke mq9b type10 maya typhoon patrol j20 j15t h6n wz7 gj11 hq9b hq16 t99a z05 loiterCN df16 cj10 su35 loiterKP gdf ld2000'.split(' '));
+export const PHOTO = new Set('f16v idf m2000 pac3 tk3 m1a2t cm34 teng tuo s052 s071 f35c fa18e p8a burke mq9b type10 maya typhoon patrol j20 j15t h6n wz7 gj11 hq9b hq16 t99a z05 loiterCN df16 cj10 su35 loiterKP gdf ld2000 p3c mk46 mk54'.split(' '));
 // 還沒有參考照片，先用遊戲 3D 模型拍的圖，圖鑑會標「3D 模型」
 export const RENDER = new Set('f35b ls2 sting stingTW altius j16 j16d tlam atacms'.split(' ')); for (const k of RENDER) PHOTO.add(k);
 // 防空陣地附屬火砲，在戰場上跟著飛彈陣地一起出現
-export const ANNEX = [{ id: 'gdf', faction: 'BLUE', country: 'TW', name: '35 公厘雙管快砲', note: '配屬愛國者、天弓陣地' }, { id: 'ld2000', faction: 'RED', country: 'CN', name: '陸盾-2000', note: '配屬紅旗-9B、紅旗-16 陣地' }];
+export const ANNEX = [{ id: 'gdf', faction: 'BLUE', country: 'TW', name: '35 公厘雙管快砲', note: '配屬愛國者、天弓陣地' }, { id: 'p3c', faction: 'BLUE', country: 'TW', name: 'P-3C 反潛機', note: '反潛任務座機，投 MK 46 魚雷' }, { id: 'mk46', faction: 'BLUE', country: 'TW', name: 'MK 46 魚雷', note: 'P-3C 空投，追擊潛艦' }, { id: 'mk54', faction: 'BLUE', country: 'US', name: 'Mk 54 魚雷', note: 'P-8A 空投，追擊潛艦' }, { id: 'ld2000', faction: 'RED', country: 'CN', name: '陸盾-2000', note: '配屬紅旗-9B、紅旗-16 陣地' }];

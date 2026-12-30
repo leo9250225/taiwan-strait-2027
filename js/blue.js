@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import * as FL from './fleet.js';
-import { jetliner, p3c } from './extra.js';
+import { torpedo } from './extra.js';
 import { Base, BATTERY, KINDS, radarModel, airfieldModel, batteryModel } from './mission.js';
 const v = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), pct = x => Math.round(x) + '%', km = d => (d / 1000).toFixed(1) + ' km';
 const face = d => Math.atan2(-d.x, -d.z);
@@ -118,29 +118,68 @@ class Escort extends Blue {
   result() { return { ...super.result(), Global_Alert: Math.min(100, Math.round(this.alert)) }; }
 }
 
-/* 反潛：擊落誘敵無人機，投聲納浮標找出潛艦 */
+/* 反潛：自己開反潛機，投聲納浮標找潛艦，鎖定滿了投魚雷；戰機在旁邊護航，潛艦會放誘餌、急轉、反擊我方軍艦 */
+const RNG = 1500, TOR = 80;
 class Hunt extends Blue {
   start() {
     const m = this.m; this.ch = m.charges || 9; this.k = 0; this.con = 0; this.hits = 0; this.heard = -9; this.guess = null; this.gt = 0; this.b = []; const P = m.path.map(([x, z]) => v(x, 0, z)); this.path = k => { const a = 1 - k; return P[0].clone().multiplyScalar(a * a).addScaledVector(P[1], 2 * a * k).addScaledVector(P[2], k * k); };
-    this.sub = this.add(FL.buildSub(false)); this.sub.visible = false; this.pat = this.add(this.us ? jetliner(false) : p3c()); this.pat.rotation.order = 'YXZ'; this.dk = 0; this.uav = m.uav || 4; for (let i = 0; i < this.uav; i++) this.decoy(i);
+    this.sub = this.add(FL.buildSub(false)); this.sub.visible = false; this.J = A.JETS[this.us ? 'p8a' : 'p3c']; this.tn = this.J.tp[1]; this.tp = []; this.off = v(0, 0, 0); this.offT = v(0, 0, 0); this.ec = 5; this.sc = 34; this.fl = 100; const e = A.JETS[this.J.esc].build(); e.gear.visible = e.hook.visible = false; e.burners.forEach(b => b.flame.scale.y = .5); this.esc = this.add(e.root); this.esc.rotation.order = 'YXZ'; this.esc.position.set(m.start[0] + 90, m.start[1] + 30, m.start[2] - 60); if (!this.dd) this.dd = [[m.zone[0] * .25 - 700, -300], [m.zone[0] * .25 + 500, 100]].filter(([x, z]) => this.x.world().h(x, z) < -6).map(([x, z], i) => { const o = this.add(FL.UNITS[i ? 'tuo619' : 'tuo618'].build()); o.position.set(x, 0, z); this.x.wake(o, 34, 260, -28); return o; }); this.dk = 0; this.uav = m.uav || 4; for (let i = 0; i < this.uav; i++) this.decoy(i);
   }
   decoy(i) { const m = i % 2 ? FL.RED.gj11() : FL.RED.wz7(), z = this.m.zone; m.rotation.order = 'YXZ'; m.scale.setScalar(1.5); this.x.scene.add(m); this.x.foes().push({ k: 'u', nat: '中國', T: { r: 14, pt: 70, spd: 70, st: 1 }, U: {}, n: i % 2 ? '攻擊-11' : '無偵-7', hp: 24, max: 24, r: 14, m, vel: v(0, 0, 0), ph: 0, a: i * 1.6, dist: 9e9, upd: (e, dt) => { const p = m.position; if (e.dead) { e.t += dt; p.y -= 90 * dt; m.rotation.z += 3 * dt; this.x.fx.add(p.x, p.y, p.z, 3, 3, 3, 2, 6, 22, .07, .07, .07, .8, 0); if (p.y < Math.max(0, this.x.world().h(p.x, p.z)) || e.t > 9) { this.x.fx.splash(p, 1.6); e.gone = 1; } return; } e.a += dt * .16; const R = 620 + i * 70; p.set(z[0] + Math.cos(e.a) * R, 420 + i * 55, z[1] + Math.sin(e.a) * R); e.vel.set(-Math.sin(e.a) * R * .16, 0, Math.cos(e.a) * R * .16); m.rotation.set(0, Math.PI - e.a, .3); } }); }
   killed(e) { if (e.k === 'u' && ++this.dk === this.uav - 1) this.x.banner('識破佯動　目標在水下', true); }
   bomber() { for (let i = 0; i < 2; i++) this.x.spawn('b', i, 'h6r'); this.x.later(4, () => this.raid(3, '長劍-20')); }
-  action() { if (this.ch <= 0) return this.x.tip('聲納浮標用完了。', 2); if (this.ac > 0) return; const p = this.x.P().pos; if (this.x.world().h(p.x, p.z) > -4) return this.x.tip('下面是陸地，飛到海面上再投。', 2); this.ch--; this.ac = 2.5; const r = this.add(new THREE.Mesh(new THREE.TorusGeometry(this.m.ear || 900, 4, 6, 90).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.3, 1.4, 1.8), transparent: true, opacity: .6 }))); r.position.set(p.x, 3, p.z); this.b.push({ m: r, t: 42 }); this.x.fx.splash(v(p.x, 0, p.z), .8); this.x.feed(`${this.us ? 'P-8A' : 'P-3C'}　投下聲納浮標`); }
+  action() { if (this.ch <= 0) return this.x.tip('聲納浮標用完了。', 2); if (this.ac > 0) return; const p = this.x.P().pos; if (this.x.world().h(p.x, p.z) > -4) return this.x.tip('下面是陸地，飛到海面上再投。', 2); this.ch--; this.ac = 2.5; const r = this.add(new THREE.Mesh(new THREE.TorusGeometry(this.m.ear || 900, 4, 6, 90).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.3, 1.4, 1.8), transparent: true, opacity: .6 }))); r.position.set(p.x, 3, p.z); this.b.push({ m: r, t: 42 }); this.x.fx.splash(v(p.x, 0, p.z), .8); this.x.feed(`${this.J.name}　投下聲納浮標`); }
+  // 魚雷：鎖定滿、距離夠近才投得出去
+  get near() { const P = this.x.P().pos; return Math.hypot(P.x - this.sub.position.x, P.z - this.sub.position.z); }
+  get ready() { return this.con >= 100 && this.near < RNG && !this.tp.some(t => t.own); }
+  drop() {
+    const P = this.x.P(), G = this.x.G(), x = this.x; if (P.mCd > 0 || G.won) return; if (P.aam < 1) return x.tip('魚雷用完了。', 2); if (this.tp.some(t => t.own)) return x.tip('上一枚魚雷還在追潛艦。', 2); if (this.con < 100) { x.snd.tone(200, .15, .08); return x.tip(`聲納鎖定 ${pct(this.con)}，到 100% 才能投魚雷。`, 2); } if (this.near >= RNG) return x.tip(`太遠，再靠近 ${Math.ceil((this.near - RNG) / 10) * 10} 公尺。`, 2);
+    P.aam--; P.mCd = 2; const m = this.add(torpedo(this.J.tp[0])); m.position.copy(P.pos).add(v(0, -3.4, 0)); m.rotation.y = P.yaw; this.tp.push({ own: 1, m, t: 0, st: 'air', vel: P.dir.clone().multiplyScalar(P.spd * .7), yaw: P.yaw, side: P.yaw + 1.9 }); x.snd.tone(150, .3, .12); x.feed(`${this.J.name}　投下 ${this.tn} 魚雷`);
+  }
+  // 魚雷入水：潛艦放誘餌、急轉；圓圈蓋住潛艦時比較不會被騙
+  splash(t) {
+    const x = this.x, p = t.m.position; t.st = 'run'; t.t = 0; p.y = .4; t.m.chute.visible = false; x.fx.splash(p.clone().setY(0), 2.2); x.snd.boom(p.distanceTo(x.P().pos) * 1.6); this.turn(); this.dc = this.add(new THREE.Mesh(new THREE.TorusGeometry(16, 1.6, 6, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2, 1.2), transparent: true, opacity: .8 }))); this.dc.position.copy(this.sub.position).setY(2); this.dc.life = 14;
+    const f = Math.min(.8, (this.fool || 0) + (this.nb ? .18 : .6)); t.to = Math.random() < f ? 'dc' : 'sub'; x.banner('潛艦放出誘餌，正在急轉'); if (!this.nb) x.tip('再投一枚浮標蓋住潛艦，魚雷才不會被騙。', 3);
+  }
+  turn() { const a = this.path(this.k), b = this.path(Math.min(1, this.k + .02)), d = b.sub(a).normalize(), s = this.off.dot(v(-d.z, 0, d.x)) > 0 ? -1 : 1, q = v(-d.z, 0, d.x).multiplyScalar(s * 330); this.offT = this.x.world().h(a.x + q.x, a.z + q.z) < -6 ? q : q.multiplyScalar(-.3); }
+  torps(dt) {
+    const x = this.x, sp = this.sub.position; for (const t of this.tp) {
+      const p = t.m.position; t.t += dt; if (t.st === 'air') { const ch = t.t > .55; t.vel.y -= 30 * dt; if (ch) { const k = Math.exp(-1.5 * dt); t.vel.x *= k; t.vel.z *= k; t.vel.y = Math.max(t.vel.y, -72); t.m.chute.visible = true; t.m.chute.scale.setScalar(Math.min(1, (t.t - .55) * 2.2)); } p.addScaledVector(t.vel, dt); t.m.rotation.set(Math.atan2(t.vel.y, Math.hypot(t.vel.x, t.vel.z)), t.yaw, 0); if (p.y < 1) x.world().h(p.x, p.z) > -2 ? (t.x = 1, x.tip('魚雷落在陸地上。', 2)) : this.splash(t); }
+      else {
+        const to = t.own ? t.to === 'dc' && this.dc ? this.dc.position : sp : t.tg.position, d = v(to.x - p.x, 0, to.z - p.z), D = d.length(), w = Math.atan2(-d.x, -d.z), e = Math.atan2(Math.sin(w - t.yaw), Math.cos(w - t.yaw)); t.yaw += clamp(e, -1.5 * dt, 1.5 * dt); p.x -= Math.sin(t.yaw) * TOR * dt; p.z -= Math.cos(t.yaw) * TOR * dt; p.y = 1.3; t.m.rotation.set(0, t.yaw, 0); for (const s of [-1, 1]) x.fx.add(p.x + s * 1.5, 1, p.z, s * 5, 3, 0, 2.2, 3, 11, .88, .93, .96, .5, 0);
+        if (D < (t.own ? 26 : 34)) { t.x = 1; const f = p.clone().setY(0); x.fx.splash(f, 5); x.fx.boom(f, 2.2, 1); x.snd.boom(f.distanceTo(x.P().pos) * .6); if (!t.own) this.shipHit(); else if (t.to === 'dc') { this.con = 45; this.fool = (this.fool || 0) - .25; x.banner('魚雷被誘餌騙走', false, '重新鎖定再投一次'); } else this.hit(); } else if (t.t > 26) { t.x = 1; if (t.own) { this.con = 60; x.banner('魚雷沒有追上', false, '靠近一點再投'); } }
+      }
+      if (t.x) { t.end = this.t; x.scene.remove(t.m); }
+    } this.tp = this.tp.filter(t => !t.x); if (this.dc && (this.dc.life -= dt) > 0) { this.dc.scale.setScalar(1 + (this.t * .9 % 1) * 1.4); this.dc.material.opacity = Math.min(.8, this.dc.life * .3) * (1 - this.t * .9 % 1); } else if (this.dc) { x.scene.remove(this.dc); this.dc = null; }
+  }
+  hit() { this.con = 0; this.hits++; this.fool = 0; this.turn(); this.x.G().pts += 150; if (this.hits >= this.m.need) return this.x.win('093B 型核潛艦被逼退'); this.x.banner(`魚雷命中　${this.hits}/${this.m.need}`, true); }
+  shipHit() { this.fl = Math.max(0, this.fl - 22); this.x.G().epts += 60; this.x.banner(`我方軍艦中魚雷　剩 ${pct(this.fl)}`); if (this.fl <= 0) this.x.lose('護衛艦被潛艦擊沉。潛艦被浮標聽到時不敢開火，浮標不要斷。', '軍艦沉沒'); }
+  // 潛艦反擊：沒有被聽到的時候，對我方軍艦射魚雷
+  strike(dt) { if (!this.dd?.length || (this.sc -= dt * (this.nb ? .25 : 1)) > 0) return; this.sc = 38; const o = this.dd[Math.random() * this.dd.length | 0], m = this.add(torpedo('mk54')), p = this.sub.position; m.position.set(p.x, .3, p.z); m.scale.setScalar(1.6); this.tp.push({ m, t: -30, st: 'run', tg: o, yaw: Math.atan2(p.x - o.position.x, p.z - o.position.z) }); this.x.banner('潛艦發射魚雷，正衝向我方軍艦'); this.x.snd.tone(420, .5, .1); }
+  // 護航戰機：飛在旁邊，見到敵機就打
+  guard(dt) {
+    const P = this.x.P(), m = this.esc, s = Math.sin(P.yaw), c = Math.cos(P.yaw), f = 1 - Math.exp(-2.6 * dt), q = P.pos.clone().add(v(58 * c - 105 * s, 16 + Math.sin(this.t * .7) * 5, -58 * s - 105 * c)); q.y = Math.max(q.y, this.x.world().h(q.x, q.z) + 40); m.position.lerp(q, f); m.rotation.set(P.pitch, P.yaw, P.roll * .9);
+    if ((this.ec -= dt) < 0) { this.ec = 6 + Math.random() * 3; const e = this.x.foes().filter(e => !e.dead && !e.T.sf && e.dist < 3600).sort((a, b) => a.dist - b.dist)[0]; if (e) { this.x.missile(m.position, e.m.position.clone().sub(m.position), true, e, false, 'AIM-120'); this.x.feed(`${this.J.esc === 'f16v' ? 'F-16V' : 'F/A-18E'}　發射AIM-120`); } }
+  }
+  // 小窗：魚雷從機腹掉下、開傘、入水、追潛艦
+  pip() { const t = this.tp.find(t => t.own); if (!t) return null; const p = t.m.position, a = t.st === 'air' ? t.side : t.yaw + .5, R = t.st === 'air' ? 30 : 40; return { from: v(p.x + Math.sin(a) * R, Math.max(5, p.y + (t.st === 'air' ? 5 : 13)), p.z + Math.cos(a) * R), to: p.clone().add(t.st === 'air' ? v(0, 2, 0) : v(-Math.sin(t.yaw) * 14, 0, -Math.cos(t.yaw) * 14)), t: `${this.tn} 魚雷　${t.st === 'air' ? t.t > .55 ? '開傘落海' : '離開彈艙' : '追擊中'}` }; }
+  // 現在該做什麼
+  now(P, touch) {
+    const k = (b, d) => touch ? `按「${b}」` : `按 ${d}`, g = this.guess || this.sub.position, b = q => { const y = Math.atan2(P.pos.x - q.x, P.pos.z - q.z) - P.yaw; return Math.atan2(Math.sin(y), Math.cos(y)); }; if (this.tp.some(t => t.own && t.st === 'run')) return this.nb || this.ch < 1 ? ['魚雷正在追潛艦'] : [`潛艦要跑了，${k('浮標', 'T')}蓋住它`, 'sup'];
+    if (this.tp.some(t => t.own)) return ['魚雷正在落海']; if (this.con >= 100) return P.aam < 1 ? ['魚雷用完了'] : this.near < RNG ? [`鎖定完成，${k('魚雷', 'F')}`, 'msl'] : [`鎖定完成，還差 ${Math.ceil((this.near - RNG) / 10) * 10} 公尺`, Math.abs(b(this.sub.position)) > .5 ? 'hard' : 'boost'];
+    const c = this.t - this.heard < 3, q = c ? this.sub.position : g, D = Math.hypot(P.pos.x - q.x, P.pos.z - q.z), y = b(q); if (this.nb) return D < 700 && this.nb < 2 && this.ch > 0 && this.ac <= 0 ? [`聽到潛艦了，再${k('浮標', 'T')}鎖更快`, 'sup'] : [`聽到潛艦，鎖定中 ${pct(this.con)}`]; if (D < 650) return this.ch > 0 ? this.ac > 0 ? ['浮標正在聽'] : [`潛艦就在下面，${k('浮標', 'T')}`, 'sup'] : ['浮標用完了']; return Math.abs(y) > .5 ? [`潛艦在${Math.abs(y) > 2.2 ? '後面' : y > 0 ? '左邊' : '右邊'}，${k('追敵', 'Q')}`, 'hard'] : [`往前飛，還差 ${Math.ceil((D - 600) / 100) * 100} 公尺`];
+  }
   label() { return `聲納浮標 剩 ${this.ch}`; } under() { return this.x.G().won ? 0 : 1; }
   play(dt) {
-    const P = this.x.P().pos; if (this.x.G().won) return; this.k = Math.min(1, this.k + dt / this.m.seconds); const p = this.path(this.k), q = this.path(Math.min(1, this.k + .01)); this.sub.position.set(p.x, -1, p.z); if (this.k < .99) this.sub.rotation.y = Math.atan2(p.x - q.x, p.z - q.z);
-    const a = this.t * .07; this.pat.position.set(P.x * .3 + Math.cos(a) * 1500, 720, P.z * .3 - 1500 + Math.sin(a) * 1500); this.pat.rotation.set(0, Math.PI - a, .16);
+    const P = this.x.P().pos; if (this.x.G().won) return; this.k = Math.min(1, this.k + dt / this.m.seconds); const p0 = this.sub.position.clone(), first = !this.go; this.go = 1; this.off.lerp(this.offT, 1 - Math.exp(-.16 * dt)); const p = this.path(this.k).add(this.off); this.sub.position.set(p.x, -1, p.z); if (!first && this.k < .99) { const w = Math.atan2(p0.x - p.x, p0.z - p.z), y = this.sub.rotation.y; this.sub.rotation.y = y + clamp(Math.atan2(Math.sin(w - y), Math.cos(w - y)), -.5 * dt, .5 * dt); } else { const q = this.path(this.k + .01); this.sub.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); }
+    this.guard(dt); this.strike(dt); this.torps(dt); if (this.x.G().won) return;
     let n = 0; for (const b of this.b) { b.t -= dt; const h = Math.hypot(b.m.position.x - p.x, b.m.position.z - p.z) < (this.m.ear || 900); b.m.material.color.setRGB(h ? 2.4 : .3, h ? .5 : 1.4, h ? .2 : 1.8); b.m.material.opacity = Math.min(.6, b.t * .1); if (h) n++; if (b.t <= 0) this.x.scene.remove(b.m); } this.b = this.b.filter(b => b.t > 0);
-    if (n) { if (this.t - this.heard > 3) { this.x.banner('聲納接觸'); this.x.snd.tone(1450, .5, .08, 'sine'); } this.heard = this.t; this.con += (3 + n * 4) * dt; } else this.con = Math.max(0, this.con - 1.5 * dt); const nr = Math.hypot(P.x - p.x, P.z - p.z); this.sub.visible = this.t - this.heard < 3 || nr < 1100;
+    if (n) { if (this.t - this.heard > 3) { this.x.banner('聲納接觸'); this.x.snd.tone(1450, .5, .08, 'sine'); } this.heard = this.t; if (this.con < 100 && this.con + (3 + n * 4) * dt >= 100) { this.x.banner('聲納鎖定完成', true); this.x.snd.tone(1250, .3, .1); } this.con = Math.min(100, this.con + (3 + n * 4) * dt); } else if (this.t - this.heard > 8) this.con = Math.max(0, this.con - 1.5 * dt); this.nb = n; const nr = Math.hypot(P.x - p.x, P.z - p.z); this.sub.visible = this.t - this.heard < 3 || nr < 1100;
     // 空中清空後：告訴玩家敵人在水下，隔一陣子再有敵機回來掩護
     const air = this.x.foes().some(e => !e.dead && !e.T.sf && e.k !== 'm'); if (air) this.qt = 0; else { if (!this.qt) this.x.tip('', 0), this.x.banner('空中敵機已清空　還有 1 艘潛艦在水下', false, '跟著紅色箭頭飛，到了就投浮標'); this.qt = (this.qt || 0) + dt; if (this.qt > 28 && (this.cov = this.cov || 0) < 3) { this.cov++; this.qt = 0; for (let i = 0; i < 2; i++) this.x.spawn('f', i); this.x.banner('2 架敵機回來掩護潛艦'); } }
-    if (this.guess && this.ch > 0 && this.ac <= 0 && !this.b.some(b => Math.hypot(b.m.position.x - P.x, b.m.position.z - P.z) < 500) && Math.hypot(this.guess.x - P.x, this.guess.z - P.z) < 650 && this.t - (this.hint || -9) > 5) { this.hint = this.t; this.x.tip(this.x.touch ? '潛艦就在下面，按「浮標」。' : '潛艦就在下面，按 T 投浮標。', 3); }
-    if (this.con >= 100) { this.con = 0; this.hits++; const f = p.clone(); this.x.later(1.2, () => { this.x.fx.splash(f, 5); this.x.fx.boom(f, 2.4, 1); }); this.x.G().pts += 150; if (this.hits >= this.m.need) return this.x.win('093B 型核潛艦被逼退'); this.x.banner(`魚雷命中　${this.hits}/${this.m.need}`, true); }
     if ((this.gt -= dt) < 0) { this.gt = 22; const r = Math.random() * 6.28, d = 250 + Math.random() * 450; this.guess = v(p.x + Math.cos(r) * d, 40, p.z + Math.sin(r) * d); } if (this.k >= 1) this.x.lose('潛艦通過了防線。在「可疑海域」附近多投幾枚浮標，讓圓圈重疊。', '潛艦穿越');
   }
-  rows() { return [...(this.m.done ? [] : [this.hoursRow()]), ['潛艦航程', pct(this.k * 100), this.k > .7], ['聲納鎖定', pct(this.con)], ['魚雷命中', `${this.hits}/${this.m.need}`], ['誘敵無人機', `${this.dk}/${this.uav}`]]; }
-  marks() { const c = this.t - this.heard < 3; return [...(c ? [{ p: this.sub.position.clone().add(v(0, 30, 0)), t: '093B 型核潛艦', lab: '敵潛艦', hot: 1 }] : this.guess ? [{ p: this.guess, foe: 1, lab: '潛艦大約在這', t: '潛艦大約在這' }] : [])]; }
+  rows() { return [...(this.m.done ? [] : [this.hoursRow()]), ['潛艦航程', pct(this.k * 100), this.k > .7], ['聲納鎖定', pct(this.con)], ['魚雷命中', `${this.hits}/${this.m.need}`], ...(this.dd?.length ? [['我方軍艦', pct(this.fl), this.fl < 50]] : [])]; }
+  marks() { const c = this.t - this.heard < 3; return [...(c ? [{ p: this.sub.position.clone().add(v(0, 30, 0)), t: '093B 型核潛艦', lab: '敵潛艦', hot: 1 }, ...this.tp.filter(t => !t.own).map(t => ({ p: t.m.position.clone().setY(12), t: '敵魚雷', lab: '敵魚雷' }))] : this.guess ? [{ p: this.guess, foe: 1, lab: '潛艦大約在這', t: '潛艦大約在這' }] : [])]; }
 }
 export const makeMission = (x, m) => new { ...KINDS, shield: Shield, escort: Escort, hunt: Hunt, sortie: Sortie }[m.kind](x, m);

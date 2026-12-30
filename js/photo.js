@@ -5,11 +5,11 @@ import { P as CAM } from './photo-fit.js';
 const PI = Math.PI, TX = {}, loader = new THREE.TextureLoader();
 // 圖還沒到之前先給一塊底色，不會黑一下
 const blank = c => { const v = document.createElement('canvas'); v.width = v.height = 4; const g = v.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 4, 4); return v; };
-export const photoTex = (url, rep) => TX[url] ||= (() => { let done; const w = new Promise(r => { done = r; }), t = loader.load(url, () => { t.dispose(); done(1); }, undefined, () => done(0)); t.image = blank(/tree/.test(url) ? 'rgba(0,0,0,0)' : /z8|z20/.test(url) ? '#3a4048' : '#5b6249'); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wait = w; return t; })();
+export const photoTex = (url, rep) => TX[url] ||= (() => { let done; const w = new Promise(r => { done = r; }), t = loader.load(url, () => { t.dispose(); done(1); }, undefined, () => done(0)); t.image = blank(/tree/.test(url) ? 'rgba(0,0,0,0)' : /z8|z20/.test(url) ? '#3a4048' : /p8a|p3c|mk54/.test(url) ? '#b4b9bc' : '#5b6249'); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wait = w; return t; })();
 export const photoReady = () => Promise.all(Object.values(TX).map(t => t.wait));
 // 進作戰地圖後，一張一張先抓好，開戰時就有了
-let pre; export async function photoAhead() { if (pre) return; pre = 1; for (const k of 'man_tw grass tree wall1 wall2 roof brick fab sand paint steel skin lt2000 harp avenger ls2 himars gun20 z20 z8 altius df16 man_cn'.split(' ')) { try { const r = await fetch(`img/m/${k}.webp`, { priority: 'low' }); await r.arrayBuffer(); } catch { return; } } }
-const MT = {}, mat = k => MT[k] ||= new THREE.MeshStandardMaterial({ map: photoTex(`img/m/${k}.webp`), roughness: k === 'altius' ? .5 : .74, metalness: .08, color: new THREE.Color(1.22, 1.22, 1.2) });
+let pre; export async function photoAhead() { if (pre) return; pre = 1; for (const k of 'man_tw grass tree wall1 wall2 roof brick fab sand paint steel skin lt2000 harp avenger ls2 himars gun20 z20 z8 altius df16 man_cn p3c p8a mk46 mk54'.split(' ')) { try { const r = await fetch(`img/m/${k}.webp`, { priority: 'low' }); await r.arrayBuffer(); } catch { return; } } }
+const MT = {}, mat = k => MT[k] ||= new THREE.MeshStandardMaterial({ map: photoTex(`img/m/${k}.webp`), roughness: /altius|mk/.test(k) ? .5 : /p8a|p3c/.test(k) ? .56 : .74, metalness: .08, color: /p8a|p3c/.test(k) ? new THREE.Color(.62, .63, .64) : new THREE.Color(1.22, 1.22, 1.2) });
 export class Kit {
   constructor(k, o) { Object.assign(this, { k, V: [], N: [], T: [] }, o); this.cam = CAM[k]; }
   // 各方向的貼圖座標（格內 1000×562.5）
@@ -51,7 +51,7 @@ const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0
 const nrm = (a, b, c) => { const n = crs(b.map((q, i) => q - a[i]), c.map((q, i) => q - a[i])), l = Math.hypot(...n) || 1; return n.map(q => q / l); };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const fit = (k, T, F, o) => { const n = nrm(...T); dot(n, F) < 0 ? k.tri(T[2], T[1], T[0], n.map(q => -q), o) : k.tri(...T, n, o); };
-const fit4 = (k, Q, F, o, N) => { const n = nrm(Q[0], Q[1], Q[2]); let m = n; if (Math.hypot(...crs(Q[1].map((q, i) => q - Q[0][i]), Q[2].map((q, i) => q - Q[0][i]))) < 1e-6) m = nrm(Q[0], Q[2], Q[3]); dot(m, F) < 0 ? k.quad(Q[3], Q[2], Q[1], Q[0], o, N && [N[3], N[2], N[1], N[0]]) : k.quad(...Q, o, N); };
+export const fit4 = (k, Q, F, o, N) => { const n = nrm(Q[0], Q[1], Q[2]); let m = n; if (Math.hypot(...crs(Q[1].map((q, i) => q - Q[0][i]), Q[2].map((q, i) => q - Q[0][i]))) < 1e-6) m = nrm(Q[0], Q[2], Q[3]); dot(m, F) < 0 ? k.quad(Q[3], Q[2], Q[1], Q[0], o, N && [N[3], N[2], N[1], N[0]]) : k.quad(...Q, o, N); };
 const face = (k, T, s, o) => fit(k, T, [0, 0, s], o);
 const GC = {}, NOLOD = () => { };
 // parts(kit) 依序回傳 { hull, turret, gun }；o.p 俯仰軸、o.y 迴轉軸（側面座標）
