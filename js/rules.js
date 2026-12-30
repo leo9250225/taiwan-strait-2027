@@ -14,7 +14,7 @@ export const WING = 3, PLANES = 8, JETS = { BLUE: ['f16v', 'idf', 'm2000'], RED:
 export const fieldCfg = (bt, lv, p) => bt === 'all' ? { mode: 'DUEL_ONLY', joint: p || true, lv } : p?.k === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: { BLUE: ['f16v', 'fa18e', 'f16v'], RED: ['j16', 'j16', 'j16'] }, wing: WING, n: { BLUE: p.b, RED: p.r }, time: 120 } } : p ? { mode: 'DUEL_ONLY', arm: true, raid: p.r, tanks: { m1a2t: Math.min(3, 1 + p.b), cm34: Math.min(2, Math.ceil(p.b / 2)) } } : bt === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: JETS, wing: WING, n: { BLUE: PLANES, RED: PLANES }, time: 240 } } : { mode: 'DUEL_ONLY', arm: true };
 export const seatsOf = bt => bt === 'tri' ? T3 : bt === 'all' ? T8 : isVs(bt) ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
 // 這一場能不能多人：空字串是可以，其他是原因
-export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' || !K ? '戰車請用「多人連線」開房間' : c.kind === 'bm' ? '彈道飛彈這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };
+export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' || !K ? '戰車請用「多人連線」開房間' : c.kind === 'bm' ? '彈道飛彈這一段只能自己打' : K.sup ? '劍翔這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };
 const num = (x, m = 99) => Math.min(m, Math.max(0, Math.floor(+x) || 0)), word = s => typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : '';
 // 主線戰鬥的內容：每一端都檢查。layOK(地點, 小戰場) 由網頁提供
 export const mission = (m, layOK) => {

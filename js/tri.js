@@ -11,7 +11,7 @@ export const SIDE3 = {
   TW: { n: '台灣', job: '守住本島和澎湖', im: 'img/room_tw.webp', base: [121.2, 24.2], units: {
     jet: { n: 'F-16V', u: '架', c: 14, by: 2, cap: 16, keep: 1, im: 'img/j_f16v.webp', go: [...LK, 'east'], why: '只守台灣', d: '搶制空，可再出動' },
     sam: { n: '天弓三型', u: '枚', c: 20, by: 2, cap: 24, im: 'img/u_tk3.webp', go: LK, why: '射程不到', d: '攔飛彈、打飛機' },
-    asm: { n: '雄風三型', u: '枚', c: 16, by: 2, cap: 20, im: 'img/s_hf3.svg', go: LK, why: '沒有登陸艦', d: '打登陸艦' },
+    asm: { n: '雄風三型', u: '枚', c: 16, by: 2, cap: 20, im: 'img/u_hf3.webp', go: LK, why: '沒有登陸艦', d: '打登陸艦' },
     tank: { n: 'M1A2T', u: '輛', c: 6, by: 1, cap: 6, im: 'img/u_m1a2t.webp', go: LK, why: '只能守陸地', d: '加入守軍' } } },
   US: { n: '美國', job: '護送補給，或守沖繩', im: 'img/room_us.webp', base: [126.2, 24.2], units: {
     jet: { n: 'F/A-18E', u: '架', c: 12, by: 2, cap: 14, keep: 1, im: 'img/j_fa18e.webp', d: '守外海，護送補給' },

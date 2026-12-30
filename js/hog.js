@@ -2,13 +2,13 @@
 // 庫存與命中率都是遊戲平衡用的虛構數字。src：bat 天弓陣地、ar 共用庫存、gun 不耗彈、unit 艦上彈藥
 export const ARMS = {
   tk3: { n: '天弓三型', src: 'bat', img: 'img/u_tk3.webp', at: 'sam', per: [.6, 1, 2], pk: { air: .3, drone: .75, bm: .42 }, bad: { drone: '打無人機太浪費' } },
-  tk2: { n: '天弓二型', src: 'ar', st: 20, cap: 24, re: 5, img: 'img/s_tk2.svg', per: [.6, 1, 2], pk: { air: .26, drone: .6 }, bad: { drone: '打無人機太浪費' } },
+  tk2: { n: '天弓二型', src: 'ar', st: 20, cap: 24, re: 5, img: 'img/u_tk2.webp', per: [.6, 1, 2], pk: { air: .26, drone: .6 }, bad: { drone: '打無人機太浪費' } },
   pac3: { n: '愛國者三型', src: 'ar', st: 16, cap: 20, re: 3, img: 'img/u_pac3.webp', per: [.6, 1, 2], pk: { air: .42, bm: .68, drone: .85 }, bad: { air: '留給彈道飛彈更划算', drone: '打無人機太浪費' } },
   tc2: { n: '陸射劍二', src: 'ar', st: 20, cap: 24, re: 6, img: 'img/u_ls2.webp', per: [.6, 1, 2], pk: { drone: .62 }, mob: 1 },
   stg: { n: '刺針', src: 'ar', st: 36, cap: 40, re: 10, img: 'img/u_stingTW.webp', per: [.6, 1, 2], pk: { drone: .4 } },
   gun: { n: '35 快砲', src: 'gun', img: 'img/u_gdf.webp', per: [1, 1, 1], pk: { drone: .28 }, once: 1 },
-  hf3: { n: '雄風三型', src: 'ar', st: 12, cap: 14, re: 2, img: 'img/s_hf3.svg', fix: [2, 4, 6], dmg: 2, pk: { fleet: .56 } },
-  hf2: { n: '雄風二型', src: 'ar', st: 30, cap: 32, re: 6, img: 'img/s_hf2.svg', fix: [4, 8, 12], dmg: 1, pk: { fleet: .42 } },
+  hf3: { n: '雄風三型', src: 'ar', st: 12, cap: 14, re: 2, img: 'img/u_hf3.webp', fix: [2, 4, 6], dmg: 2, pk: { fleet: .56 } },
+  hf2: { n: '雄風二型', src: 'ar', st: 30, cap: 32, re: 6, img: 'img/u_hf2.webp', fix: [4, 8, 12], dmg: 1, pk: { fleet: .42 } },
   // 機動載具：射完就轉移陣地。lo 只打得到登陸艦
   hms: { n: '海馬士', src: 'ar', st: 12, cap: 18, re: 6, img: 'img/u_himars.webp', fix: [3, 6, 12], dmg: 1, pk: { fleet: .5, shore: .42 }, mob: 1, lo: 1, note: '只打登陸艦' },
   harp: { n: '岸置魚叉', src: 'ar', st: 16, cap: 20, re: 4, img: 'img/u_harp.webp', fix: [4, 6, 10], dmg: 1, pk: { fleet: .46 }, mob: 1 },
@@ -17,14 +17,14 @@ export const ARMS = {
   // 裝甲部隊：數量就是還能作戰的輛數
   m1: { n: 'M1A2T 戰車', src: 'veh', key: 'm1a2t', st: 12, cap: 12, re: 2, img: 'img/u_m1a2t.webp', fix: [4, 8, 12], pk: { shore: .4 } },
   cm: { n: 'CM-34 雲豹', src: 'veh', key: 'cm34', st: 12, cap: 12, re: 3, img: 'img/u_cm34.webp', fix: [4, 8, 12], pk: { shore: .3 } },
-  jf1: { n: '勁蜂一型', src: 'ar', st: 36, cap: 40, re: 12, img: 'img/s_jf1.svg', fix: [6, 12, 18], dmg: .34, pk: { fleet: .42, shore: .4 }, uav: 1 },
-  ch: { n: '劍翔', src: 'ar', st: 10, cap: 12, re: 4, img: 'img/s_ch.svg', fix: [2, 4, 6], dmg: 0, pk: { fleet: .4 }, uav: 1, note: '壓制護衛艦雷達' },
-  kq: { n: '快奇無人艇', src: 'ar', st: 8, cap: 10, re: 3, img: 'img/s_kq.svg', fix: [2, 4, 6], dmg: 1.2, pk: { fleet: .4 }, uav: 1, note: '想定' },
+  jf1: { n: '勁蜂一型', src: 'ar', st: 36, cap: 40, re: 12, img: 'img/u_jf1.webp', fix: [6, 12, 18], dmg: .34, pk: { fleet: .42, shore: .4 }, uav: 1 },
+  ch: { n: '劍翔', src: 'ar', st: 10, cap: 12, re: 4, img: 'img/u_ch.webp', fix: [2, 4, 6], dmg: 0, pk: { fleet: .4 }, uav: 1, note: '壓制護衛艦雷達' },
+  kq: { n: '快奇無人艇', src: 'ar', st: 8, cap: 10, re: 3, img: 'img/u_kq.webp', fix: [2, 4, 6], dmg: 1.2, pk: { fleet: .4 }, uav: 1, note: '想定' },
   hs2: { n: '海劍二', src: 'unit', u: 'tuo', f: 'am', img: 'img/u_tuo.webp', each: 5, pk: { air: .3, drone: .55 } },
-  sm2: { n: '標準二型', src: 'unit', u: 'kee', f: 'am', img: 'img/s_kee.svg', each: 5, pk: { air: .38, drone: .7 } },
+  sm2: { n: '標準二型', src: 'unit', u: 'kee', f: 'am', img: 'img/u_kee.webp', each: 5, pk: { air: .38, drone: .7 } },
   tuoS: { n: '雄風二型、三型', src: 'unit', u: 'tuo', f: 'as', img: 'img/u_tuo.webp', each: 4, dmg: 1.3, pk: { fleet: .48 } },
-  kh6S: { n: '雄風二型', src: 'unit', u: 'kh6', f: 'as', img: 'img/s_kh6.svg', each: 4, dmg: 1, pk: { fleet: .46 } },
-  keeS: { n: '艦射魚叉', src: 'unit', u: 'kee', f: 'as', img: 'img/s_kee.svg', each: 4, dmg: 1, pk: { fleet: .46 } }
+  kh6S: { n: '雄風二型', src: 'unit', u: 'kh6', f: 'as', img: 'img/u_kh6.webp', each: 4, dmg: 1, pk: { fleet: .46 } },
+  keeS: { n: '艦射魚叉', src: 'unit', u: 'kee', f: 'as', img: 'img/u_kee.webp', each: 4, dmg: 1, pk: { fleet: .46 } }
 };
 export const QN = ['節約', '標準', '齊射'];
 export const EVN = { fleet: '登陸艦隊', drone: '無人機群', bm: '東風-16 彈道飛彈', fish: '不明漁船群', shore: '兩棲部隊搶灘' };
@@ -68,7 +68,7 @@ export const Hog = {
   manned(t, w, o) {
     this.sail(t, w);     const W = ARMS[w], n = Math.min(o.used, this.stock(w, t.z)), out = { w, n, hit: o.kills, back: 0 }; if (W.src === 'veh') { out.veh = Math.min(o.lost || 0, this.s.ar[w]); this.s.ar[w] -= out.veh; } else if (W.src !== 'gun') this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n; (t.did ??= {})[w] = 1; if (out.veh) t.vl = (t.vl || 0) + out.veh; t.act = (t.act || 0) + 1;
     if (o.dead) { if (W.src === 'unit') { const u = this.s.units[W.u]; u.n--; out.lost = this.C.units[W.u].n; if (u.n <= 0) { u.n = 0; u.at = this.C.units[W.u].b; } } else if (W.src !== 'gun') { out.back = Math.min(5, this.stock(w, t.z)); this.spend(w, t.z, out.back); } }
-    if (t.k === 'fleet') { for (const [i, hp] of o.ships) t.v[i].hp = hp; out.sunk = o.kills; out.left = this.count(t); if (!out.left || t.act >= LIMIT.fleet) this.evEnd(); } else if (t.k) { t.n = Math.max(0, t.n - o.kills); out.left = t.n; this.evEnd(); } else { t.j16 = Math.max(0, t.j16 - o.j16); t.j20 = Math.max(0, t.j20 - o.j20); t.kk = (t.kk || 0) + o.kills; out.left = this.count(t); if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } return out;
+    if (t.k === 'fleet') { t.sup += o.jams || 0; for (const [i, hp] of o.ships) t.v[i].hp = hp; out.sunk = o.kills; out.left = this.count(t); if (!out.left || t.act >= LIMIT.fleet) this.evEnd(); } else if (t.k) { t.n = Math.max(0, t.n - o.kills); out.left = t.n; this.evEnd(); } else { t.j16 = Math.max(0, t.j16 - o.j16); t.j20 = Math.max(0, t.j20 - o.j20); t.kk = (t.kk || 0) + o.kills; out.left = this.count(t); if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } return out;
   },
   hold(b) { if (b.st === 'open') this.settle(b, { win: false, kills: 0, lost: {}, sam: 0, nav: 0 }, 'hold'); },
   usedText(t) { return Object.entries(t.used || {}).filter(([w]) => ARMS[w].src !== 'gun' && ARMS[w].src !== 'veh').map(([w, n]) => `${ARMS[w].n} ${n} ${w === 'kq' ? '艘' : ARMS[w].uav ? '架' : '枚'}`).join('、'); },

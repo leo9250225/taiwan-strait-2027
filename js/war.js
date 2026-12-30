@@ -14,7 +14,7 @@ export const SIDES = {
     units: {
       f16v: { n: 'F-16V', b: 'hualien', c: 8, q: 1, w: 'AIM-120', img: 'img/j_f16v.webp' }, m2000: { n: '幻象 2000-5', b: 'hsinchu', c: 6, q: .86, w: 'MICA', img: 'img/j_m2000.webp' },
       idf: { n: '經國號', b: 'taichung', c: 6, q: .78, w: '天劍二型', img: 'img/j_idf.webp' }, tuo: { n: '沱江級', b: 'zuoying', on: 'penghu', c: 2, sea: 1, q: 0, w: '海劍二', am: 24, as: 16, img: 'img/u_tuo.webp' },
-      kh6: { n: '光華六號', b: 'zuoying', c: 4, sea: 1, q: 0, w: '雄風二型', as: 16, img: 'img/s_kh6.svg' }, kee: { n: '基隆級', b: 'suao', c: 2, sea: 1, q: 0, w: '標準二型', am: 20, as: 8, img: 'img/s_kee.svg' }
+      kh6: { n: '光華六號', b: 'zuoying', c: 4, sea: 1, q: 0, w: '雄風二型', as: 16, img: 'img/u_kh6.webp' }, kee: { n: '基隆級', b: 'suao', c: 2, sea: 1, q: 0, w: '標準二型', am: 20, as: 8, img: 'img/u_kee.webp' }
     }, sea: 'tuo', hog: 1, luck: .5, lead: ['f16v', 'm2000', 'idf'],
     sn: '天弓三型', ss: '天弓', sams: { n: ['北部天弓三型', 121.42, 25.02], c: ['中部天弓三型', 120.5, 24.1], s: ['南部天弓三型', 120.33, 22.78] },
     red: { j16: { k: 'j16', n: '殲-16', q: 1 }, j20: { k: 'j20', n: '殲-20', q: 1.3 } }, fields: { north: ['龍田', 119.45, 25.58], penghu: ['惠安', 118.8, 25.03], south: ['漳州', 117.75, 24.45] }, ace: { me: 'f16v', foe: 'j20' }, rf: 84, size: 7.6,

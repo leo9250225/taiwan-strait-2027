@@ -2,6 +2,7 @@
 import { detail } from './scenery.js';
 import { photoUnit, PHOTO } from './photo-units.js';
 import * as THREE from 'three';
+import { PIC3, picUnit } from './pic-unit.js';
 import * as A from './aircraft.js';
 const { M, at, box, prim, merge, decal } = A, PI = Math.PI, H = PI / 2, Gr = () => new THREE.Group();
 let LO = 0; const cyl = (a, b, h, c, m, seg = 16) => A.cyl(a, b, h, c, m, LO ? Math.min(seg, Math.max(a, b) > .25 ? 9 : 5) : seg);
@@ -173,7 +174,7 @@ const RIG = {
 };
 // 復仇者：悍馬車、旋轉砲塔，兩側各四枚刺針，右側一挺 12.7 公厘機槍
 export function launcher(k) {
-  if (PHOTO[k]) { const r = photoUnit(k); r.scale.setScalar(k === 'avenger' ? 1.2 : 1.25); return r; } const o = RIG[k], rim = o.mat.startsWith('cn') ? '#444c36' : '#4c5438', ca = Math.cos(o.lift), sa = Math.sin(o.lift), D = o.tl * .42, r = assemble(k, o.mat, () => pack(o.h(rim), [cyl(.95, 1.05, .2, S1, at(0, -.12, o.pz * .5), 22), ...both(s => [box(.16, .75, .7, W, at(.62 * s, .2, o.pz + .05)), rod([.42 * s, .05, o.pz - 1.7], [.5 * s, .4 + D * sa * .55, o.pz - .85 - D * ca * .55], .1, S1), rod([.5 * s, .4 + D * sa * .5, o.pz - .8 - D * ca * .5], [.55 * s, .4 + D * sa, o.pz - D * ca - .1 * sa], .055, '#b9bfc1')]), cyl(.12, .12, 1.6, ST, at(0, .4, o.pz, 0, 0, H), 12)], pods(o), { ty: 1.6, tz: o.tz, gy: .4, gz: o.pz }));
+  if (PIC3(k)) return picUnit(k);  if (PHOTO[k]) { const r = photoUnit(k); r.scale.setScalar(k === 'avenger' ? 1.2 : 1.25); return r; } const o = RIG[k], rim = o.mat.startsWith('cn') ? '#444c36' : '#4c5438', ca = Math.cos(o.lift), sa = Math.sin(o.lift), D = o.tl * .42, r = assemble(k, o.mat, () => pack(o.h(rim), [cyl(.95, 1.05, .2, S1, at(0, -.12, o.pz * .5), 22), ...both(s => [box(.16, .75, .7, W, at(.62 * s, .2, o.pz + .05)), rod([.42 * s, .05, o.pz - 1.7], [.5 * s, .4 + D * sa * .55, o.pz - .85 - D * ca * .55], .1, S1), rod([.5 * s, .4 + D * sa * .5, o.pz - .8 - D * ca * .5], [.55 * s, .4 + D * sa, o.pz - D * ca - .1 * sa], .055, '#b9bfc1')]), cyl(.12, .12, 1.6, ST, at(0, .4, o.pz, 0, 0, H), 12)], pods(o), { ty: 1.6, tz: o.tz, gy: .4, gz: o.pz }));
   r.launch = r.gun; r.lift = o.lift; r.launch.rotation.x = o.lift; r.scale.setScalar(1.25); if (o.star) for (const s of [1, -1]) { const d = decal('star', .7, .35); d.position.set(1.31 * s, 1.55, -3.95); d.rotation.y = s * H; r.add(d); } return r;
 }
 // 相位陣列雷達車：駕駛室、電子艙、可旋轉天線面（格狀陣元）
@@ -183,6 +184,7 @@ export function radarCar(k, w, h, y) {
 }
 // 近迫砲：台灣 35 公厘雙管快砲（拖曳式）；陸盾-2000 30 公厘七管砲塔（車載）
 export function gunMount(k) {
+  if (k === 'cn') return picUnit('ld2000');
   const tw = k === 'tw', tor = (r, t, c, m) => prim(new THREE.TorusGeometry(r, t, LO ? 5 : 8, LO ? 12 : 26), c, m);
   const r = assemble('aaa' + k, tw ? 'greenTW' : 'cn2', () => tw
     // 35 公厘快砲：四輪拖車、A 形拖桿、伸縮支腳；雙管併列、兩側斜護板、彈鏈環與射手座

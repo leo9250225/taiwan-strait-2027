@@ -22,6 +22,8 @@ import { Campaign } from './campaign.js';
 import { Command } from './command.js';
 import { kc46 } from './air.js';
 import './twjets.js';
+import { flying } from './photo-msl.js';
+import { BODY } from './photo-units.js';
 import { buildSongshan } from './songshan.js';
 import { makeMission } from './blue.js';
 import { Field } from './field.js';
@@ -159,7 +161,7 @@ function hurt(e, d, how) {
   if (e.dead) return; e.hp -= d; e.hit = .15; if (e.hp > 0) return; e.dead = true; const p = e.m.position.clone(); if (e.k === 's') p.y = 14; if (e.aimY) p.y += e.aimY; G.kills++; G.m?.killed(e); G.pts += e.T.pt * (e.boss ? 2 : 1); const act = `擊${/[sc]/.test(e.k) ? '沉' : e.k === 'g' ? '毀' : '落'}`, nat = natOf(e); ident(e); banner(`【${wordOf(e)}】[${e.country}] ${e.model}`, false, `${nat}　${KIND[e.k] || ''}${e.k === 'g' && e.bt ? '（飛彈陣地）' : ''}`); (G.tags ||= []).push({ p: p.clone(), d: p.distanceTo(P.pos), s: G.clock, e }); feed(`${/^(DF|095|維吉尼亞|支援|鷹擊-2|天弓|愛國者|標準|雄風|聯軍|AGM-158C$)/.test(how) ? '' : A.JETS[jetId].asw ? '護航戰機　' : A.JETS[jetId].name + '　'}${how}　${act}　[${e.country}] ${e.model}`);
   fx.boom(p, e.k === 's' ? 3.2 : e.k === 'b' || e.T.sf ? 2.6 : 1.3, e.k === 's'); snd.boom(p.distanceTo(P.pos)); if (p.distanceTo(P.pos) < 500) shake = Math.max(shake, .8); e.t = 0; if (e.k === 's') for (let i = 1; i < 5; i++) later(i * .38, () => fx.boom(p.clone().add(v(rnd(30), 6, rnd(50))), 1.8));
 }
-function missile(pos, dir, own, tgt, big, n) { const m = new THREE.Mesh(big ? mslBig : mslG, mslMat); m.position.copy(pos); m.scale.setScalar(1.5); scene.add(m); const o = { m, d: dir.clone().normalize(), s: own ? 230 : 190, max: own ? big ? 430 : 560 : 345, own, tgt, big, n: n || (own ? A.JETS[jetId].w[!big ? 0 : tgt?.rad ? 3 : tgt?.k === 'g' ? 2 : 1] : ''), t: 0, tr: 0 }; msl.push(o); if (pos.distanceTo(P.pos) < 700) snd.shoot(); return o; }
+function missile(pos, dir, own, tgt, big, n) { n ||= own ? A.JETS[jetId].w[!big ? 0 : tgt?.rad ? 3 : tgt?.k === 'g' ? 2 : 1] : ''; const m = flying(n, big ? 10 : 6.6, BODY) || new THREE.Mesh(big ? mslBig : mslG, mslMat); m.position.copy(pos); if (!m.key) m.scale.setScalar(1.5); scene.add(m); const o = { m, d: dir.clone().normalize(), s: own ? 230 : 190, max: own ? big ? 430 : 560 : 345, own, tgt, big, n, t: 0, tr: 0 }; msl.push(o); if (pos.distanceTo(P.pos) < 700) snd.shoot(); return o; }
 function damage(n, p) { if (P.inv > 0 || !P.alive || G.mode !== 'fly') return; if (!p) n *= G.L?.dmg ?? 1; P.hp -= n; shake = Math.max(shake, .5 + n * .03); G.epts += Math.round(n); snd.noise(.4, 1500, 120, .8); if (P.hp <= 0) { P.hp = 0; P.alive = false; G.mode = 'dead'; G.t = 0; G.epts += 100; fx.boom(P.pos, 1.8); snd.boom(0); jet.holder.visible = false; slow = .35; } }
 
 function updFoe(e, dt) {

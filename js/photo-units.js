@@ -1,6 +1,7 @@
 // 照四視圖量出來的武器車與 20 公厘機砲。座標：u 往車尾、v 往下（側面照像素）、x 往車右
 import { fit4, foil, photoRig, photoMesh } from './photo.js';
 import { BIG } from './photo-big.js';
+import { MSL } from './photo-msl.js';
 const bx = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], DKF = { f: 1 };
 // 支腳：橫樑、立柱、撐桿、腳盤
 const jack = (q, u, v0, v1, g, x, w = 22) => q.two(bx(u - w / 2, v0, u + w / 2, v1), x - 13, x + 13).two(bx(u - w * .45, v0 + 8, u + w * .45, v0 + 30), 40, x - 12).tub([u, v1 - 5, x], [u, g - 8, x], 7, { n: 10 }).tub([u, v1 - 5, -x], [u, g - 8, -x], 7, { n: 10 }).two([[u - 13, g - 9], [u + 13, g - 9], [u + 20, g], [u - 20, g]], x - 18, x + 18);
@@ -129,6 +130,6 @@ function fish(q, S, c, [a, b, d, h]) {
   const F = p => q.side([p[0], c - Math.hypot(p[1] - c, p[2]) * .95]); for (const [y, x] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const e of [-1.5, 1.5]) { const P = [[a, 46], [b, h], [d, h], [d, 22]].map(([u, r]) => [u, c + y * r + (x ? e : 0), x * r + (y ? e : 0)]); q.fin(...P, { map: 'at', at: p => F([p[0], p[1], p[2]]) }); }
   q.tub([880, c, 0], [936, c, 0], 22, { map: 'side', n: 20 }, 13); for (const [u, r, t] of [[896, 50, 1], [922, 45, -1]]) for (let i = 0; i < 7; i++) { const A = (i + .5 * (t > 0)) / 7 * 6.2832, C = Math.cos(A), D = Math.sin(A), p = (R, w) => [u + 9 * w * t, c + D * R - C * 8 * w, C * R + D * 8 * w]; q.fin(p(16, -1), p(r, -.8), p(r, .8), p(16, 1), { map: [1898, 250] }); }
 }
-Object.assign(F, BIG);
+Object.assign(F, BIG, MSL); export const BODY = F;
 export const photoBody = k => photoMesh(k, F[k]);
 export const spot = (k, u, v, x = 0) => { const o = F[k]; return [x * o.K, (o.y0 - v) * o.K, (u - o.c0) * o.K]; };
