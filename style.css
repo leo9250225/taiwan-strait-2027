@@ -722,7 +722,7 @@ body:has(#now:not([hidden])) .tc #feed,body:has(#now:not([hidden])).tc #feed,.tc
 /* 戰略部署：手機把地圖放大。卡片一排三張、說明併成一行，橫式地圖頂到最上面；按「放大地圖」整頁看 */
 #cmbig{display:none;position:absolute;right:8px;bottom:8px;z-index:3;min-height:36px;padding:4px 12px;font-size:13.5px;font-weight:700;color:#fff;background:rgba(6,20,30,.82);border:1px solid #7fb4d0;border-radius:4px}.okn i,.lst i{font-style:normal}
 @media(max-width:1000px),(max-height:520px){
-#cmd:has(#cmk .ph0):not(.pan) #cmbig,#cmd.big #cmbig{display:block}#cmd.big :is(#cmk,#cmdk,#cmp){display:none!important}#cmd.big #cmm{grid-area:2/1/-1/-1!important}
+#cmd:has(#cmk .ph0):not(.pan) #cmbig,#cmd.lnd #cmbig,#cmd.big #cmbig{display:block}#cmd.big :is(#cmk,#cmdk,#cmp){display:none!important}#cmd.big #cmm{grid-area:2/1/-1/-1!important}
 #cmd[data-side] #cmk:has(.ph0){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
 #cmd[data-side] #cmk:has(.ph0) .ck{display:grid!important;grid-template-columns:30px minmax(0,1fr)!important;grid-template-rows:auto auto;gap:0 5px!important;align-items:center;min-height:44px!important;padding:3px 6px!important;line-height:1.2}
 #cmd[data-side] #cmk:has(.ph0) .ck img{display:block!important;width:30px!important;height:20px!important;object-fit:contain;grid-area:1/1!important}#cmd[data-side] #cmk:has(.ph0) .ck b{grid-area:1/2;font-size:13.5px!important;white-space:nowrap}#cmd[data-side] #cmk:has(.ph0) .ck span{grid-area:2/1/3/3;font-size:12px!important;white-space:nowrap;letter-spacing:-.3px}
@@ -731,7 +731,16 @@ body:has(#now:not([hidden])) .tc #feed,body:has(#now:not([hidden])).tc #feed,.tc
 #cmdk .dk{--e:76px;--s:52px}
 }
 @media(max-height:520px) and (orientation:landscape){
-#cmd{grid-template-columns:minmax(0,1fr) 316px!important}#cmd:has(#cmk .ph0):not(.pan) #cmm,#cmd.big #cmm{grid-area:1/1/-1/2!important;margin-bottom:calc(-1*max(8px,env(safe-area-inset-bottom)))}#cmd[data-side].big:has(#cmk) #cmm{grid-area:1/1/-1/-1!important}
-#cmd:has(#cmk .ph0) #cmh,#cmd.big #cmh{grid-area:1/1/2/-1;z-index:2;pointer-events:none;gap:4px 14px;padding-block:4px;margin-right:0}#cmd:has(#cmk .ph0) #cmh button{pointer-events:auto;min-height:36px!important;background:rgba(6,20,30,.8)}#cmd:has(#cmk .ph0) #cmst{gap:14px}
+#cmd{grid-template-columns:minmax(0,1fr) 316px!important}#cmd:has(#cmk .ph0):not(.pan) #cmm,#cmd.lnd #cmm,#cmd.big #cmm{grid-area:1/1/-1/2!important;margin-bottom:calc(-1*max(8px,env(safe-area-inset-bottom)))}#cmd[data-side].big:has(#cmk) #cmm{grid-area:1/1/-1/-1!important}
+#cmd:is(:has(#cmk .ph0),.lnd,.big) #cmh{grid-area:1/1/2/-1;z-index:2;pointer-events:none;gap:4px 14px;padding-block:4px;margin-right:0}#cmd:is(:has(#cmk .ph0),.lnd,.big) #cmh button{pointer-events:auto;min-height:36px!important;background:rgba(6,20,30,.8)}#cmd:is(:has(#cmk .ph0),.lnd,.big) #cmst{gap:14px}
 #cmd[data-side] #cmk:has(.ph0){gap:4px 5px!important;padding:4px 8px!important}#cmd[data-side] #cmk:has(.ph0) .ck{min-height:36px!important;padding:1px 5px!important}#cmd[data-side] #cmk:has(.ph0) .ck:disabled{min-height:32px!important}#cmk .ph0{gap:0 10px!important}#cmk .ph0 .okn strong{font-size:26px!important}#cmd .wvs button{min-height:27px!important}#cmdk .dk{--e:52px!important;--s:38px!important;padding:0!important}#cmd[data-side] #cmk:has(.ph0) .ck{grid-template-columns:24px minmax(0,1fr)!important;gap:0 3px!important}#cmd[data-side] #cmk:has(.ph0) .ck img{width:24px!important;height:16px!important}#cmd[data-side] #cmk:has(.ph0) .ck b{font-size:12.5px!important;letter-spacing:-.3px}#cmk .k .f b,#cmdk .k.e .f b{font-size:12px!important}#cmdk{padding:2px 0!important}#cmk .ph0 .gd{min-height:26px}
 }
+
+/* 選戰場、選小戰場：面板精簡（三處狀態地圖名牌已經有），空間給地圖 */
+@media(max-width:1000px) and (orientation:portrait){
+#cmd.lnd #cmp{padding:8px 12px 6px;gap:6px}#cmd.lnd #cmp .frt,#cmd.lnd #cmp .arv:not(.l),#cmd.lnd #cmp:has(.frt) .ls{display:none!important}#cmd.lnd #cmp>.dk{--e:76px;--s:52px;padding-top:0}
+#cmd.lnd #cmp .cob{position:absolute;right:12px;top:8px;width:auto;min-height:36px!important;padding:2px 12px;z-index:2}#cmd.lnd #cmp .cob span{display:none}#cmd.lnd #cmp .cob b{font-size:14.5px}
+#cmd.lnd #cmp .okn{min-height:40px;padding-right:120px}#cmd.lnd #cmp .okn strong{font-size:36px;line-height:1}#cmd.lnd #cmp .okn .arv.l{flex:1 1 100%;margin-right:-110px;font-size:13px}
+#cmd.lnd #cmp .okc{margin:3px 5px;gap:9px}#cmd.lnd #cmp .okc button{min-height:48px;padding:4px 8px}#cmd.lnd #cmp .okc.cty button{min-height:50px}#cmd.lnd #cmp .okc.n3 img{height:38px}#cmd.lnd #cmp .lvs{padding-block:1px}#cmd.lnd #cmp .gd{min-height:30px}
+}
+@media(max-height:520px) and (orientation:landscape){#cmd.lnd #cmp{padding:4px 8px!important;gap:4px!important}#cmd.lnd #cmp>.dk{--e:54px!important;--s:40px!important;padding:0!important}#cmd.lnd #cmp .k .f b{font-size:12px!important}}
