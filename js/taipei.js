@@ -5,9 +5,9 @@ import { cityMat, buildTower101 } from './world.js';
 import { put, skin, bush, car, rng } from './sites.js';
 import { strip, road } from './coast.js';
 const PI = Math.PI, CARS = ['#e8e8e4', '#d5d8d8', '#2e3438', '#33506e', '#8f2f28', '#e0b32e'], both = [-1, 1], MT = {};
-const mat = (k, c) => MT[k + c] ||= cityMat(3.6, 3.3, c ? { color: c, roughness: .4, metalness: .45 } : { color: '#fff', roughness: .82, metalness: .04 }, k), glass = new THREE.MeshStandardMaterial({ color: '#31424c', roughness: .16, metalness: .65 });
+export const mat = (k, c) => MT[k + c] ||= cityMat(3.6, 3.3, c ? { color: c, roughness: .4, metalness: .45 } : { color: '#fff', roughness: .82, metalness: .04 }, k), glass = new THREE.MeshStandardMaterial({ color: '#31424c', roughness: .16, metalness: .65 });
 // 一整片市區：棋盤狀的街道，老公寓夾著大樓，屋頂有水塔和鐵皮加蓋。keep 傳回 1 的地方不蓋。hi：高樓比例
-function city(g, h, [cx, cz, w, d], { sd = 7, s = 62, hi = .12, top = 90, keep = () => 0 } = {}) {
+export function city(g, h, [cx, cz, w, d], { sd = 7, s = 62, hi = .12, top = 90, keep = () => 0 } = {}) {
   const R = rng(sd), A = [], G = [], Q = [], LF = [], nx = Math.round(w / s), nz = Math.round(d / s), x0 = cx - w / 2, z0 = cz - d / 2, C = ['#d9d6cc', '#c8c2b4', '#bfc4c4', '#d3c3b2', '#b8b1a6', '#cfcfc9'], T = ['#5f7f78', '#8c4a3a', '#9a9f9d', '#7d8b91'];
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     const X = x0 + (i + .5) * s, Z = z0 + (k + .5) * s, b = s - 14; if (keep(X, Z, b / 2)) continue; if (R() < .05) { for (let e = 0; e < 7; e++) { const x = X + (R() - .5) * b, z = Z + (R() - .5) * b; LF.push(bush(3 + R() * 2.5, '#3f5a2c', at(x, h(x, z) + 2.4, z))); } continue; }
