@@ -17,29 +17,27 @@ export const beacon = (Q, x, y, z, c = '#c8372c', s = 1) => Q.push(cyl(3.2 * s, 
 // 防波堤：混凝土堤頂，兩側消波塊
 export function mole(Q, PD, P, S, touch, R, w = 11) { for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], [p, q] = P[i + 1], l = Math.hypot(p - a, q - b), nx = -(q - b) / l, nz = (p - a) / l; Q.push(bar([a, S - 1, b], [p, S - 1, q], w, '#aba698', 9), bar([a + nx * w * .4, S + 4.2, b + nz * w * .4], [p + nx * w * .4, S + 4.2, q + nz * w * .4], 1.5, '#c6c1b2', 2)); for (let t = 0; t < l; t += touch ? 6.4 : 4) for (const e of both) for (let k = 0; k < 2; k++) PD.push([a + (p - a) * t / l + nx * e * (w * .72 + k * 3.6 + R() * 2), S + 1.7 - k * 1.6 + R(), b + (q - b) * t / l + nz * e * (w * .72 + k * 3.6 + R() * 2), 2 + R() * .8, R() * 6]); } }
 
-/* ---------- 桃園永安：觀海橋、漁市、園區；南岸（左）沙灘、石滬、綠色隧道，北岸（右）海岸林 ---------- */
+/* ---------- 桃園竹圍漁港：漁港和直銷中心在中間，彩虹橋在右邊跨過溪口；左邊沙灘，右邊海湖的海岸林 ---------- */
 // 原點在漁港出海口的岸邊，負 z 往海。cx 是漁港離戰場中線多遠，只用來決定樹種在哪裡
-export function yongan({ h, touch }, cx = 0) {
-  const g = new THREE.Group(), Q = [], LF = [], PD = [], R = rng(2002), y = (x, z) => h(x, z), BL = '#2f6fa8', L = Math.max(y(0, 60), y(-90, 90), y(90, 90)) + 1.6, S = -9;
+export function zhuwei({ h, touch }, cx = 0) {
+  const g = new THREE.Group(), Q = [], LF = [], PD = [], R = rng(2002), y = (x, z) => h(x, z), L = Math.max(y(0, 60), y(-90, 90), y(90, 90)) + 1.6, S = -9;
   // 碼頭和泊地，出海的水道從中間通過
   Q.push(box(330, 16, 236, '#a5a59d', at(0, L - 8, 112))); for (const [w, d, x, z] of [[236, 128, 0, 128], [78, 84, 0, 34]]) { const m = put(g, new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), sea('#2d5a63'), false); m.position.set(x, L + .22, z); }
   for (const [a, b, c, d] of [[0, 194, 246, 5], [-79, 62, 80, 5], [79, 62, 80, 5], [-120, 128, 5, 132], [120, 128, 5, 132], [-41, 30, 5, 66], [41, 30, 5, 66]]) Q.push(box(c, 1.6, d, '#c9c5b8', at(a, L + .7, b)));
   { const F = []; for (const k of [92, 128, 164]) { Q.push(box(170, .8, 3.6, '#cfcabb', at(0, L + .8, k))); for (const e of both) for (let i = 0; i < 8; i++) if (R() > .14) F.push([at(-76 + i * 21.6 + R() * 2, L + .3, k + e * 4.6, 0, (R() > .3 ? 0 : PI) + (R() - .5) * .04), 16 + R() * 3]); } F.push([at(-30, -7.4, -240, 0, .3), 19], [at(110, -7.4, -330, 0, 2.8), 19]); sides(g, 'boat', F); }
-  // 觀海橋：約 120 公尺的人行橋，灰白橋面微微拱起，兩側是對稱的藍色彎弧
-  { const N = 24, dk = t => L + 8 + Math.sin(t * PI) * 5.5, ar = t => dk(t) + Math.sin(t * PI) * 13, X = t => (t - .5) * 124, zb = 44; for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N; Q.push(bar([X(a), dk(a), zb], [X(b), dk(b), zb], 7.4, '#dfe2df', 1.3)); for (const s of both) { const o = t => zb + s * (3.6 + Math.sin(t * PI) * 3.4); Q.push(bar([X(a), ar(a), o(a)], [X(b), ar(b), o(b)], 1.5, BL, 1.5), bar([X(a), dk(a) + 1.9, zb + s * 3.5], [X(b), dk(b) + 1.9, zb + s * 3.5], .22, WH, .22)); if (i && i % 2 === 0) Q.push(bar([X(a), dk(a), zb + s * 3.6], [X(a), ar(a), o(a)], .28, WH, .28)); } } for (const s of both) { Q.push(box(7, 9, 9, '#cfd2cf', at(s * 58, L + 4.2, zb)), box(9, 1, 11, BL, at(s * 58, L + 9.4, zb))); for (let k = 0; k < 9; k++) Q.push(box(3, 1, 7, '#c4c7c3', at(s * (64 + k * 2.6), L + 8 - k * .9, zb))); } }
-  // 左岸漁市：長棚、藍色弧形屋頂
-  { const x = -142, z = 118; Q.push(box(34, 9, 104, '#e6e4dc', at(x, L + 4.5, z)), box(35, 3.4, 100, '#33505c', at(x, L + 4.6, z)), prim(new THREE.CylinderGeometry(24, 24, 112, 20, 1, false, -.86, 1.72).rotateX(-PI / 2), BL, at(x, L - 6.6, z))); for (let i = 0; i < 12; i++) Q.push(box(1, 9, 1, WH, at(x + 18.4, L + 4.5, z - 50 + i * 9))); }
-  // 右岸園區：兩層白色建築、深色玻璃、木平台（外觀等照片再改）
-  { const x = 144, z = 104; Q.push(box(30, 5, 66, '#e9e7df', at(x, L + 2.5, z)), box(30.6, 2.6, 62, '#33505c', at(x, L + 2.7, z)), box(34, .9, 70, WH, at(x, L + 5.6, z)), box(22, 4.4, 44, '#e9e7df', at(x + 2, L + 8.2, z + 6)), box(22.6, 2.6, 41, '#33505c', at(x + 2, L + 8.4, z + 6)), box(27, .8, 50, WH, at(x + 2, L + 10.9, z + 6)), box(14, .6, 60, '#9a7a56', at(x - 21, L + .6, z))); for (let i = 0; i < 9; i++) Q.push(box(.7, 5, .7, WH, at(x - 16.4, L + 2.5, z - 32 + i * 8))); }
+  // 彩虹橋：跨過溪口的紅色鋼拱橋，主跨 180 公尺、拱高 31 公尺，斜拉的吊索交叉成菱形
+  { const N = 30, X0 = 228, zb = 40, RD = '#d23a3f', D = L + 7, X = t => X0 + (t - .5) * 180, ar = t => D + 31 * (1 - (2 * t - 1) ** 2); Q.push(box(136, 16, 236, '#8f9385', at(X0, L - 8, 112)), box(256, 1.8, 13, '#8d9091', at(X0, D, zb))); { const w = put(g, new THREE.PlaneGeometry(122, 232).rotateX(-PI / 2), sea('#3a6468'), false); w.position.set(X0, L + .24, 112); }
+    for (const s of both) { const z = zb + s * 6.6; Q.push(box(256, 2.4, .8, RD, at(X0, D + .6, z)), box(256, .2, .2, WH, at(X0, D + 2.6, z))); for (let i = 0; i < N; i++) Q.push(bar([X(i / N), ar(i / N), z], [X((i + 1) / N), ar((i + 1) / N), z], 1.9, RD, 2.3)); for (let i = 2; i < 24; i++) { const a = i / 26; for (const e of both) { const b = a + e * .075; if (b > .03 && b < .97) Q.push(bar([X(b), D + 1, z], [X(a), ar(a), z], .24, '#f0e6e2', .24)); } } Q.push(box(8, 9, 5, '#b9bab4', at(X(0), L + 2.5, z)), box(8, 9, 5, '#b9bab4', at(X(1), L + 2.5, z))); }
+    for (let i = 5; i < 26; i += 3) Q.push(box(1.1, 1.1, 13.2, RD, at(X(i / N), ar(i / N), zb))); for (const s of both) for (let q = 0; q < 6; q++) Q.push(box(12, 1.4, 13, '#8d9091', at(X0 + s * (132 + q * 11), D - .7 - q * 1.05, zb))); }
+  // 漁產直銷中心：兩層樓
+  { const x = -146, z = 118; Q.push(box(34, 11, 108, '#e6e1d4', at(x, L + 5.5, z)), box(35, 3, 104, '#33505c', at(x, L + 3.4, z)), box(35, 2.8, 104, '#3c5a66', at(x, L + 8.6, z)), box(39, 1, 113, '#b9564a', at(x, L + 11.6, z)), box(41, .6, 113, WH, at(x, L + 5.9, z))); for (let i = 0; i < 13; i++) Q.push(box(1, 6, 1, WH, at(x + 20, L + 3, z - 54 + i * 9))); }
   // 防波堤和燈塔
   mole(Q, PD, [[-52, -4], [-70, -120], [-40, -230], [40, -300]], S - 1.6, touch, R); mole(Q, PD, [[52, -4], [78, -110], [96, -190]], S - 1.6, touch, R); beacon(Q, 40, S + 2, -300, '#c8372c', 1.4); beacon(Q, 96, S + 2, -190, '#2f8a5a', 1.4);
-  // 南岸石滬：一道道半圓的矮石牆
-  { const P = []; for (const [x, z, r] of [[-250, -70, 48], [-352, -96, 56], [-462, -78, 50], [-300, -178, 46], [-420, -190, 52]]) for (let i = 0; i < (touch ? 34 : 60); i++) { const a = PI + i / (touch ? 34 : 60) * PI; P.push([x + Math.cos(a) * r, S + 1.2, z + Math.sin(a) * r * .8, 1.7 + R() * 1.1, R() * 6]); } for (const [x, Y, z, s, a] of P) Q.push(prim(new THREE.DodecahedronGeometry(s, 0).scale(1, .7, 1), ['#4a463c', '#5c574a', '#3a3934'][R() * 3 | 0], at(x, Y, z, 0, a))); }
-  // 南岸綠色隧道：自行車道兩旁成排的樹；北岸海岸林；避開中線的戰車道
+  // 海邊步道和行道樹、北邊海湖的海岸林；避開中線的戰車道
   road(g, strip(h, [[-180, 92], [-420, 84], [-700, 96], [-980, 90]], 7, '#8a5a45', .7)); road(g, strip(h, [[-900, 214], [0, 222], [900, 214]], 12, '#4c5052', .6)); const ok = x => Math.abs(x + cx) > 90 || !cx;
   for (let i = 0; i < (touch ? 60 : 96); i++) { const x = -186 - (i >> 1) * (touch ? 25 : 16), z = 90 + (i % 2 ? 9 : -9), Y = y(x, z); if (ok(x)) { Q.push(cyl(.3, .5, 6, '#5a4a38', at(x, Y + 3, z), 5)); LF.push(bush(4 + R(), ['#3f6130', '#4c6e37'][i % 2], at(x, Y + 7, z))); } }
-  for (let i = 0; i < (touch ? 170 : 300); i++) { const x = 196 + R() * 620, z = 26 + R() * 130, Y = y(x, z), k = 2.8 + R() * 2; if (ok(x)) { Q.push(cyl(.25, .42, 5, '#5a4a38', at(x, Y + 2.3, z), 5)); LF.push(bush(k, ['#3f6130', '#4c6e37', '#46702f'][i % 3], at(x, Y + 4.6 + k * .3, z))); } }
-  for (const [X, Z] of [[-420, 330], [430, 330]]) if (ok(X)) { const o = village(rng(X + 1000), .3, 34, 240, 120)({ h: (a, b) => y(a + X, b + Z) }); add(g, o, X, 0, Z); }
+  for (let i = 0; i < (touch ? 170 : 300); i++) { const x = 372 + R() * 560, z = 26 + R() * 130, Y = y(x, z), k = 2.8 + R() * 2; if (ok(x)) { Q.push(cyl(.25, .42, 5, '#5a4a38', at(x, Y + 2.3, z), 5)); LF.push(bush(k, ['#3f6130', '#4c6e37', '#46702f'][i % 3], at(x, Y + 4.6 + k * .3, z))); } }
+  for (const [X, Z] of [[-420, 330], [470, 330]]) if (ok(X)) { const o = village(rng(X + 1000), .3, 34, 240, 120)({ h: (a, b) => y(a + X, b + Z) }); add(g, o, X, 0, Z); }
   put(g, Q); put(g, LF, skin('leaf')); pods(g, PD); return g;
 }
 /* ---------- 新竹南寮：漁港、白色船型服務中心、海邊廣場、魚鱗天梯海堤 ---------- */
