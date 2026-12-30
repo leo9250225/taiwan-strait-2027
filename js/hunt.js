@@ -13,8 +13,10 @@ export class Hunt {
   reset() { this.snap = 0; this.tg = null; this.goal = null; this.w = 0; this.off = null; this.hold = 0; this.range = 3000; this.t = 0; this.act = false; }
   // 目標：最近的敵機，沒有敵機才是軍艦；手動換過後 5 秒內不自動換
   pick(foes, P, lock, lockT, dt) {
-    this.t += dt; this.hold -= dt; const live = foes.filter(e => !e.dead && !e.T.st), air = live.filter(e => !e.T.sf), sf = live.filter(e => e.k === 's'), L = air.length ? air : sf.length ? sf : foes.filter(e => !e.dead && !e.gone && e.m.visible), D = e => e.m.position.distanceTo(P.pos); if (!L.includes(this.tg)) this.set(null); const n = L.length ? L.reduce((a, b) => D(a) <= D(b) ? a : b) : null;
-    if (!this.tg) this.set(n); else if (this.hold <= 0) { if (lock && lockT > .7 && L.includes(lock) && D(lock) < D(this.tg)) this.set(lock); else if (n !== this.tg && D(n) < D(this.tg) * (this.act ? .25 : .5)) { this.set(n); this.hold = 2.5; }; } this.list = L; return this.tg;
+    this.t += dt; this.hold -= dt; const live = foes.filter(e => !e.dead && !e.T.st), air = live.filter(e => !e.T.sf), sf = live.filter(e => e.k === 's'), L = air.length ? air : sf.length ? sf : foes.filter(e => !e.dead && !e.gone && e.m.visible), D = e => e.m.position.distanceTo(P.pos); // 目標剛被打下：先停在那裡 1 秒看清楚，才換下一架
+    if (this.tg?.dead && !this.tg.gone && (this.tg.tw = (this.tg.tw || 0) + dt) < 1) { this.list = L; return this.tg; }
+    if (!L.includes(this.tg)) this.set(null); const n = L.length ? L.reduce((a, b) => D(a) <= D(b) ? a : b) : null;
+    if (!this.tg) this.set(n); else if (this.hold <= 0) { if (lock && lockT > .7 && L.includes(lock) && D(lock) < D(this.tg)) { if (lock !== this.tg) { this.set(lock); this.hold = 2.5; } } else if (n !== this.tg && D(n) < D(this.tg) * (this.act ? .25 : .5)) { this.set(n); this.hold = 3.5; }; } this.list = L; return this.tg;
   }
   // 空中沒有敵機時改指任務目標（潛艦、海警船、返航的航艦），畫面上永遠有一個要去的地方
   aimAt(p, lab, foe) { this.goal = p && !this.tg ? { m: { position: p }, T: { sf: 1 }, r: 22, aimY: 1, lab, foe } : null; return this.goal; }

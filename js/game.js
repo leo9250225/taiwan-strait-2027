@@ -193,8 +193,8 @@ function updFoe(e, dt) {
 /* ---------- 武器 ---------- */
 // 裝填中或快鎖定好時按飛彈：記住 0.9 秒，好了馬上射出；q 是自動補射
 function shootMissile(q) {
-  if (G.mode !== 'fly') return; const L = G.lock; if (asw()) return P.mCd > 0 ? 0 : G.m?.drop?.(); if (P.mCd > 0 || L && G.lockT < .7) { if (q !== 1) { P.mq = .9; tip(P.mCd > 0 ? '裝填中，好了馬上發射' : '鎖定中，好了馬上發射', 1); } return; } P.mq = 0; if (!L) { tip('還沒鎖定。把敵人留在畫面中央的框內。', 2); return snd.tone(200, .15, .08); }
-  const big = !!L.T.sf; if (big ? P.asm <= 0 : P.aam <= 0) { tip(big ? '反艦與對地飛彈用完了。' + W_().to + '補給或打下一波就會補充。' : '空對空飛彈用完了。先用機砲，或' + W_().to + '補充。', 3); return; }
+  if (G.mode !== 'fly') return; const L = G.lock; if (asw()) return P.mCd > 0 ? 0 : G.m?.drop?.(); if (P.mCd > 0 || L && G.lockT < .7) { if (q !== 1) { P.mq = .9; tip(P.mCd > 0 ? '裝填中，好了馬上發射' : '鎖定中，好了馬上發射', 1); } return; } P.mq = 0; if (!L) { const w = NOW.reason(); NOW.nope(); tip(/太遠/.test(w) ? `${w.replace('太遠 ', '敵機在 ')}，超過飛彈射程，先靠近` : /沒有/.test(w) ? '現在沒有敵機可以打。' : '還沒鎖定。把敵人留在畫面中央的框內。', 2); return snd.tone(200, .15, .08); }
+  const big = !!L.T.sf; if (big ? P.asm <= 0 : P.aam <= 0) { NOW.nope(); tip(big ? '反艦與對地飛彈用完了。' + W_().to + '補給或打下一波就會補充。' : '空對空飛彈用完了。先用機砲，或' + W_().to + '補充。', 3); return; }
   big ? P.asm-- : P.aam--; P.mCd = big ? 1.5 : .75; P.bay = 1.3; P.side = -(P.side || 1); done('weapon');
   later(jet.doors ? .26 : 0, () => { if (G.mode === 'fly') missile(P.pos.clone().add(v(P.side * 2.4, -2, 0).applyQuaternion(jet.holder.quaternion)), P.dir, true, L, big); });
 }
@@ -279,7 +279,7 @@ function updMsl(dt) {
   G.inc = 0; for (const m of msl) {
     m.t += dt; m.s = Math.min(m.max, m.s + 330 * dt); const p = m.m.position, T = m.tgt, alive = T && !m.lost && !m.decoy && (T === P ? P.alive : !T.dead);
     if (alive) { const q = T === P ? P.pos.clone() : T.m.position.clone(); if (T.k === 's') q.y = 9; if (T.aimY) q.y += T.aimY; const D = q.distanceTo(p); if (T !== P) q.addScaledVector(T.vel, D / m.s * .8); else q.addScaledVector(P.dir, P.spd * D / m.s * .6); if (m.big && D > 380) q.y = T.k === 'g' ? q.y + (D - 380) * .16 : Math.max(16, q.y); if (T.guard && D < 700 && !m.gd) { m.gd = 1; if (T.guard(m)) { fx.boom(p, 1); m.x = 1; } } const w = q.sub(p).normalize(), a = m.d.angleTo(w), mx = (m.own ? 2.7 : 1.02 * G.L.trk) * dt * (m.t < .3 ? .2 : 1); m.d.lerp(w, a < .001 ? 1 : Math.min(1, mx / a)).normalize(); if (m.t > 1.2 && !m.own && a > 1.5) m.lost = 1; if (T === P) { if (1 - D / 3000 > G.inc) { G.inc = 1 - D / 3000; G.incN = m.n; } } if (D < (T === P ? 11 : T.r + 5)) { if (T === P) { damage(16); } else if (!m.x) m.hitCb ? m.hitCb() : hurt(T, m.dmg || (m.big ? 85 : 38), m.n || '飛彈'); fx.boom(p, m.big ? 1.6 : .8); snd.boom(p.distanceTo(P.pos)); m.x = 1; } } else if (m.decoy && flares[0]) m.d.lerp(flares[0].p.clone().sub(p).normalize(), 4 * dt).normalize();
-    p.addScaledVector(m.d, m.s * dt); m.m.lookAt(p.clone().sub(m.d)); m.tr += m.s * dt; let n = 0; while (m.tr > 9 && n++ < 5) { m.tr -= 9; const b = p.clone().addScaledVector(m.d, -m.tr - 4); fx.add(b.x, b.y, b.z, rnd(1.5), rnd(1.5), rnd(1.5), 1.5, 2.2, 9, .82, .84, .87, .5, 0, 1); } fx.add(p.x - m.d.x * 4, p.y - m.d.y * 4, p.z - m.d.z * 4, 0, 0, 0, .06, 6, 5, 7, 3.6, 1.2, 1, 1);
+    p.addScaledVector(m.d, m.s * dt); m.m.lookAt(p.clone().sub(m.d)); m.tr += m.s * dt; let n = 0; while (m.tr > 9 && n++ < 5) { m.tr -= 9; const b = p.clone().addScaledVector(m.d, -m.tr - 4); const h = clamp(b.distanceTo(cam.position) / 150, .16, 1); fx.add(b.x, b.y, b.z, rnd(1.5) * h, rnd(1.5) * h, rnd(1.5) * h, 1 + h * .5, 2.2 * h, 9 * h, .82, .84, .87, .28 + h * .2, 0, 1); } fx.add(p.x - m.d.x * 4, p.y - m.d.y * 4, p.z - m.d.z * 4, 0, 0, 0, .06, 6, 5, 7, 3.6, 1.2, 1, 1);
     if (m.t > (m.life || 11) || p.y < Math.max(0, world.h(p.x, p.z))) { if (p.y < 4) fx.splash(p, 1.2); else if (m.t < (m.life || 11)) fx.boom(p, .7); m.x = 1; } if (m.x) scene.remove(m.m);
   } msl = msl.filter(m => !m.x);
   for (const f of flares) { f.t += dt; f.v.multiplyScalar(Math.exp(-dt * .7)); f.v.y -= 16 * dt; f.p.addScaledVector(f.v, dt); fx.add(f.p.x, f.p.y, f.p.z, 0, 0, 0, .1, 9, 5, 8, 6, 3, 1, 1); if (Math.random() < .6) fx.add(f.p.x, f.p.y, f.p.z, 0, 1, 0, 1.6, 2, 8, .85, .85, .88, .45, 0); } flares = flares.filter(f => f.t < 2.6);
@@ -379,7 +379,7 @@ const TB = {};
 // 下一步寫一句，該按的按鈕亮黃框
 function nextStep(J) {
   if (J.asw && G.mode === 'fly' && !G.won && P.alive) { if (G.inc > .25 && P.fl > 0) return NOW.show(`飛彈來襲，按${touch ? '「熱焰」' : ' X'}`, TB.flare); const [t, b] = G.m.now(P, touch); return NOW.show(t, b && TB[b]); }
-  if (G.mode !== 'fly' || G.won || !P.alive || P.man) return NOW.hide(); const e = G.lock || HT.tg; if (!e) return NOW.hide(); const p = e.m.position, sf = !!e.T.sf, dx = p.x - P.pos.x, dy = p.y + (sf ? e.aimY || 14 : 0) - P.pos.y, dz = p.z - P.pos.z, h = Math.hypot(dx, dz), d = Math.hypot(h, dy);
+  if (G.mode !== 'fly' || G.won || !P.alive || P.man) return NOW.hide(); const e = G.lock || HT.tg; if (!e || e.dead) return NOW.none(TB.msl); const p = e.m.position, sf = !!e.T.sf, dx = p.x - P.pos.x, dy = p.y + (sf ? e.aimY || 14 : 0) - P.pos.y, dz = p.z - P.pos.z, h = Math.hypot(dx, dz), d = Math.hypot(h, dy);
   NOW.jet({ inc: G.inc > .25, md: (1 - G.inc) * 3000, cw: P.flT > G.clock ? 1 : 0, cm: P.fl, tg: { d, yaw: wrap(Math.atan2(-dx, -dz) - P.yaw), pitch: Math.atan2(dy, h) - P.pitch }, lock: G.lock ? G.lockT / .7 : -1, ammo: sf ? P.asm : P.aam, cd: P.mCd, rng: (sf ? 5200 : 3400) * (G.lr || 1), grng: 700, aim: inFront(e) > .994, snap: HT.snap > 0, hard: true }, $('btns'), touch);
 }
 function panel(dt) { if ((hudT -= dt) > 0) return; hudT = .1; const J = A.JETS[jetId]; misPanel(); nextStep(J);

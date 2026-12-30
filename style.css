@@ -835,3 +835,21 @@ body:has(#st:not([hidden])) #turn{top:calc(env(safe-area-inset-top) + 122px)}
 @media(max-width:380px){#mtop h1{font-size:14px;white-space:nowrap}#mtop nav{gap:5px;flex-wrap:nowrap}#mtop nav button{white-space:nowrap;font-size:12px;padding-left:7px;padding-right:7px;min-width:0}}
 @media(max-width:380px) and (orientation:portrait){#cmd #cmp .okc.cty button[aria-pressed=true]{padding-right:92px!important}}
 .stc.n3 b{font-size:14px}.stc.n3 button{padding-top:9px}
+
+/* 按了打不出去的按鈕：變灰，原因直接寫在按鈕上 */
+.wy{display:none}:is(#aab,#btns,#fbtns) .blk>.wy{display:block;position:absolute;z-index:3;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);padding:2px 7px;border-radius:3px;background:rgba(5,14,21,.88);color:#ffd98a;font-size:13px;font-weight:800;line-height:1.35;white-space:nowrap;text-shadow:none;pointer-events:none}
+#aa #aab [data-a=fire].blk{right:auto}#aa #aab [data-a=fire].blk>.wy{left:auto;right:0;transform:none}
+#aa.t #aab button.blk:not(.call):not(.on),#aa #aab [data-a=fire].blk,.tc #btns .blk,#field.t #fbtns button.blk{background:radial-gradient(circle at 50% 28%,#77838b,#3a454d 66%,#252e35)!important;color:#d5dde2!important;box-shadow:none!important;animation:none!important;filter:none}
+#aa #aab [data-a=fire].blk{border:3px solid #6d7a83!important}#aab .blk.slow>:is(b,span),:is(#btns,#fbtns) .blk.slow>:is(span,svg){opacity:.6}#aab [data-a=fire],#btns [data-a=msl],#fbtns [data-a=fire]{transition:scale .2s}:is(#aab,#btns,#fbtns) .blk.slow{scale:.88}
+@keyframes nope{25%{translate:-5px}75%{translate:5px}}:is(#aab,#btns,#fbtns) .nope{animation:nope .12s 3!important}
+#aax.far>i{background:none;border:3px dashed rgba(214,224,230,.85);border-radius:50%;-webkit-mask:none;mask:none;box-sizing:border-box}#aax.far>b{color:#e8eef2}#aam button.oor i{opacity:.4!important}
+
+:is(#btns,#fbtns) .blk>.wy{left:auto;right:calc(100% + 5px);bottom:calc(50% - 11px);transform:none;font-size:12.5px;padding:2px 6px}
+#aam .msl:not(.off) span{left:0;top:15px;transform:translateX(-50%)}
+/* 隊友在操作的快砲：不亮成要按的樣子 */
+#aa.mate #aab [data-a=gun],#aa.mate #aab [data-a=gun]:is(.on,.call,.hot){background:radial-gradient(circle at 50% 28%,#56707d,#22323c 72%)!important;box-shadow:inset 0 0 0 1.5px rgba(214,232,242,.4)!important;color:#dce8ee!important;border:0!important}
+@media(max-width:350px) and (orientation:portrait){#aac em{display:none}#aac i{max-width:46px}}
+
+/* 手機戰車畫面：一句話放在雷達下面，不壓到準星；別人的戰報不顯示 */
+#field.t:not(.dog) #ffeed{display:none}
+@media(orientation:portrait) and (max-width:700px){body:has(#fhud:not([hidden])):not(:has(#field.dog)) #now{top:calc(204px + env(safe-area-inset-top))}}
