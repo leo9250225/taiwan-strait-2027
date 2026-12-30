@@ -708,3 +708,4 @@ body:has(#now:not([hidden])) .tc #feed,body:has(#now:not([hidden])).tc #feed,.tc
 @media(orientation:portrait) and (max-width:700px){body.tc:has(#hud:not([hidden])) #now{top:calc(204px + env(safe-area-inset-top))}body.tc:has(#hud:not([hidden])) #banner{top:calc(244px + env(safe-area-inset-top))}body.tc #banner small{display:none}}
 @media(max-height:520px) and (orientation:landscape){body.tc:has(#hud:not([hidden])) #banner{top:calc(env(safe-area-inset-top) + 78px)}}
 @media(max-height:520px) and (orientation:landscape){body.tc #banner small{display:none}}
+@media(max-height:480px) and (orientation:landscape){#cmp .okc.n3 button{padding-inline:2px!important;column-gap:3px!important}#cmp .okc.n3 button b{font-size:12px!important;letter-spacing:-.4px}#cmp .okc.n3 img{width:28px!important}}

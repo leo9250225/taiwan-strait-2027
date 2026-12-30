@@ -23,6 +23,7 @@ import { flying } from './photo-msl.js';
 import { placeSite } from './sites.js';
 import { POSTS, POSTN, PHN, JM, ASM } from './joint.js';
 import { coast } from './coast.js';
+import { railGeo, railMat } from './photo-side.js';
 // 目前戰場的地面高度：西岸、花蓮、沖繩各一種
 let ground = LANDS.west; const landOf = p => /_(hl|oki)$/.exec(p)?.[1] || 'west';
 const $ = i => document.getElementById(i), v = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? (Math.random() - .5) * 2 * a : a + Math.random() * (b - a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -39,7 +40,7 @@ function terrain(touch, noise, mp = 'west') {
   const T = [], n = touch ? 420 : 900; for (let i = 0; i < n; i++) { const f = i % 4 === 0, row = Math.floor(i / 30), a = h2(i, 3), b = h2(i, 8); let x, z; if (i % 3) { x = (h2(row, 1) - .5) * 3800 + (i % 30) * 9 * (h2(row, 5) > .5 ? 1 : .15); z = 480 + h2(row, 2) * 1900 + (i % 30) * 9 * (h2(row, 5) > .5 ? .1 : 1); } else { x = (a - .5) * 5200; z = 420 + b * 2600; } if (f && far) z = FAR - z; T.push([x, z, 1.2 + h2(i, 4) * 1.5, a * 6]); }
   g.add(trees(T.map(([x, z, s, r], i) => { const k = h2(i, 41); return [x, ground(x, z) - .2, z, 5.4 * s, r, k < .34 ? 0 : k < .7 ? 1 : k < .76 ? 2 : 3]; })));
   const Gx = [], nG = touch ? 1500 : 4200; for (let i = 0; i < nG; i++) { const x = (h2(i, 21) - .5) * 2100, z = 70 + h2(i, 22) ** 1.3 * 1750; Gx.push([x, z, .7 + h2(i, 23) * 1.3, h2(i, 24) * 6, 0, -.1]); } const gg = new THREE.BufferGeometry(), gv = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = h2(i, 31) * .7, X = Math.cos(a) * r, Z = Math.sin(a) * r, l = .35 + h2(i, 32) * .4, w = .05; gv.push(X - w * Math.sin(a), 0, Z + w * Math.cos(a), X + w * Math.sin(a), 0, Z - w * Math.cos(a), X + Math.cos(a) * .22, l + .1, Z + Math.sin(a) * .22); } gg.setAttribute('position', new THREE.Float32BufferAttribute(gv, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(gv.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); inst(gg, new THREE.MeshStandardMaterial({ color: '#7a8240', roughness: 1, side: 2 }), Gx); // 近距離草叢，讓車輛移動看得出速度
-  const S = []; for (let i = 0; i < 260; i++) S.push([-900 + i * 7 + h2(i, 1) * 3, 8 + (i % 3) * 7, 1, 0, .75, .2]); inst(new THREE.CylinderGeometry(.09, .13, 3.2, 5).translate(0, 1.2, 0), new THREE.MeshStandardMaterial({ color: '#4a3a30', roughness: .9 }), S, 1); // 軌條砦
+  const S = []; for (let i = 0; i < 260; i++) S.push([-900 + i * 7 + h2(i, 1) * 3, 8 + (i % 3) * 7, 1.2 + h2(i, 2) * .35, (h2(i, 3) - .5) * .5, 0, 0]); inst(railGeo(), railMat(), S, 1); // 軌條砦
   const H = []; for (let i = 0; i < 46; i++) H.push([(h2(i, 11) - .5) * 4200, 1300 + h2(i, 12) * 1300, 1 + h2(i, 13) * .5, h2(i, 14) * 3]); if (far) { inst(new THREE.BoxGeometry(11, 6, 8).translate(0, 2.6, 0), new THREE.MeshStandardMaterial({ color: '#b9b2a2', roughness: .9 }), H, 1); inst(new THREE.CylinderGeometry(.1, 7.2, 2.8, 4, 1).rotateY(Math.PI / 4).translate(0, 7, 0), new THREE.MeshStandardMaterial({ color: '#8a4a38', roughness: .9 }), H, 1); } else g.add(coast(mp, ground, touch)); return g;
 }
 
