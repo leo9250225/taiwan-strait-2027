@@ -12,7 +12,7 @@ export const AID = {
 export const AidMix = {
   aidInit() { this.s.aid ??= { done: {}, fail: {}, q: [], at: -1, sub: 0 }; },
   // 打得越久、談成越多，盟友越願意；空運要有制空權才進得來
-  aidOdds(k) { const s = this.s, a = s.aid, A = AID[k]; let p = A.p + Math.min(25, s.turn + Object.keys(a.done).length * 3 + (a.fail[k] || 0) * 4); if (k === 'air') p += Math.min(10, (this.air - 60) * .9); p -= this.raidOff(k); return Math.round(Math.min(95, Math.max(5, p))); },
+  aidOdds(k) { const s = this.s, a = s.aid, A = AID[k]; let p = A.p + Math.min(25, s.turn + Object.keys(a.done).length * 3 + (a.fail[k] || 0) * 4); if (k === 'air') p += Math.min(10, (this.air - 60) * .9); if (this.has('ask')) p += 20; p -= this.raidOff(k); return Math.round(Math.min(95, Math.max(5, p))); },
   aidWhy(k) { const s = this.s, a = s.aid, A = AID[k]; return a.q.some(q => q.k === k) ? '運送中，6 小時後到' : k === 'sub' && a.sub ? '潛艦已就位' : a.done[k] && !A.more ? '已經支援' : A.need && !a.done[A.need] ? `要先有${AID[A.need].n}` : s.phase !== 'plan' ? '交戰結束後再請求' : a.at === s.turn ? '下一回合再請求' : ''; },
   aidAsk(k) {
     const s = this.s, a = s.aid; if (!AID[k] || this.aidWhy(k)) return null; const p = this.aidOdds(k), ok = this.rnd() * 100 < p; a.at = s.turn; if (!ok) { a.fail[k] = (a.fail[k] || 0) + 1; return { k, ok, p }; }

@@ -21,7 +21,7 @@ export const SIDES = {
     }, sea: 'tuo', hog: 1, luck: .5, lead: ['f16v', 'm2000', 'idf'],
     sn: '天弓三型', ss: '天弓', sams: { n: ['北部天弓三型', 121.42, 25.02], c: ['中部天弓三型', 120.5, 24.1], s: ['南部天弓三型', 120.33, 22.78] },
     red: { j16: { k: 'j16', n: '殲-16', q: 1 }, j20: { k: 'j20', n: '殲-20', q: 1.3 } }, fields: { north: ['龍田', 119.45, 25.58], penghu: ['惠安', 118.8, 25.03], south: ['漳州', 117.75, 24.45] }, ace: { me: 'f16v', foe: 'j20' }, rf: 90, size: 9.8,
-    plans: { shield: { n: '台灣之盾', t: '防空優先', d: '天弓三型命中率提高' }, porcupine: { n: '刺蝟反擊', t: '分散隱蔽、飛彈為主', d: '多 10 枚飛彈，陣地不易被反制' }, resilience: { n: '韌性動員', t: '外交求援', d: '聯軍提早 6 小時，多 1 份補給' } },
+    plans: { shield: { n: '台灣之盾', t: '守機場和城市', g: '敵機、飛彈很難進來', b: '陣地固定，會被鎖定攻擊' }, porcupine: { n: '刺蝟反擊', t: '開飛彈車打登陸艦', g: '敵艦沒上岸就被打沉', b: '防空較弱，城市會受損' }, resilience: { n: '韌性動員', t: '疏散、搶修、求援', g: '部隊自動打，聯軍最早到', b: '損失較多，灘頭失守要自己打巷戰' } },
     steps: [['決策', 'm_camp'], ['部署', 'm_cmd'], ['出擊', 'm_fly'], ['纏鬥', 'm_dog'], ['守灘', 'm_field']], final: 'beach', frAt: 4,
     down: { penghu: '紅方掌握澎湖上空，海峽的門戶被打開。', north: '台北上空失去掩護，聯軍的北側航線被切斷。', south: '左營與南部機場暴露在紅方火力下。' }, end: { time: ['聯軍抵達', '你守住了海峽的天空，聯軍艦隊從東側進場。'], red: ['紅方停止出擊', '紅方戰機損失過重，暫停空中攻勢。'] }
   },
@@ -48,7 +48,7 @@ export class War {
   }
   rnd() { let t = this.s.seed = (this.s.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   // 開局決策
-adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; if (k === 'resilience') { s.hours -= 6; s.supply += 1; } if (k === 'porcupine' && this.C.hog) { s.ar.tk2 += 4; s.ar.pac3 += 4; s.ar.hf2 += 2; } if (k === 'denial') { s.red.f -= 24; this.plan(); } if (k === 'global') s.supply += 1; }
+adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; if (k === 'resilience') { s.hours -= 6; s.supply += 1; } if (k === 'porcupine' && this.C.hog) for (const [w, n] of [['hms', 6], ['lt2', 12], ['hf2', 4], ['hf3', 2]]) s.ar[w] = Math.min(ARMS[w].cap, s.ar[w] + n); if (k === 'denial') { s.red.f -= 24; this.plan(); } if (k === 'global') s.supply += 1; }
   // 目前走到主線的哪一步
   get step() { const s = this.s; return !s.doc && !s.turn ? 0 : s.phase === 'land' ? s.what === 'beach' || s.what === 'clash' ? 4 : 2 : s.pend ? 3 : s.phase === 'battle' || s.phase === 'event' ? 2 : 1; }
   // 第 1 天 06:00 開始
@@ -87,10 +87,10 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     const luck = () => Math.exp(this.C.luck * 2 * (rng() + rng() + rng() - 1.5)), lb = luck(), lr = luck();
     const A = this.side(b).map(a => ({ ...a, l: 0 })), R = { j16: b.j16, j20: b.j20 }, n1 = R.j16 + R.j20, n0 = b.n0 || n1, bn = () => A.reduce((s, a) => s + a.n, 0), b0 = bn(), rn = () => R.j16 + R.j20, killR = () => { const k = rng() * rn() < R.j16 ? 'j16' : 'j20'; R[k]--; }; let sam = 0, nav = 0;
     const st = this.s.sam[this.sam(b.z)], nv = {};
-    for (let i = 0, m = Math.min(st, b0 ? Math.ceil(n1 * .8) : n1); i < m && rn() > n0 * .4; i++) { sam++; if (rng() < (this.s.doc === 'shield' ? .37 : .3)) killR(); }
+    for (let i = 0, m = Math.min(st, b0 ? Math.ceil(n1 * .8) : n1); i < m && rn() > n0 * .4; i++) { sam++; if (rng() < ({ shield: .35, porcupine: .27 }[this.s.doc] || .3)) killR(); }
     for (const sh of A.filter(a => a.ships && a.am > 0)) for (let i = 0, m = Math.min(sh.am, sh.ships * 3); i < m && rn() > n0 * .4; i++) { nav++; nv[sh.k] = (nv[sh.k] || 0) + 1; if (rng() < .3) killR(); }
     for (let t = 0; t < 8 && bn() > b0 * .5 && rn() > n0 * .4; t++) {
-      const bp = A.reduce((s, a) => s + a.n * a.q, 0), rp = (R.j16 * this.C.red.j16.q + R.j20 * this.C.red.j20.q) * KQ[this.s.side][this.s.lv], hit = p => Math.floor(p * .125 * (.4 + rng() * 1.2) + rng()), hr = hit(bp * lb), hb = hit(rp * lr * (this.s.doc === 'porcupine' ? .78 : 1));
+      const bp = A.reduce((s, a) => s + a.n * a.q, 0), rp = (R.j16 * this.C.red.j16.q + R.j20 * this.C.red.j20.q) * KQ[this.s.side][this.s.lv], hit = p => Math.floor(p * .125 * (.4 + rng() * 1.2) + rng()), hr = hit(bp * lb), hb = hit(rp * lr * ({ porcupine: .78, resilience: { easy: .8, mid: 1.05, hard: 1.1 }[this.s.lv] }[this.s.doc] || 1));
       for (let i = 0; i < hr && rn() > 0; i++) killR(); for (let i = 0; i < hb && bn() > 0; i++) { let r = rng() * bn(); const a = A.find(a => (r -= a.n) < 0); if (a) { a.n--; a.l++; } }
     }
     const win = b0 > 0 && rn() <= n0 * .4 || b0 > 0 && bn() > b0 * .5 && rn() / n0 < bn() / b0; return { win, nv, left: rn(), kills: n1 - rn(), lost: Object.fromEntries(A.filter(a => a.l).map(a => [a.k, a.l])), sam, nav };
@@ -109,6 +109,16 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   auto(b, jets) { if (b.st !== 'open') return null; if (this.C.hog && !jets && !this.side(b).some(a => a.n)) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: r.left <= (b.n0 || 1) * .4 }, 'none'); return r; } const r = this.fight(b, () => this.rnd()); this.settle(b, r, jets ? 'jets' : 'staff'); return r; }
   retreat(b) { if (b.st !== 'open') return; for (const k of this.at(b.z)) this.s.units[k].at = this.C.units[k].b; this.settle(b, { win: false, kills: 0, lost: {}, sam: 0, nav: 0 }, 'left'); }
   unopposed(b) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: false, lost: {} }, 'none'); }
+  // 韌性動員：戰鬥交給部隊自動打，只有巷戰留給玩家。回傳打了幾段，戰報合併在 log
+  get selfRun() { const s = this.s; return s.doc === 'resilience' && !s.over && (s.phase === 'battle' || s.phase === 'event' || s.phase === 'land' && s.what !== 'street'); }
+  autoRun() {
+    const s = this.s; if (!this.selfRun) return 0; let L = [...s.log], n = 0;
+    while (this.selfRun && n++ < 20) {
+      const o = s.log, k = o.length; if (s.phase === 'battle') { const b = this.open(); if (!b) { this.finish(); continue; } this.auto(b); } else if (s.phase === 'event') this.staffEvent(); else this.landed(this.rnd() * 100 < this.landOdds(), 'staff');
+      L = s.log === o ? L.concat(o.slice(k)) : L.concat(s.log.filter(l => !L.includes(l)));
+    }
+    s.log = L; return n;
+  }
   // 親自出擊：經國號、幻象與軍艦先牽制一部分敵機，其餘由玩家面對
   lead(b) { return this.C.lead.find(k => this.s.units[k].n > 0 && this.zone(k) === b.z) || null; }
   sortie(b, pick) {

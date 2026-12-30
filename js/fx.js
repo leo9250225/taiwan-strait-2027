@@ -28,7 +28,7 @@ export class Particles {
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { nz: { value: noise } },
       vertexShader: 'attribute vec4 aP,aC;attribute vec2 aD;varying vec4 c;varying vec2 u,d;void main(){c=aC;d=aD;u=uv;float s=sin(aD.x),k=cos(aD.x);vec2 q=mat2(k,s,-s,k)*position.xy*aP.w;vec4 m=viewMatrix*vec4(aP.xyz,1.);m.xy+=q;gl_Position=projectionMatrix*m;}',
       fragmentShader: `uniform sampler2D nz;varying vec4 c;varying vec2 u,d;void main(){vec2 p=u*2.-1.;float r=length(p);float a;
-        if(d.y>.99){a=exp(-r*r*5.)*step(r,1.)*(1.-smoothstep(.7,1.,r));}else{vec4 n=texture2D(nz,u*.42+d.x*.37);float e=n.r*.55+n.g*.45;a=smoothstep(1.,.15,r+(.5-e)*1.15);}
+        if(d.y>.99){a=exp(-r*r*5.)*step(r,1.)*(1.-smoothstep(.7,1.,r));}else{vec4 n=texture2D(nz,u*.42+d.x*.37);float e=n.r*.55+n.g*.45;a=smoothstep(1.,.15,r+(.5-e)*1.15)*(1.-smoothstep(.72,1.,r));}
         a*=c.a;vec3 k=c.rgb;if(d.y<.99)k*=.72+.5*clamp(u.y,0.,1.);gl_FragColor=vec4(k*a,a*(1.-min(d.y,1.)));}`
     })); this.m.frustumCulled = false; this.m.renderOrder = 5; scene.add(this.m);
   }
