@@ -1,13 +1,13 @@
 // 下拉式選單：底部視窗的選項平常只留選中的那一格，點一下才往下展開，選好自動收回。全站共用
-const SEL = '.hm,.hcs,.okc,.ldc,.stc', $ = i => document.getElementById(i), open = new Map();
+const SEL = '.wc,.okc,.stc', $ = i => document.getElementById(i), open = new Map();
 const key = (root, e) => root.id + e.className.replace(/ ?\b(dd|op)\b/g, '') + (e.querySelector('button')?.dataset.a || '');
 export function fold(root) {
   if (root.id === 'hg' && root.dataset.m === 'war' && !root.querySelector('.hgv')) root.insertAdjacentHTML('afterbegin', '<button class="hgv" aria-label="收起或展開視窗"></button>');
   let any = 0; for (const e of root.querySelectorAll(SEL)) {
-    const B = [...e.querySelectorAll('button')], on = B.filter(b => !b.disabled); if (B.length < 2 || !on.length) continue;
+    const B = [...e.querySelectorAll('button')], on = B.filter(b => !b.disabled); if (B.length < 2 && on.length && e.matches('.wc')) e.classList.add('one'); if (B.length < 2 || !on.length) continue;
     const s = on.find(b => b.getAttribute('aria-pressed') === 'true') || on[0], op = open.get(root) === key(root, e); any ||= op;
     e.classList.add('dd'); e.classList.toggle('op', op); for (const b of B) { b.classList.toggle('ds', b === s); if (b !== s) b.querySelector('.ddv')?.remove(); } s.setAttribute('aria-expanded', op);
-    let v = s.querySelector('.ddv'); if (!v) { v = document.createElement('i'); v.className = 'ddv'; s.append(v); } const t = op ? '收回' : `其他 ${B.length - 1} 種`; if (v.textContent !== t) v.textContent = t;
+    let v = s.querySelector('.ddv'); if (!v) { v = document.createElement('i'); v.className = 'ddv'; s.append(v); } const t = op ? '收回' : '更換'; if (v.textContent !== t) v.textContent = t;
   }
   if (!any) open.delete(root); root.classList.toggle('ddo', !!any);
 }
