@@ -18,7 +18,7 @@ export const MODES = {
 export const CMDS = {
   TW: { s: '台灣', n: '守住海峽', t: '撐過 72 小時，等聯軍抵達。每一步的戰果都會帶到下一步。', go: '開始作戰', bg: 'img/map_tw.webp' },
   US: { s: '美國', n: '馳援台灣', t: '72 小時內突破封鎖，把船團送進花蓮。每一步的戰果都會帶到下一步。', go: '開始馳援', bg: 'img/title.webp' },
-  CN: { s: '中南海', n: '奪取海峽', t: '五步主線製作中，目前先玩原本的戰役：三選一決策，再逐關作戰。', go: '進入中南海', bg: 'img/room_cn.webp' }
+  CN: { s: '紅色指揮所', n: '奪取海峽', t: '五步主線製作中，目前先玩原本的戰役：三選一決策，再逐關作戰。', go: '進入紅色指揮所', bg: 'img/room_cn.webp' }
 };
 const NAT = { CN: '中國', TW: '台灣', US: '美國', UK: '英國', JP: '日本', RU: '俄羅斯' }, FIRST = { TW: 0, CN: 2, RU: 2 }, rank = q => FIRST[q[1]] ?? 1, byTW = (a, b) => rank(a) - rank(b), tidy = n => n.split('（')[0].replace(/ 經國號$|-5$|戰機$/, '');
 const DOGS = Object.keys(CLOSE).map(k => [k, ARSENAL[k].country]).sort(byTW).map(q => q[0]), side = k => ARSENAL[k].faction;

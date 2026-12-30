@@ -157,7 +157,7 @@
  "phases": {
   "PROLOGUE": {
    "id": "SCENE_00",
-   "title": "中南海的決策",
+   "title": "紅色指揮所的決策",
    "location": "BEIJING_COMMAND_BUNKER",
    "establish": {
     "caption": [
@@ -1952,7 +1952,7 @@
  "sides": {
   "CN": {
    "name": "中國大陸",
-   "room": "中南海聯合作戰指揮中心",
+   "room": "紅色指揮所",
    "text": "決定行動方案，從金馬、澎湖打到台北。可駕機出擊或用戰術沙盤指揮。",
    "color": "#ff6a52",
    "tint": [

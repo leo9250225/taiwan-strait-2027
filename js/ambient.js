@@ -6,7 +6,7 @@ export const MIX = { // 每個場景各層的音量
 export const SONG = { menu: ['theme', 1.15], gate: ['theme', .7], gatev: ['theme', .45], room: ['tense', .8], map: ['tense', .8], fight: ['battle', .55] }, PRE = .25, LEN = { theme: 40, tense: 30, battle: 16 * 4 * 60 / 132 }; // 每首前後各多存 0.25 秒，循環點取在中間，壓縮格式也不會有接縫
 const SAY = { TW: { l: 'zh-TW', vid: [[0, '快！全員進入指揮所！']], gate: '動作快！全員進入指揮所！', room: ['大批敵機接近海峽中線。請指揮官下令。'] }, US: { l: 'en-US', vid: [[0, '快！全部進去！', 'Move! Everyone inside!'], [1.75, '快、快、快！', 'Go, go, go!'], [2.52, '各站回報！', 'All stations, report.']], gate: 'Move! Everyone inside!', zg: '快！全部進去！', zr: '多批敵機正在接近海峽，等待您的命令。', room: ['Multiple hostile contacts, closing on the strait. Awaiting your orders.'] }, CN: { l: 'zh-CN', gate: '快！全部進入指揮所！', room: ['各單位已經就位，等待命令。'] } };
 export class Ambient {
-  // side：目前陣營；fight：正在戰鬥；camp：中南海戰役是否在進行
+  // side：目前陣營；fight：正在戰鬥；camp：紅色指揮所戰役是否在進行
   constructor(snd, side, fight, camp) { this.s = snd; this.side = side; this.fight = fight; this.camp = camp; this.song = {}; this.cur = 'off'; this.next = {}; setInterval(() => this.tick(), 90); }
   scene() { if (document.hidden || $('title') && !$('title').classList.contains('off')) return 'off'; if (this.fight()) return 'fight'; if (this.camp()) return 'map'; const w = document.querySelector('.cut.walk'); if (w) return w.classList.contains('v') ? 'gatev' : 'gate'; if (document.querySelector('.cut')) return 'map'; const c = $('cmd'); if (on(c)) return c.classList.contains('in') ? 'room' : 'map'; return on($('menu')) && !$('menu').hidden ? 'menu' : 'off'; }
   build() {

@@ -7,7 +7,7 @@ export function dock(staff, run) {
 // 按下：從手指位置亮起紅光或藍光，並有按鍵聲。畫面會馬上重畫，所以光另外放一層
 export function bindDock(root, snd) {
   const fx = (k, x, y) => {
-    const f = k.querySelector('.f'), r = f.getBoundingClientRect(), e = document.createElement('i'), red = k.classList.contains('e'); e.className = `kfl${red ? ' r' : ''}`; e.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--x:${(x ?? r.left + r.width / 2) - r.left}px;--y:${(y ?? r.top + r.height / 2) - r.top}px`; document.body.append(e); setTimeout(() => e.remove(), 620);
+    const f = k.querySelector('.f'), pl = !f.offsetWidth, r = (pl ? k : f).getBoundingClientRect(), e = document.createElement('i'), red = k.classList.contains('e'); e.className = `kfl${red ? ' r' : ''}`; e.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--x:${(x ?? r.left + r.width / 2) - r.left}px;--y:${(y ?? r.top + r.height / 2) - r.top}px`; if (pl) e.style.borderRadius = '24px'; document.body.append(e); setTimeout(() => e.remove(), 620);
     if (red) { snd.noise(.05, 2600, 300, .8); snd.tone(88, .26, .5, 'sine'); setTimeout(() => snd.tone(440, .12, .07, 'sawtooth'), 70); setTimeout(() => snd.tone(880, .22, .06, 'sawtooth'), 160); } else { snd.noise(.03, 3000, 900, .25); snd.tone(1180, .07, .1, 'sine'); setTimeout(() => snd.tone(1560, .09, .1, 'sine'), 110); }
   };
   root.addEventListener('pointerdown', e => { const k = e.target.closest('.k'); if (k && !k.disabled) fx(k, e.clientX, e.clientY); }); root.addEventListener('click', e => { const k = e.target.closest('.k'); if (k && !e.detail && e.isTrusted) fx(k); });
