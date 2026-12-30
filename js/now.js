@@ -1,11 +1,15 @@
 // 戰鬥中「現在該做什麼」：一次只寫一句，並讓該按的按鈕亮黃框。戰機、纏鬥、聯合戰場、戰車共用
+import { WAVE, em } from './guide.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), far = m => `還差 ${Math.max(10, Math.ceil(m / 10) * 10)} 公尺`, side = y => y > 0 ? '左' : '右';
-let el = null, ob = null, ot = '';
+let el = null, ob = null, ot = '', st = '', nt = '', nu = 0;
 const box = () => el ||= document.body.appendChild(Object.assign(document.createElement('p'), { id: 'now', hidden: true }));
 // 按鈕的字直接讀畫面上的，電腦版換成按鍵
 const DK = { gun: '按住滑鼠左鍵', fire: '按 F', hard: '按 Q', cm: '按 X', boost: '按住 Shift' };
 const put = (root, touch) => (k, hold) => { const b = root.querySelector(`[data-a=${k === 'fire' && !root.querySelector('[data-a=fire]') ? 'msl' : k === 'cm' && !root.querySelector('[data-a=cm]') ? 'flare' : k}]`); return { b, s: touch ? `${hold ? '按住' : '按'}「${(b?.querySelector('span')?.textContent || b?.getAttribute('aria-label') || '').trim()}」` : DK[k] }; };
-export function show(t, b) { const e = box(); if (t !== ot) { ot = t; e.textContent = t; e.hidden = !t; } b = t ? b || null : null; if (b !== ob) { ob?.classList.remove('nw'); ob = b; b?.classList.add('nw'); } }
+// 畫面上只有這一句：最急的是來襲，再來是剛發生的事（note），最後是下一步
+const say = () => { const e = box(), ug = /來襲|發現/.test(st), t = !ug && nt && performance.now() < nu ? nt : st; if (t === ot) return; ot = t; e.innerHTML = t ? `${WAVE}<span>${em(t)}</span>` : ''; e.classList.toggle('ug', ug); e.hidden = !t; };
+export const note = (t, s = 3) => { nt = t; nu = t ? s ? performance.now() + Math.min(s, 3.5) * 1000 : Infinity : 0; say(); if (t && s) setTimeout(say, Math.min(s, 3.5) * 1000 + 30); };
+export function show(t, b) { st = t; say(); b = t ? b || null : null; if (b !== ob) { ob?.classList.remove('nw'); ob = b; b?.classList.add('nw'); } }
 export const hide = () => show('', null);
 // 戰機：s = { inc 來襲, cm 熱焰彈數, tg 目標 { d, yaw, pitch }, lock 0~1 或 -1 沒鎖到, ammo, cd, rng 飛彈射程, grng 機砲距離, aim 機砲有沒有對準, snap 正在自動轉向, hard 能不能自動轉 }
 export function jet(s, root, touch) {

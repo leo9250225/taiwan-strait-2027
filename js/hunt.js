@@ -1,7 +1,7 @@
 // 飛行模式的追敵：目前目標、雙機同框鏡頭、雷達、畫面指示
 import * as THREE from 'three';
 import { Twin } from './mirror.js';
-import { rFoe, rNums, rRing, rTag, rMe } from './tags.js';
+import { aimRing as ring, rFoe, rNums, rRing, rTag, rMe } from './tags.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), dirOf = (y, p) => V(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)), RED = '#ff4b33', fnt = (s, w = 700) => `${w} ${s}px "Barlow Condensed","Noto Sans TC",sans-serif`;
 export const NEAR = 1500; // 進到這個距離就切成雙機同框
@@ -42,16 +42,13 @@ export class Hunt {
       let dx = x - W / 2, dy = y - H / 2; if (bk) { dx = -dx; dy = -dy; } if (bk && Math.abs(dx) < W * .2) dx = (b.yaw > 0 ? -1 : 1) * W * .3; const a = Math.atan2(dy, dx), r = Math.min(W, H) * .35 + Math.sin(this.t * 7) * 5, cx = W / 2, cy = H * (this.back ? .58 : .44); x = cx + Math.cos(a) * (W > 700 ? Math.min(W / 2 - 150, r * 2.1) : r); y = cy + Math.sin(a) * r;
       c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(26, 0); c.lineTo(-13, -17); c.lineTo(-5, 0); c.lineTo(-13, 17); c.closePath(); c.fillStyle = CO; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.restore(); c.fillStyle = '#fff'; c.font = fnt(14); c.fillText(`${nm} ${km}`, clamp(x, 40 + nm.length * 7, W - 40 - nm.length * 7), y + (Math.sin(a) > .6 ? -30 : 36));
     } else {
-      const s = clamp(e.r * 1.5 / Math.max(30, q.distanceTo(this.eye || P.pos)) * H, 18, touch ? 64 : 90), l = s * .45, z = L && !hot ? s * (1.9 - lockT * 1.28) : s; c.strokeStyle = hot || !L ? CO : '#ffd23e'; c.lineWidth = hot ? 3.4 : 2.6; c.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.moveTo(x + i * z, y + j * (z - l)); c.lineTo(x + i * z, y + j * z); c.lineTo(x + i * (z - l), y + j * z); } c.stroke();
-      // 遠處的敵機只剩幾個像素：加一圈擴散的紅環引導視線
-      if (b.d > 900) { const k = this.t * .9 % 1; c.globalAlpha = (1 - k) * .8; c.lineWidth = 2; c.strokeStyle = CO; c.beginPath(); c.arc(x, y, s + 6 + k * 26, 0, 7); c.stroke(); c.globalAlpha = 1; }
-      const t = hot ? `可發射　${km}` : go ? `${nm}　${km}` : km; c.font = fnt(13); if (hot) { const w = c.measureText(t).width + 14; c.shadowBlur = 0; c.fillStyle = RED; c.fillRect(x - w / 2, y + z + 5, w, 19); } c.fillStyle = '#fff'; c.fillText(t, x, y + z + 19);
+      ring(c, x, y, L ? Math.min(1, lockT / .7) : 0); if (go) { c.shadowColor = '#000'; c.shadowBlur = 5; c.fillStyle = '#ffd98a'; c.font = fnt(14); c.fillText(`${nm}　${km}`, x, y - 38); }
     }
     c.restore();
   }
-  // 雷達旁的一行字：哪一架、在哪個方向、多遠
+  // 目標不只一個時，雷達旁提醒可以換
   line(c, P, r, touch, name, total) {
-    const e = this.to; if (!e || !r.width) return; if (e === this.goal) name = e.lab; const b = bear(P, e.m.position), s = `${name}　${where(b)}　${b.d > 9000 ? '9+' : (b.d / 1000).toFixed(1)} 公里`; c.save(); c.font = fnt(touch ? 12.5 : 14); const w = c.measureText(s).width + 15, X = !(r.top > innerHeight / 2) && innerHeight < 520 ? r.left - 8 : r.right, up = r.top > innerHeight / 2, side = !up && innerHeight < 520, Y = up ? r.top - 28 : side ? r.top + 28 : r.bottom + 6; c.fillStyle = 'rgba(8,20,30,.82)'; c.fillRect(X - w, Y, w, 21); c.fillStyle = RED; c.fillRect(X - w, Y, 3, 21); c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText(s, X - 6, Y + 15); if (total > 1) { c.font = fnt(11, 600); c.fillStyle = '#d5dfe5'; c.shadowColor = '#000'; c.shadowBlur = 4; c.fillText(touch ? `共 ${total} 個目標，點雷達換` : `共 ${total} 個目標，Tab 換`, X, up ? Y - 6 : Y + 36); } c.restore();
+    if (!this.to || !r.width || total < 2) return; const up = r.top > innerHeight / 2, sd = !up && innerHeight < 520; c.save(); c.textAlign = 'right'; c.font = fnt(11.5, 600); c.fillStyle = '#d5dfe5'; c.shadowColor = '#000'; c.shadowBlur = 4; c.fillText(touch ? `共 ${total} 個目標，點雷達換` : `共 ${total} 個目標，Tab 換`, sd ? r.left - 8 : r.right, up ? r.top - 8 : sd ? r.top + 24 : r.bottom + 18); c.restore();
   }
   // 雷達（300×300 畫布）：機頭朝上，比例隨目標距離縮放
   radar(m, P, o) {

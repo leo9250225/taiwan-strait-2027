@@ -5,6 +5,8 @@ const K = Object.keys(LV);
 export const getLevel = () => { try { const v = localStorage.getItem('fs_lv'); return LV[v] ? v : 'easy'; } catch { return 'easy'; } }, setLevel = v => { try { localStorage.setItem('fs_lv', v); } catch { } };
 const at = (e, i) => e.style.setProperty('--v', i / (K.length - 1));
 export const lever = (lv, { h = 0, off = 0 } = {}) => `<div class="lvr${h ? ' h' : ''}${off ? ' off' : ''}" role="slider" aria-label="難度" aria-valuemin="0" aria-valuemax="${K.length - 1}" aria-valuenow="${K.indexOf(lv)}" aria-valuetext="${LV[lv].n}" ${off ? 'aria-disabled="true"' : 'tabindex="0"'} style="--v:${K.indexOf(lv) / (K.length - 1)}">${K.map((k, i) => `<span data-l="${k}" style="--i:${i / (K.length - 1)}">${LV[k].n}</span>`).join('')}<i><b>${LV[lv].n}</b></i></div>`;
+// 戰前頁面上的難度：全遊戲同一款油門拉桿
+export const lvs = () => `<div class="lvs"><span>難度</span>${lever(getLevel(), { h: 1 })}</div>`;
 // 掛在外層，內容重畫也有效。on(難度) 每換一格叫一次；late 是放手才叫
 export function bindLever(root, on, late = 0) {
   let D = null; const set = (e, i) => { const k = K[i]; if (!k) return; const old = +e.getAttribute('aria-valuenow'); e.setAttribute('aria-valuenow', i); e.setAttribute('aria-valuetext', LV[k].n); e.querySelector('i b').textContent = LV[k].n; if (old !== i && !(late && D)) on(k); };
