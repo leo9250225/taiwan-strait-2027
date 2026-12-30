@@ -1,5 +1,5 @@
 // 聯合戰場模型：車輛、發射車、無人機與未在飛行關卡出現的戰機。外形依公開照片簡化，一款一個模型
-import { photoBody } from './photo-units.js';
+import { photoBody, photoUnit } from './photo-units.js';
 import { PIC3, picUnit } from './pic-unit.js';
 import { z20, z8 } from './heli.js';
 import { sting, bags, wall, trooper } from './troops.js';
@@ -9,7 +9,7 @@ import * as FL from './fleet.js';
 import { vessel } from './navy.js';
 import { p8a } from './extra.js';
 import { jetliner, male, loit, cruise, h6 } from './air.js';
-import { m1a2t, m60a3, t99a, t10, cm34, z05, launcher, radarCar, gunMount } from './armor.js';
+import { m1a2t, t99a, t10, cm34, z05, launcher, radarCar, gunMount } from './armor.js';
 const { M, at, box, cyl, ball, cone, merge, loft, wing, missileGeo, duct, pilot, nozzle, mesh, burner, decal, prim } = A, PI = Math.PI, Gr = () => new THREE.Group();
 const tap = (w, h, d, kx, kz, c, x, y, z, dz = 0) => { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * kx); p.setZ(i, p.getZ(i) * kz + dz); } const f = g.toNonIndexed(); f.computeVertexNormals(); return A.prim(f, c, at(x, y + h / 2, z)); };
 const mark = (r, k, w, x, y, z, side) => { for (const s of [1, -1]) { const d = decal(k, w, w / 2); if (side) { d.position.set(x * s, y, z); d.rotation.set(0, s * PI / 2, 0); if (side !== 1) d.rotateX(side); } else { d.position.set(x * s, y, z); d.rotation.x = -PI / 2; } r.add(d); } };
@@ -60,7 +60,7 @@ const msl = (k) => { const r = Gr(); if (k === 'df16') { const m = photoBody('df
       ...[0, 1, 2, 3].map(i => wing([{ x: R * .9, y: 0, le: L + nose - (D ? 1.9 : 1.3), te: L + nose - .15, th: .1 }, { x: R * (D ? 2.3 : 2), y: 0, le: L + nose - (D ? 1 : .7), te: L + nose - .1, th: .04 }], L + nose, 1, d).applyMatrix4(new THREE.Matrix4().makeRotationZ(i * PI / 2 + PI / 4).multiply(at(0, 0, -nose / 2))))]), M.plain, r);
   } else mesh(merge([ball(.32, '#e5e5df', at(0, 0, -3)), cyl(.32, .32, 6, k === 'tlam' ? '#b9bfc2' : '#d9dbd6', at(0, 0, 0, PI / 2), 14), box(k === 'tlam' ? 5.2 : 4.4, .07, .6, '#8b9295', at(0, 0, k === 'tlam' ? -.2 : .3)), box(1.6, .05, .5, '#8b9295', at(0, 0, 2.7)), box(.05, 1, .5, '#8b9295', at(0, .5, 2.7))]), M.plain, r); return r; };
 
-const JB = { z20, z8, idf, m2000: mirage, typhoon, su35, j16: () => { const j = A.buildJ16(); for (const o of [j.gear, j.hook]) if (o) o.visible = false; return j.root; }, j16d, h6n: () => h6(1), mq9b: () => male('mq9b'), teng: () => male('teng'), m1a2t, m60a3, t99a, type10: t10, cm34, z05, sting: () => sting(), patrol, altius: () => loit('altius'), loiterCN: () => loit('loiterCN'), loiterKP: () => loit('loiterKP'), p8a, stingTW: () => sting(1), wz7: () => FL.RED.wz7(), gj11: () => FL.RED.gj11(), burke: () => FL.UNITS.mccampbell.build(), maya: () => FL.UNITS.maya.build(), tuo: () => FL.UNITS.tuo618.build(), j15t: () => FL.UNITS.j15r.build(), cj10: () => cruise('cj10'), df16: () => msl('df16'), tlam: () => cruise('tlam'), gdf: () => gunMount('tw'), ld2000: () => gunMount('cn'), atacms: () => msl('atacms') };
+const JB = { z20, z8, idf, m2000: mirage, typhoon, su35, j16: () => { const j = A.buildJ16(); for (const o of [j.gear, j.hook]) if (o) o.visible = false; return j.root; }, j16d, h6n: () => h6(1), mq9b: () => male('mq9b'), teng: () => male('teng'), m1a2t, m60a3: () => { const r = photoUnit('m60a3'); r.launch = r.lift = undefined; return r; }, t99a, type10: t10, cm34, z05, sting: () => sting(), patrol, altius: () => loit('altius'), loiterCN: () => loit('loiterCN'), loiterKP: () => loit('loiterKP'), p8a, stingTW: () => sting(1), wz7: () => FL.RED.wz7(), gj11: () => FL.RED.gj11(), burke: () => FL.UNITS.mccampbell.build(), maya: () => FL.UNITS.maya.build(), tuo: () => FL.UNITS.tuo618.build(), j15t: () => FL.UNITS.j15r.build(), cj10: () => cruise('cj10'), df16: () => msl('df16'), tlam: () => cruise('tlam'), gdf: () => gunMount('tw'), ld2000: () => gunMount('cn'), atacms: () => msl('atacms') };
 const AS = { pac3j: 'pac3', pac3u: 'pac3', ssn774: () => FL.buildSub(true), sub093: () => FL.buildSub(false) };
 export function buildUnit(k) { if (typeof AS[k] === 'string') k = AS[k]; const r = (SOLO[k] || ['tk2', 'pac3', 'tk3', 'hq9b', 'hq16'].includes(k)) ? site(k) : PIC3(k) ? picUnit(k) : (AS[k] || JB[k] || FL.RED[k] || FL.UNITS[k].build)(); r.rotation.order = 'YXZ'; return r; }
 export const buildAAA = gunMount;

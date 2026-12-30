@@ -19,7 +19,8 @@ export class Mirror {
   }
   // 小窗位置：直式與橫式手機放左上（資訊欄下方），電腦放正上方
   rect(under, left = 14) { const W = innerWidth, H = innerHeight, t = W < H, s = H < 520, w = t ? Math.min(190, W * .49) : s ? 150 : 300, h = Math.round(w * .52); return t || s ? [left, under, w, h] : [(W - w) / 2, 92, w, h]; }
-  set(scene, from, to, rect) { const d = from.distanceTo(to), f = to.clone().sub(from).normalize(), c = this.cam; c.position.copy(from).addScaledVector(f, Math.min(12, d * .3)); c.position.y += 2; c.up.set(0, 1, 0); c.lookAt(to); c.fov = clamp(2 * Math.atan(15 / d) * 57.3, 7, 50); c.aspect = rect[2] / rect[3]; c.updateProjectionMatrix(); if (!this.q) this.n = 0; this.q = { scene, rect }; }
+  // span 畫面要裝下多高（公尺的一半）；瞄準鏡用小的數字，敵車才夠大
+  set(scene, from, to, rect, span = 15, lift = 2) { const d = from.distanceTo(to), f = to.clone().sub(from).normalize(), c = this.cam; c.position.copy(from).addScaledVector(f, Math.min(12, d * .3)); c.position.y += lift; c.up.set(0, 1, 0); c.lookAt(to); c.fov = clamp(2 * Math.atan(span / d) * 57.3, span < 15 ? .5 : 7, 50); c.aspect = rect[2] / rect[3]; c.updateProjectionMatrix(); if (!this.q) this.n = 0; this.q = { scene, rect }; }
   clear() { this.q = null; }
   draw(R, scene) {
     const q = this.q; if (!!q !== !!this.cl) document.body.classList.toggle('mir', this.cl = !!q); if (!q || q.scene !== scene) return; const [x, y, w, h] = q.rect, au = R.shadowMap.autoUpdate, ac = R.autoClear; R.shadowMap.autoUpdate = false; if (this.n++ % 2 === 0) { R.setRenderTarget(this.rt); R.autoClear = true; R.render(scene, this.cam); R.setRenderTarget(null); }

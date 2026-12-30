@@ -104,7 +104,7 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
   <section id="mbot"><div id="maps" role="radiogroup" aria-label="選擇戰場"></div><p id="mine" hidden>你的戰機</p><div id="jets" role="radiogroup" aria-label="選擇你的戰機"></div><p id="vs" hidden>對手</p><div id="foes" role="radiogroup" aria-label="選擇對手" hidden></div><div id="dlv" hidden></div></section>
   <section id="mplay"><div id="fac" role="radiogroup" aria-label="選擇陣營"></div><ol id="steps" aria-label="主線流程"></ol><div id="modes" role="radiogroup" aria-label="選擇玩法"></div><button id="campc" hidden></button><button id="go" class="go">彈射起飛</button><button id="bcoop">3 人並肩作戰</button></section>
   <div hidden><button id="camp">戰役</button><button id="camp3">海峽之盾</button><button id="fieldb">聯合戰場</button></div>
-  <dialog id="help" class="mdlg"><h2>操作說明</h2><div id="keys"></div><p class="crd">地形資料：Terrain Tiles（Mapzen），含 SRTM、GMTED2010、ETOPO1（USGS、NOAA）。</p><button id="bimp">匯入 3D 模型</button><button class="x">關閉</button></dialog>
+  <dialog id="help" class="mdlg"><h2>操作說明</h2><div id="keys"></div><h3>畫面上的 %</h3><p class="pcx"><b>命中</b>這一發打中的機會<br><b>勝算</b>這一場贏的機會<br><b>掌握</b>這片海空由我方控制多少<br><b>守住</b>據點不丟的機會<br><b>耐久</b>剩多少才會被擊毀</p><p class="crd">地形資料：Terrain Tiles（Mapzen），含 SRTM、GMTED2010、ETOPO1（USGS、NOAA）。</p><button id="bimp">匯入 3D 模型</button><button class="x">關閉</button></dialog>
   <dialog id="imp" class="mdlg"><h2>匯入 3D 模型</h2>
     <p>在 Tripo 用你的飛機圖產生模型，匯出 GLB 後選進來，就會取代目前選的這架。</p>
     <div class="row"><label class="btn" for="glb">選擇 .glb 檔</label><input id="glb" type="file" accept=".glb"><button class="btn" id="rot" hidden>轉 90 度</button><button class="btn" id="flip" hidden>上下翻</button><button class="btn" id="undo" hidden>還原內建模型</button></div>
