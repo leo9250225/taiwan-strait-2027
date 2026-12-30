@@ -19,6 +19,7 @@ import { aimRing, FOE, rNum, rNums, rFoe, rRing, rTag, rMe, COUNTRY, TINT, drawT
 import { Twin, MIR } from './mirror.js';
 import { holder } from './tap.js';
 import { AA } from './aa.js';
+import { Street } from './street.js';
 import { flying } from './photo-msl.js';
 import { placeSite } from './sites.js';
 import { POSTS, POSTN, PHN, JM, ASM } from './joint.js';
@@ -61,7 +62,7 @@ export class Field {
   // 戰略層直接帶進來：介入程度與戰役數值由戰役決定，打完把勝負交回去
   campaign(c) { this.cfg = c; this.open(); this.x.fade(() => this.start(c.side)); }
   // 指揮中心主線帶進來：不經過選單，打完直接回到地圖
-  story(c) { if (c.aa) return (this.aa ||= new AA(this)).start({ ...c.aa, done: c.done }); this.cfg = c; if (c.dog) this.arena = c.arena; $('field').hidden = false; this.start(c.side); $('fquit').querySelector('b').textContent = c.net ? '離開戰場' : c.dog ? '脫離纏鬥' : '放棄守灘'; $('ftabs').querySelector('[data-m=next] span').textContent = c.net ? '換戰車' : '下一具'; }
+  story(c) { if (c.street) return (this.str ||= new Street(this)).start(c); if (c.aa) return (this.aa ||= new AA(this)).start({ ...c.aa, done: c.done }); this.cfg = c; if (c.dog) this.arena = c.arena; $('field').hidden = false; this.start(c.side); $('fquit').querySelector('b').textContent = c.net ? '離開戰場' : c.dog ? '脫離纏鬥' : '放棄守灘'; $('ftabs').querySelector('[data-m=next] span').textContent = c.net ? '換戰車' : '下一具'; }
   // 團體空戰：好幾架敵機，主目標可以換
   get team() { return this.sim?.team || (this.joint && this.dog); }
   // 海陸空聯合作戰：換到哪一種載具，就用哪一套操作畫面
@@ -145,7 +146,7 @@ export class Field {
 
   /* ---------- 每幀 ---------- */
   frame(dt) {
-    if (this.on === 'aa') return this.aa.frame(dt); if (this.on === 'demo') return this.demoFrame(dt); if (this.on !== 'play' || !this.sim) return; const net = this.cfg?.net; if (this.paused && !net) return; this.t += dt; const u = this.u; if (u) this.paused ? this.send('INPUT', { x: 0, y: 0, az: u.az, el: u.el }) : this.input(u, dt); if (this.q && !this.paused) { if ((this.q.t -= dt) <= 0 || !u || u.id !== this.q.u || this.send('FIRE').ok) this.q = 0; } if (!net || net.tick(dt)) this.sim.step(dt); else this.say('等隊友載入', .5); for (const e of this.sim.ev) this.event(e); this.sim.ev.length = 0; this.draw3(dt); this.camera(dt); this.world.update(dt, this.cam, this.focus || this.cam.position); this.tr.update(dt, () => false); this.fx.update(dt); this.hud(dt); if ((this.tipT -= dt) < 0) $('ftip').textContent = ''; if (this.over && (this.over -= dt) <= 0) this.finish();
+    if (this.on === 'aa') return this.aa.frame(dt); if (this.on === 'street') return this.str.frame(dt); if (this.on === 'demo') return this.demoFrame(dt); if (this.on !== 'play' || !this.sim) return; const net = this.cfg?.net; if (this.paused && !net) return; this.t += dt; const u = this.u; if (u) this.paused ? this.send('INPUT', { x: 0, y: 0, az: u.az, el: u.el }) : this.input(u, dt); if (this.q && !this.paused) { if ((this.q.t -= dt) <= 0 || !u || u.id !== this.q.u || this.send('FIRE').ok) this.q = 0; } if (!net || net.tick(dt)) this.sim.step(dt); else this.say('等隊友載入', .5); for (const e of this.sim.ev) this.event(e); this.sim.ev.length = 0; this.draw3(dt); this.camera(dt); this.world.update(dt, this.cam, this.focus || this.cam.position); this.tr.update(dt, () => false); this.fx.update(dt); this.hud(dt); if ((this.tipT -= dt) < 0) $('ftip').textContent = ''; if (this.over && (this.over -= dt) <= 0) this.finish();
   }
   input(u, dt) {
     const K = this.key, T = u.type, t = this.x.touch, k = (a, b) => (K[a] || K[b] ? 1 : 0); let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); const sx = t ? this.stick.x : 0, sy = t ? -this.stick.y : 0, mx = t || !this.mouse.on ? 0 : dead(clamp(this.mouse.x * 1.5, -1, 1)), my = t || !this.mouse.on ? 0 : -dead(clamp(this.mouse.y * 1.5, -1, 1)), gun = !!(K.m0 || K.Space || K.t_gun);

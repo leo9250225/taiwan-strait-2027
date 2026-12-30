@@ -1,11 +1,11 @@
 // 手機點按：手指一碰按鈕就亮、放手立刻執行，不等瀏覽器判斷；小滑動照樣算按到，真的在捲動就不算
 // 按住型的按鈕（機砲、搖桿、拉桿）有自己的處理，不經過這裡
-export const HOLD = '#fbtns,#btns,#fstick,#stick,#aab,#aad,#aaj,#aam,.lvr';
+export const HOLD = '#fbtns,#btns,#fstick,#stick,#aab,#aad,#aaj,#aam,#stb,.lvr';
 const sig = b => b.id + '|' + JSON.stringify(b.dataset) + '|' + b.className.replace(/\btapd\b/, '').trim().split(' ')[0];
 // 戰鬥按鈕：手指一碰就亮（iPhone 上 :active 不會亮），至少亮 0.12 秒
 export function pressFx() {
   const P = new Map(); const up = e => { const p = P.get(e.pointerId); if (!p) return; P.delete(e.pointerId); setTimeout(() => { if (![...P.values()].some(q => q.b === p.b)) p.b.classList.remove('prs'); }, Math.max(0, 120 - performance.now() + p.t)); };
-  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('#fbtns button,#btns button,#aab button'); if (!b) return; b.classList.add('prs'); P.set(e.pointerId, { b, t: performance.now() }); }, true);
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('#fbtns button,#btns button,#aab button,#stb button'); if (!b) return; b.classList.add('prs'); P.set(e.pointerId, { b, t: performance.now() }); }, true);
   for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, up, true);
 }
 // 按住型按鈕：點得再短，也至少算按了 0.12 秒而且跨過一格畫面，不會漏掉
