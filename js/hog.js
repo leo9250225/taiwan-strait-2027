@@ -3,22 +3,22 @@
 export const ARMS = {
   tk3: { n: '天弓三型', src: 'bat', img: 'img/u_tk3.webp', at: 'sam', per: [.6, 1, 2], pk: { air: .3, drone: .75, bm: .42 }, bad: { drone: '打無人機太浪費' } },
   tk2: { n: '天弓二型', src: 'ar', st: 20, cap: 24, re: 5, img: 'img/u_tk2.webp', per: [.6, 1, 2], pk: { air: .26, drone: .6 }, bad: { drone: '打無人機太浪費' } },
-  pac3: { n: '愛國者三型', src: 'ar', st: 16, cap: 20, re: 3, img: 'img/u_pac3.webp', per: [.6, 1, 2], pk: { air: .42, bm: .68, drone: .85 }, bad: { air: '留給彈道飛彈更划算', drone: '打無人機太浪費' } },
+  pac3: { n: '愛國者三型', us: 1, src: 'ar', st: 19, cap: 20, re: 3, img: 'img/u_pac3.webp', per: [.6, 1, 2], pk: { air: .42, bm: .68, drone: .85 }, bad: { air: '留給彈道飛彈更划算', drone: '打無人機太浪費' } },
   tc2: { n: '陸射劍二', src: 'ar', st: 20, cap: 24, re: 6, img: 'img/u_ls2.webp', per: [.6, 1, 2], pk: { drone: .62 }, mob: 1 },
-  stg: { n: '刺針', src: 'ar', st: 36, cap: 40, re: 10, img: 'img/u_stingTW.webp', per: [.6, 1, 2], pk: { drone: .4 } },
+  stg: { n: '刺針', us: 1, src: 'ar', st: 36, cap: 40, re: 10, img: 'img/u_stingTW.webp', per: [.6, 1, 2], pk: { drone: .4 } },
   gun: { n: '35 快砲', src: 'gun', img: 'img/u_gdf.webp', per: [1, 1, 1], pk: { drone: .28 }, once: 1 },
-  hf3: { n: '雄風三型', src: 'ar', st: 12, cap: 14, re: 2, img: 'img/u_hf3.webp', fix: [2, 4, 6], dmg: 2, pk: { fleet: .56 } },
-  hf2: { n: '雄風二型', src: 'ar', st: 30, cap: 32, re: 6, img: 'img/u_hf2.webp', fix: [4, 8, 12], dmg: 1, pk: { fleet: .42 } },
+  hf3: { n: '雄風三型', src: 'ar', st: 14, cap: 16, re: 2, img: 'img/u_hf3.webp', fix: [2, 4, 6], dmg: 2, pk: { fleet: .56 } },
+  hf2: { n: '雄風二型', src: 'ar', st: 34, cap: 38, re: 6, img: 'img/u_hf2.webp', fix: [4, 8, 12], dmg: 1, pk: { fleet: .42 } },
   // 機動載具：射完就轉移陣地。lo 只打得到登陸艦
-  hms: { n: '海馬士', src: 'ar', st: 12, cap: 18, re: 6, img: 'img/u_himars.webp', fix: [3, 6, 12], dmg: 1, pk: { fleet: .5, shore: .42 }, mob: 1, lo: 1, note: '只打登陸艦' },
-  harp: { n: '岸置魚叉', src: 'ar', st: 16, cap: 20, re: 4, img: 'img/u_harp.webp', fix: [4, 6, 10], dmg: 1, pk: { fleet: .46 }, mob: 1 },
+  hms: { n: '海馬士', us: 1, src: 'ar', st: 12, cap: 18, re: 6, img: 'img/u_himars.webp', fix: [3, 6, 12], dmg: 1, pk: { fleet: .5, shore: .42 }, mob: 1, lo: 1, note: '只打登陸艦' },
+  harp: { n: '岸置魚叉', us: 1, src: 'ar', st: 20, cap: 20, re: 4, img: 'img/u_harp.webp', fix: [4, 6, 10], dmg: 1, pk: { fleet: .46 }, mob: 1 },
   lt2: { n: '雷霆 2000', src: 'ar', st: 48, cap: 60, re: 24, img: 'img/u_lt2000.webp', fix: [12, 24, 36], dmg: .3, pk: { fleet: .26, shore: .16 }, mob: 1, lo: 1, note: '只打登陸艦' },
-  ave: { n: '復仇者', src: 'ar', st: 24, cap: 32, re: 8, img: 'img/u_avenger.webp', per: [.6, 1, 2], pk: { drone: .46 }, mob: 1 },
+  ave: { n: '復仇者', us: 1, src: 'ar', st: 24, cap: 32, re: 8, img: 'img/u_avenger.webp', per: [.6, 1, 2], pk: { drone: .46 }, mob: 1 },
   // 裝甲部隊：數量就是還能作戰的輛數
-  m1: { n: 'M1A2T 戰車', src: 'veh', key: 'm1a2t', st: 12, cap: 12, re: 2, img: 'img/u_m1a2t.webp', fix: [4, 8, 12], pk: { shore: .4 } },
+  m1: { n: 'M1A2T 戰車', us: 1, src: 'veh', key: 'm1a2t', st: 12, cap: 12, re: 2, img: 'img/u_m1a2t.webp', fix: [4, 8, 12], pk: { shore: .4 } },
   cm: { n: 'CM-34 雲豹', src: 'veh', key: 'cm34', st: 12, cap: 12, re: 3, img: 'img/u_cm34.webp', fix: [4, 8, 12], pk: { shore: .3 } },
   // 金門守軍的戰車，只在金門海灘用
-  m60: { n: 'M60A3 戰車', src: 'veh', key: 'm60a3', st: 8, cap: 8, re: 2, img: 'img/u_m60a3.webp', fix: [2, 4, 6], pk: {} },
+  m60: { n: 'M60A3 戰車', us: 1, src: 'veh', key: 'm60a3', st: 8, cap: 8, re: 2, img: 'img/u_m60a3.webp', fix: [2, 4, 6], pk: {} },
   jf1: { n: '勁蜂一型', src: 'ar', st: 36, cap: 40, re: 12, img: 'img/u_jf1.webp', fix: [6, 12, 18], dmg: .34, pk: { fleet: .42, shore: .4 }, uav: 1 },
   ch: { n: '劍翔', src: 'ar', st: 10, cap: 12, re: 4, img: 'img/u_ch.webp', fix: [2, 4, 6], dmg: 0, pk: { fleet: .4 }, uav: 1, note: '壓制護衛艦雷達' },
   kq: { n: '快奇無人艇', src: 'ar', st: 8, cap: 10, re: 3, img: 'img/u_kq.webp', fix: [2, 4, 6], dmg: 1.2, pk: { fleet: .4 }, uav: 1, note: '想定' },
@@ -37,7 +37,7 @@ export const CLUES = ['船位訊號關閉', '編隊直線前進', '甲板多支�
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 export const Hog = {
   hogInit() {
-    const s = this.s; s.ar ??= {}; for (const [k, w] of Object.entries(ARMS)) if (w.src === 'ar' || w.src === 'veh') s.ar[k] ??= w.st; s.chip ??= 100; s.fl ??= { sunk: 0, leak: 0, guide: 0, hm: 0 }; s.ev ??= null; s.evp ??= null; s.bag ??= []; for (const b of s.battles || []) b.n0 ??= b.j16 + b.j20; s.last ??= '';
+    this.aidInit(); const s = this.s; s.ar ??= {}; for (const [k, w] of Object.entries(ARMS)) if (w.src === 'ar' || w.src === 'veh') s.ar[k] ??= w.st; s.chip ??= 100; s.fl ??= { sunk: 0, leak: 0, guide: 0, hm: 0 }; s.ev ??= null; s.evp ??= null; s.bag ??= []; for (const b of s.battles || []) b.n0 ??= b.j16 + b.j20; s.last ??= '';
     for (const [k, u] of Object.entries(this.C.units)) { s.units[k] ??= { n: u.c, at: u.b, to: null, fat: 0, am: u.am || 0 }; if (u.sea) s.units[k].as ??= u.as || 0; }
   },
   stock(w, z) { const W = ARMS[w]; return W.src === 'bat' ? this.s.sam[z ? this.sam(z) : 'c'] : W.src === 'gun' ? 99 : W.src === 'unit' ? this.s.units[W.u].n > 0 ? this.s.units[W.u][W.f] : 0 : this.s.ar[w]; },
@@ -49,7 +49,7 @@ export const Hog = {
   sail(t, w) { const W = ARMS[w]; if (W.src !== 'unit') return; const u = this.s.units[W.u]; if (u.at !== t.z) { u.at = t.z; u.mv = this.s.turn; u.fat = Math.min(4, u.fat + 1); } },
   count(t) { return t.k === 'fleet' ? t.v.filter(v => v.hp > 0).length : t.k ? t.n : t.j16 + t.j20; },
   salvo(t, w, q) { const W = ARMS[w], n = this.count(t), want = W.fix ? W.fix[q] : W.src === 'unit' ? Math.ceil(this.s.units[W.u].n * W.each * [.5, 1, 1.6][q]) : Math.ceil(n * W.per[q]); return Math.min(want, this.stock(w, t.z)); },
-  pk(t, w) { const W = ARMS[w], k = t.k || 'air'; let p = W.pk[k] * (w === 'tk3' && this.s.doc === 'shield' ? 1.22 : 1); if (k === 'fleet' && W.dmg) p *= 1 - Math.max(0, t.v.filter(v => v.t === 'e' && v.hp > 0).length - t.sup) * .1; if (k === 'fleet') p *= 1 - this.s.fl.guide * .05; return clamp(p, .05, .95); },
+  pk(t, w) { const W = ARMS[w], k = t.k || 'air'; let p = W.pk[k] * (w === 'tk3' && this.s.doc === 'shield' ? 1.22 : 1); if (k === 'fleet' && W.dmg) p *= 1 - Math.max(0, t.v.filter(v => v.t === 'e' && v.hp > 0).length - t.sup) * .1; if (k === 'fleet') p *= 1 - this.s.fl.guide * .05; if (this.s.aid?.done.intel) p *= 1.1; return clamp(p, .05, .95); },
   // 期望戰果，浮窗直接顯示
   expect(t, w, q) { const n = this.salvo(t, w, q), p = this.pk(t, w), W = ARMS[w]; return t.k === 'fleet' ? W.dmg ? Math.round(n * p * W.dmg / 2 * 10) / 10 : Math.round(n * p) : Math.round(this.count(t) * (1 - (1 - p) ** (n / Math.max(1, this.count(t))))); },
   // 同一種陸上飛彈連續發射，陣地可能被反制
@@ -90,7 +90,7 @@ export const Hog = {
   },
   startEvent() {
     const s = this.s, { k, z, n } = s.evp, r = () => this.rnd(), e = { k, z, act: 0, used: {} }; s.evp = null; s.phase = 'event'; s.ev = e;
-    if (k === 'fleet') { e.sup = 0; e.v = [...Array(3 + Math.floor(s.turn / 4)).fill('l'), ...Array(2 + (r() < .4)).fill('e')].map(t => ({ t, hp: 2 })); e.n0 = e.v.length; }
+    if (k === 'fleet') { e.sup = 0; e.v = [...Array(3 + Math.floor(s.turn / 4)).fill('l'), ...Array(2 + (r() < .4)).fill('e')].map(t => ({ t, hp: 2 })); this.aidFleet(e); e.n0 = e.v.length; }
     if (k === 'shore') e.n0 = e.n = n;
     if (k === 'drone') e.n0 = e.n = 8 + Math.floor(r() * 5) + Math.floor(s.turn / 3);
     if (k === 'bm') { const B = ['hualien', 'hsinchu', 'taichung'], w = b => Object.entries(s.units).reduce((a, [u, x]) => a + (x.at === b && !this.C.units[u].sea ? x.n : 0), 0); e.base = B.sort((a, b) => w(b) - w(a))[0]; if (s.chip === 100 && r() < .45) { e.chip = 1; e.base = 'hsinchu'; } e.z = { hualien: 'south', hsinchu: 'north', taichung: 'penghu' }[e.base]; e.n0 = e.n = 4 + Math.floor(r() * 3); }

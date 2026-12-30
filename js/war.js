@@ -2,6 +2,7 @@
 import { Hog, ARMS } from './hog.js';
 import { Oki } from './oki.js';
 import { Front } from './front.js';
+import { AidMix } from './aid.js';
 // 每個陣營各存一份進度
 const LOST = '船團抵達前，防線失守';
 export const saveKey = side => side === 'US' ? 'warUS' : 'war';
@@ -62,7 +63,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   }
   intel(z) { return this.s.plan.find(p => p.z === z) || null; }
   order(u, to) { const x = this.s.units[u]; if (this.s.phase !== 'plan' || x.n <= 0 || !(this.C.zones[to] || to === this.C.units[u].b)) return false; x.to = to === x.at ? null : to; return true; }
-  refill(k) { const s = this.s, W = ARMS[k]; if (this.C.hog && W?.src === 'ar') { const { re, cap } = W; if (s.phase !== 'plan' || s.supply < 1 || s.ar[k] >= cap) return false; s.supply--; s.ar[k] = Math.min(cap, s.ar[k] + re); return true; } if (s.phase !== 'plan' || s.supply < 1 || s.sam[k] >= SAMMAX) return false; s.supply--; s.sam[k] = Math.min(SAMMAX, s.sam[k] + 5); return true; }
+  refill(k) { const s = this.s, W = ARMS[k]; if (this.C.hog && W?.src === 'ar') { const { re, cap } = W; if (W.us || s.phase !== 'plan' || s.supply < 1 || s.ar[k] >= cap) return false; s.supply--; s.ar[k] = Math.min(cap, s.ar[k] + re); return true; } if (s.phase !== 'plan' || s.supply < 1 || s.sam[k] >= SAMMAX) return false; s.supply--; s.sam[k] = Math.min(SAMMAX, s.sam[k] + 5); return true; }
   at(z) { return Object.keys(this.C.units).filter(k => this.s.units[k].at === z && this.s.units[k].n > 0); }
   // 執行：雙方同時行動
   execute() {
@@ -133,7 +134,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   }
   finish() {
     const s = this.s; if (s.evp) return this.startEvent(); for (const [k, u] of Object.entries(s.units)) { if (this.C.zones[u.at]) { u.fat = Math.min(4, u.fat + 1); if (!s.battles.some(b => b.z === u.at)) s.zones[u.at] = Math.min(100, s.zones[u.at] + (this.C.units[k].sea ? 3 : 6)); } else { u.fat = Math.max(0, u.fat - 2); if (this.C.units[k].sea) { u.am = this.C.units[k].am || 0; if (this.C.hog) u.as = this.C.units[k].as || 0; } } }
-    s.turn++; if (this.C.convoy) { s.adv = Math.min(s.dist, Math.round(clamp(16 + (this.air - 40) * .58, 7, 40) * ({ surge: 1.13, denial: .95 }[s.doc] || 1))); s.dist -= s.adv; if (s.doc === 'global') s.red.f = Math.max(0, s.red.f - 2); } s.hours = Math.max(0, s.hours - STEP); if (s.turn % 2 === 0) s.supply = Math.min(9, s.supply + 1); s.phase = 'plan'; this.judge();
+    s.turn++; this.aidTick(); if (this.C.convoy) { s.adv = Math.min(s.dist, Math.round(clamp(16 + (this.air - 40) * .58, 7, 40) * ({ surge: 1.13, denial: .95 }[s.doc] || 1))); s.dist -= s.adv; if (s.doc === 'global') s.red.f = Math.max(0, s.red.f - 2); } s.hours = Math.max(0, s.hours - STEP); if (s.turn % 2 === 0) s.supply = Math.min(9, s.supply + 1); s.phase = 'plan'; this.judge();
   }
   // 判定勝敗；最後階段一定會先遇到登陸戰
   judge() {
@@ -145,4 +146,4 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     if (s.over) s.phase = 'over'; else this.plan();
   }
 }
-Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors({ ...Hog, ...Oki })); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Front));
+Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors({ ...Hog, ...Oki, ...AidMix })); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Front));

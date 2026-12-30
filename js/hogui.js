@@ -5,6 +5,8 @@ import { KIT, hullOf } from './aa-sim.js';
 import { dock } from './dock.js';
 import { pill } from './guide.js';
 import { lvs } from './lever.js';
+import { AID } from './aid.js';
+import { svg } from './icons.js';
 const $ = i => document.getElementById(i), TAB = { msl: '飛彈', uav: '無人機', jet: '飛機', sea: '船艦', mob: '機動載具', tank: '裝甲部隊', hold: '保留戰力' };
 const tone = c => c >= 55 ? '#6fd0ff' : c >= 30 ? '#ffc65a' : '#ff6a4d', un = w => ARMS[w].src === 'veh' ? '輛' : ARMS[w].uav ? w === 'kq' ? '艘' : '架' : '枚', PARK = [121.01, 24.78];
 const WHY = { bm: { jet: '戰機攔不到彈道飛彈', sea: '艦上飛彈攔不到彈道飛彈', uav: '追不上彈道飛彈', mob: '火箭攔不到彈道飛彈', tank: '打不到空中目標' }, fleet: { tank: '敵人還在海上' }, drone: { uav: '不能攔截無人機', tank: '交給防空部隊' }, air: { uav: '打不到戰機', mob: '射不到高空戰機', tank: '打不到空中目標' }, shore: { msl: '反艦、防空飛彈打不了戰車', sea: '軍艦不能靠近灘頭' } };
@@ -14,18 +16,26 @@ const COAST = { n: [121.02, 25.07], c: [120.4, 24.1], s: [120.1, 23.0] }, short 
 const SHORE = { n: [121.5, 25.1], c: [120.42, 23.9], s: [120.3, 22.72] }, img = (s, a = '') => `<img src="${s}" alt="${a}" draggable="false">`;
 export const HogUI = {
   /* ---------- 開關 ---------- */
-  raise(t) { this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; this.lower = 0; this.tip(''); this.ui(); this.size(); this.glide(this.hlook(t, this.wide ? 1.3 : 1.45)); this.o.snd.tone(300, .3, .12); },
+  raise(t) { this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; this.lower = 0; if (t?.usn) this.hs.note = `美國潛艦先擊沉 ${t.usn} 艘。`; this.tip(''); this.ui(); this.size(); this.glide(this.hlook(t, this.wide ? 1.3 : 1.45)); this.o.snd.tone(300, .3, .12); },
   nextEvent() { this.rep = null; this.raise(this.war.s.ev); },
   evAt(t) { if (t.k === 'bm') return t.chip ? PARK : this.spot(t.base); const q = this.Z[t.z]; return t.k === 'shore' ? COAST[q.sam] : [q.x, q.y]; },
   hlook(t, k) { const [x, y] = this.evAt(t), L = this.look({ x, y }, k); L.cx = x; L.cy = y - this.H * (this.wide ? .17 : .27) / L.S; return L; },
   /* ---------- 內容 ---------- */
   sheet() {
     const e = $('hg'), s = this.war?.s, m = !this.C.hog || this.mv || !s || s.over ? '' : this.ars ? 'ars' : (s.phase === 'battle' && this.war.open() || s.phase === 'event') && this.hs ? 'war' : ''; if (m === 'war') { const t = this.war.open() || s.ev; if (this.hs.t !== t) this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; }
-    $('cmd').dataset.hg = m; if (!m) { e.classList.remove('up'); e.hidden = true; return; } const y = e.dataset.m === m ? e.scrollTop : 0, r = e.querySelector('.hcs')?.scrollLeft || 0; e.dataset.m = m; e.innerHTML = m === 'ars' ? this.arsUI() : this.warUI(); e.scrollTop = y; const q = e.querySelector('.hcs'); if (q) q.scrollLeft = r; e.hidden = false; void e.offsetWidth; e.classList.toggle('up', !this.lower);
+    $('cmd').dataset.hg = m; if (!m) { e.classList.remove('up'); e.hidden = true; return; } const y = e.dataset.m === m ? e.scrollTop : 0, r = e.querySelector('.hcs')?.scrollLeft || 0; const nw = m === 'ars' && e.dataset.m !== m; e.dataset.m = m; e.innerHTML = m === 'ars' ? this.arsUI() : this.warUI(); if (nw) { e.classList.remove('door'); void e.offsetWidth; e.classList.add('door'); clearTimeout(this.dt); this.dt = setTimeout(() => e.classList.remove('door'), 1300); } e.scrollTop = y; const q = e.querySelector('.hcs'); if (q) q.scrollLeft = r; e.hidden = false; void e.offsetWidth; e.classList.toggle('up', !this.lower);
   },
+  arsTabs() { const t = (k, n) => `<button data-a="${k}" aria-pressed="${this.ars === k}">${svg(k === 'ars' ? 'msl' : 'aid')}${n}</button>`; return `<div class="atab">${t('ars', '彈藥庫')}${t('aid', '盟軍支援')}<button class="btn ax" data-a="${this.ars}" data-v="x" aria-label="關閉">✕</button></div>`; },
   arsUI() {
-    const s = this.war.s, row = (k, n, v, cap, re, im) => `<li>${img(im)}<b>${n}</b><span>${v} / ${cap}</span><div class="bar" style="--c:${v < cap * .3 ? '#ff6a4d' : v < cap * .6 ? '#ffc65a' : '#6fd0ff'}"><i style="width:${Math.min(100, v / cap * 100)}%"></i></div><button class="btn" data-a="refill" data-v="${k}" ${s.supply < 1 || v >= cap || s.phase !== 'plan' ? 'disabled' : ''}>補 ${re}</button></li>`;
-    return `<div class="ht"><h2>彈藥庫</h2><p>補給剩 <b>${s.supply}</b>，${s.phase === 'plan' ? '每按一次用掉 1' : '交戰結束後才能補充'}</p><button class="btn" data-a="ars">關閉</button></div><ul class="ars">${Object.entries(this.C.sams).map(([k, q]) => row(k, q[0], s.sam[k], 25, 5, ARMS.tk3.img)).join('')}${Object.entries(ARMS).filter(([, w]) => w.src === 'ar' || w.src === 'veh').map(([k, w]) => row(k, w.n + (w.note === '想定' ? '（想定）' : ''), s.ar[k], w.cap, w.re, w.img)).join('')}</ul>`;
+    if (this.ars === 'aid') return this.arsTabs() + this.aidUI();
+    const s = this.war.s, plan = s.phase === 'plan', row = (k, n, v, cap, re, im, us) => `<li data-k="${k}">${img(im)}<b>${n}</b><span><i class="nv">${v}</i> / ${cap}</span><div class="bar" style="--c:${v < cap * .3 ? '#ff6a4d' : v < cap * .6 ? '#ffc65a' : '#6fd0ff'}"><i style="width:${Math.min(100, v / cap * 100)}%"></i></div>${us ? '' : `<button class="btn" data-a="refill" data-v="${k}" ${s.supply < 1 || v >= cap || !plan ? 'disabled' : ''}>補 ${re}</button>`}</li>`;
+    const L = Object.entries(ARMS).filter(([, w]) => w.src === 'ar' || w.src === 'veh'), rows = us => L.filter(([, w]) => !!w.us === us).map(([k, w]) => row(k, w.n + (w.note === '想定' ? '<small style="display:inline">想定</small>' : ''), s.ar[k], w.cap, w.re, w.img, us)).join('');
+    return `${this.arsTabs()}<div class="ht"><h3>台灣自製</h3><p>補給剩 <b>${s.supply}</b>，${plan ? '每次用 1' : '交戰後才能補'}</p></div><ul class="ars">${Object.entries(this.C.sams).map(([k, q]) => row(k, q[0], s.sam[k], 25, 5, ARMS.tk3.img)).join('')}${rows(false)}</ul><div class="ht"><h3>美國製造</h3><p>用完只能靠盟軍運來</p><button class="btn ask" data-a="aid">請求空運</button></div><ul class="ars">${rows(true)}</ul>`;
+  },
+  // 由易到難排成一條階梯；請求時先閃無線電，再蓋章
+  aidUI() {
+    const w = this.war, r = this.aidR;
+    return `${pill('越上面越容易談成，<b>每回合請求一次</b>')}<ul class="ars aid">${Object.entries(AID).map(([k, A], i) => { const why = w.aidWhy(k), p = w.aidOdds(k), me = r?.k === k, wait = me && !r.end, done = w.s.aid.done[k] && !A.more; return `<li data-k="${k}" class="${wait ? 'wait' : me ? r.ok ? 'yes' : 'no' : ''}${done ? ' done' : ''}${why && !me && !done ? ' off' : ''}">${img(A.img)}<b><i class="lvn">${i + 1}</i>${A.n}</b><span>${A.d}</span>${wait ? '<em class="wvs"><i></i><i></i><i></i><i></i><i></i></em><em class="st">呼叫中</em>' : me ? `<em class="st">${r.ok ? A.eta ? '同意，6 小時後到' : '同意' : '這次沒談成'}</em>` : why ? `<em class="st">${done ? '支援中' : why}</em>` : `<button class="btn ask" data-a="aask" data-v="${k}">請求<small>成功率 ${p}%</small></button>`}</li>`; }).join('')}</ul><p class="fine">成功率是遊戲設定，會隨戰況改變。</p>`;
   },
   foe(t) {
     if (this.hs.tab) return ''; const P = (im, on, c = '') => `<i class="${on ? '' : 'ko'} ${c}">${img(im)}</i>`; if (!t.k) { const k = t.kk || 0; return P('img/j_j16.webp', 1).repeat(t.j16) + P('img/j_j20.webp', 1).repeat(t.j20) + P('img/j_j16.webp', 0).repeat(k); }
@@ -102,7 +112,8 @@ export const HogUI = {
   /* ---------- 操作。回傳 true 代表已處理 ---------- */
   hact(a, v) {
     const w = this.war, s = w.s, h = this.hs, t = h?.t, snd = this.o.snd, re = () => { this.ui(); return true; };
-    if (a === 'ars') { this.ars = !this.ars; this.sel = this.pz = null; return re(); }
+    if (a === 'ars' || a === 'aid') { const was = this.ars; this.ars = was && (was === a || v === 'x') ? 0 : a; this.aidR = null; this.sel = this.pz = null; if (this.ars) { if (!was) { snd.tone(90, .42, .16, 'sawtooth'); setTimeout(() => snd.tone(70, .12, .2, 'square'), 430); } else snd.tone(560, .06, .05, 'sine'); } else snd.tone(110, .22, .12, 'sawtooth'); re(); if (was && this.ars) $('hg').scrollTop = 0; return true; }
+    if (a === 'aask') { if (this.busyAid) return true; const r = w.aidAsk(v); if (!r) return true; this.save(); this.aidR = r; this.busyAid = 1; snd.tone(880, .09, .06, 'sine'); setTimeout(() => snd.tone(880, .09, .06, 'sine'), 380); setTimeout(() => { this.busyAid = 0; snd.tone(r.ok ? 660 : 200, .2, .09, 'sine'); if (r.ok) setTimeout(() => snd.tone(990, .28, .08, 'sine'), 170); if (this.aidR === r) { r.end = 1; this.ui(); } }, 1250); return re(); }
     if (a === 'go' || a === 'advise') this.ars = 0;
     if (a === 'himars') { if (w.himars()) { this.save(); this.shot('hms', [120.7, 24.3], [119.9, 24.55], 2, 2); snd.shoot(); this.tip('命中集結區，登陸部隊火力下降。'); } return re(); }
     if (!t || this.lower || !(s.phase === 'battle' || s.phase === 'event')) return false; if (a === 'hsel') { h.sel = v; h.note = ''; snd.tone(700, .05, .05, 'sine'); return re(); } if (a === 'htab') { h.tab = h.sel = v; h.note = ''; return re(); } if (a === 'hback') { h.tab = h.note = ''; return re(); } if (['arm', 'qty', 'jet', 'mate'].includes(a)) snd.tone(700, .05, .05, 'sine'); if (a === 'arm') { h.w = v; return re(); } if (a === 'qty') { h.q = +v; return re(); } if (a === 'jet') { h.j = v; h.m = ''; return re(); } if (a === 'mate') { h.m = h.m === v ? '' : v; return re(); }

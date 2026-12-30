@@ -1,0 +1,28 @@
+// 盟軍支援：由易到難六項，第一回合就能請求，每回合一次。成功率是遊戲設定，順序照公開兵推與外交現實排列。純邏輯，掛在 War 上
+import { ARMS } from './hog.js';
+// p 基本成功率。eta 幾回合後到。need 要先談成哪一項。more 可以重複請求
+export const AID = {
+  intel: { n: '美國衛星情報', d: '飛彈命中提高', p: 90, img: 'img/u_p8a.webp' },
+  sanc: { n: '歐洲聯合制裁', d: '敵機每回合少 2 架', p: 75, img: 'img/u_typhoon.webp' },
+  air: { n: '美國空運彈藥', d: '補滿美製飛彈約三成', p: 50, eta: 1, more: 1, img: 'img/u_kc46.webp' },
+  base: { n: '日本開放基地', d: '聯軍提早 6 小時', p: 35, img: 'img/u_f15j.webp' },
+  sub: { n: '美國潛艦出手', d: '下一支敵艦隊少 2 艘', p: 25, more: 1, img: 'img/u_ssn774.webp' },
+  jets: { n: '美軍戰機參戰', d: '敵機少 14 架', p: 12, need: 'base', img: 'img/u_f15ex.webp' }
+};
+export const AidMix = {
+  aidInit() { this.s.aid ??= { done: {}, fail: {}, q: [], at: -1, sub: 0 }; },
+  // 打得越久、談成越多，盟友越願意；空運要有制空權才進得來
+  aidOdds(k) { const s = this.s, a = s.aid, A = AID[k]; let p = A.p + Math.min(25, s.turn + Object.keys(a.done).length * 3 + (a.fail[k] || 0) * 4); if (k === 'air') p += Math.min(10, (this.air - 60) * .9); return Math.round(Math.min(95, Math.max(5, p))); },
+  aidWhy(k) { const s = this.s, a = s.aid, A = AID[k]; return a.q.some(q => q.k === k) ? '運送中，6 小時後到' : k === 'sub' && a.sub ? '潛艦已就位' : a.done[k] && !A.more ? '已經支援' : A.need && !a.done[A.need] ? `要先有${AID[A.need].n}` : s.phase !== 'plan' ? '交戰結束後再請求' : a.at === s.turn ? '下一回合再請求' : ''; },
+  aidAsk(k) {
+    const s = this.s, a = s.aid; if (!AID[k] || this.aidWhy(k)) return null; const p = this.aidOdds(k), ok = this.rnd() * 100 < p; a.at = s.turn; if (!ok) { a.fail[k] = (a.fail[k] || 0) + 1; return { k, ok, p }; }
+    a.done[k] = 1; a.fail[k] = 0; if (AID[k].eta) a.q.push({ k, t: s.turn + AID[k].eta }); else this.aidIn(k); return { k, ok, p };
+  },
+  aidIn(k) {
+    const s = this.s; if (k === 'air') { for (const [w, W] of Object.entries(ARMS)) if (W.us && W.src === 'ar') s.ar[w] = Math.max(s.ar[w], Math.min(W.cap, s.ar[w] + Math.ceil(W.cap * .3))); s.aid.got = s.turn; }
+    else if (k === 'base') s.hours = Math.max(6, s.hours - 6); else if (k === 'sub') s.aid.sub = 1; else if (k === 'jets') { s.red.f = Math.max(0, s.red.f - 14); for (const z in s.zones) s.zones[z] = Math.min(100, s.zones[z] + 5); }
+  },
+  // 每回合結束：貨到了就入庫，制裁持續生效
+  aidTick() { const s = this.s, a = s.aid; if (!a) return; a.q = a.q.filter(q => { if (q.t > s.turn) return true; this.aidIn(q.k); return false; }); if (a.done.sanc) s.red.f = Math.max(0, s.red.f - 2); },
+  aidFleet(e) { const a = this.s.aid; if (!a?.sub) return; a.sub = 0; let n = 0; for (const t of ['l', 'e']) { const i = e.v.findIndex(v => v.t === t); if (i >= 0 && e.v.length > 3) { e.v.splice(i, 1); n++; } } e.usn = n; }
+};
