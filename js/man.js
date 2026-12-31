@@ -15,6 +15,10 @@ function relief(img, o, u) {
 const kit = k => C[k] ||= (() => { const o = { ...MEN[k] }; o.hh = Math.max(...o.u.map(u => u[2])); const t = photoTex(`img/m/man_${k}.webp`), m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .95, color: k === 'cna' || k === 'cnz' ? new THREE.Color(1.25, 1.27, 1.3) : k === 'twa' || k === 'twz' || k === 'jpz' || k === 'jpa' || k === 'jpr' ? new THREE.Color(.82, .84, .74) : k === 'cnr' ? new THREE.Color(.8, .86, .98) : new THREE.Color(.66, .68, .55), envMapIntensity: .45, side: 2 }); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); }; return { m, g: t.wait.then(v => v ? o.u.map(u => relief(t.image, o, u)) : null) }; })();
 const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
 // k：tw 刺針射手、us 美軍陸戰隊、jp 陸上自衛隊觀測手、cn 解放軍陸戰隊；hold 固定一個視角（0 正斜面 1 側面 2 背面）
+const DIM = {};
+// 自己那名士兵：沿著人形描一圈細亮線
+const rimOf = m => { const c = m.clone(); c.alphaTest = 0; c.onBeforeCompile = q => { m.onBeforeCompile(q); q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+vec2 px=1./vec2(textureSize(map,0));float a0=diffuseColor.a,a1=0.;for(int i=0;i<12;i++){float t=float(i)*.5236;a1=max(a1,texture2D(map,vMapUv+vec2(cos(t),sin(t))*px*8.).a);}if(a0<.5&&a1<.5)discard;float rim=a0<.5?1.:0.;diffuseColor.a=1.;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(rim>.5)gl_FragColor=vec4(.36,.8,1.,1.);'); }; c.customProgramCacheKey = () => 'manrim'; return c; };
 export function photoMan(k, x = 0, z = 0, a = 0, o = {}) {
   const r = new THREE.Group(), c = kit(k); r.position.set(x, 0, z); r.rotation.y = a; const f = new THREE.Group(); r.add(f); let V = [], cur = o.hold ?? 2;
   const turn = (_, __, cam) => {
@@ -24,5 +28,5 @@ export function photoMan(k, x = 0, z = 0, a = 0, o = {}) {
     f.scale.x = r.flip ?? (cur === 1 && d > 0 ? -1 : 1); V.forEach((q, i) => { q.visible = i === cur; }); f.updateMatrix(); f.updateMatrixWorld(true);
   };
   r.set = (n, flip) => { cur = n; r.flip = flip; V.forEach((q, i) => { q.visible = i === cur; }); };
-  r.wait = c.g.then(G => { if (!G) return; V = G.map((g, i) => { const m = new THREE.Mesh(g, c.m); m.castShadow = true; m.receiveShadow = false; m.visible = i === cur; m.onBeforeRender = turn; f.add(m); return m; }); }); return r;
+  r.wait = c.g.then(G => { if (!G) return; const cm = o.rim ? c.rim ||= rimOf(c.m) : o.dim ? DIM[k] ||= Object.assign(c.m.clone(), { onBeforeCompile: c.m.onBeforeCompile, customProgramCacheKey: c.m.customProgramCacheKey }) : c.m; if (o.dim) cm.color.setScalar(c.m.color.r * o.dim); V = G.map((g, i) => { const m = new THREE.Mesh(g, cm); m.castShadow = true; m.receiveShadow = false; m.visible = i === cur; m.onBeforeRender = turn; f.add(m); return m; }); }); return r;
 }
