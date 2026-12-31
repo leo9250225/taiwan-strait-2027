@@ -8,6 +8,8 @@ export const NEAR = 1500; // 進到這個距離就切成雙機同框
 const bear = (P, q) => { const dx = q.x - P.pos.x, dy = q.y - P.pos.y, dz = q.z - P.pos.z, h = Math.hypot(dx, dz); return { d: Math.hypot(h, dy), h, dy, yaw: wrap(Math.atan2(-dx, -dz) - P.yaw), pitch: Math.atan2(dy, h) - P.pitch }; };
 export function where(b) { const a = Math.abs(b.yaw), s = b.yaw > 0 ? '左' : '右'; return (a < .3 ? '正前方' : a < 1.2 ? s + '前方' : a < 1.95 ? '正' + s + '側' : a < 2.8 ? s + '後方' : '正後方') + (b.d < 6000 && b.dy > 80 ? '，較高' : b.d < 6000 && b.dy < -80 ? '，較低' : ''); }
 
+// 鎖定要幾秒、多近才鎖得到：匿蹤機比較久、要更近
+export const need = e => e?.U?.stl ? 1 : .7, CLOSER = e => e?.U?.stl ? .8 : 1;
 export class Hunt {
   constructor() { this.twin = new Twin(); this.reset(); this.duo = true; }
   reset() { this.snap = 0; this.tg = null; this.goal = null; this.w = 0; this.off = null; this.hold = 0; this.range = 3000; this.t = 0; this.act = false; }
@@ -16,7 +18,7 @@ export class Hunt {
     this.t += dt; this.hold -= dt; const live = foes.filter(e => !e.dead && !e.T.st), air = live.filter(e => !e.T.sf), sf = live.filter(e => e.k === 's'), L = air.length ? air : sf.length ? sf : foes.filter(e => !e.dead && !e.gone && e.m.visible), D = e => e.m.position.distanceTo(P.pos); // 目標剛被打下：先停在那裡 1 秒看清楚，才換下一架
     if (this.tg?.dead && !this.tg.gone && (this.tg.tw = (this.tg.tw || 0) + dt) < 1) { this.list = L; return this.tg; }
     if (!L.includes(this.tg)) this.set(null); const n = L.length ? L.reduce((a, b) => D(a) <= D(b) ? a : b) : null;
-    if (!this.tg) this.set(n); else if (this.hold <= 0) { if (lock && lockT > .7 && L.includes(lock) && D(lock) < D(this.tg)) { if (lock !== this.tg) { this.set(lock); this.hold = 2.5; } } else if (n !== this.tg && D(n) < D(this.tg) * (this.act ? .25 : .5)) { this.set(n); this.hold = 3.5; }; } this.list = L; return this.tg;
+    if (!this.tg) this.set(n); else if (this.hold <= 0) { if (lock && lockT > need(lock) && L.includes(lock) && D(lock) < D(this.tg)) { if (lock !== this.tg) { this.set(lock); this.hold = 2.5; } } else if (n !== this.tg && D(n) < D(this.tg) * (this.act ? .25 : .5)) { this.set(n); this.hold = 3.5; }; } this.list = L; return this.tg;
   }
   // 空中沒有敵機時改指任務目標（潛艦、海警船、返航的航艦），畫面上永遠有一個要去的地方
   aimAt(p, lab, foe) { this.goal = p && !this.tg ? { m: { position: p }, T: { sf: 1 }, r: 22, aimY: 1, lab, foe } : null; return this.goal; }
@@ -39,12 +41,12 @@ export class Hunt {
   get back() { return this.act && this.twin.behind; }
   // 畫面指示。回傳是否已畫出目標
   marks(c, W, H, P, proj, touch, lock, lockT) {
-    const e = this.to; if (!e) return; const go = e === this.goal, CO = !go || e.foe ? RED : '#ffc94a', nm = go ? e.lab : '敵機'; const q = e.m.position.clone(); if (e.T.sf) q.y += e.aimY || 14; const b = bear(P, q), L = e === lock, hot = L && lockT > .7; let [x, y, bk] = proj(q); c.save(); c.shadowColor = '#000'; c.shadowBlur = 5; c.lineJoin = 'round'; c.textAlign = 'center'; const km = b.d < 1000 ? `${Math.round(b.d / 10) * 10} 公尺` : `${(b.d / 1000).toFixed(1)} 公里`, m = 24;
+    const e = this.to; if (!e) return; const go = e === this.goal, CO = !go || e.foe ? RED : '#ffc94a', nm = go ? e.lab : e.U?.stl ? '匿蹤機' : '敵機'; const q = e.m.position.clone(); if (e.T.sf) q.y += e.aimY || 14; const b = bear(P, q), L = e === lock, hot = L && lockT > need(lock); let [x, y, bk] = proj(q); c.save(); c.shadowColor = '#000'; c.shadowBlur = 5; c.lineJoin = 'round'; c.textAlign = 'center'; const km = b.d < 1000 ? `${Math.round(b.d / 10) * 10} 公尺` : `${(b.d / 1000).toFixed(1)} 公里`, m = 24;
     if (bk || x < m || x > W - m || y < m || y > H - m) {
       let dx = x - W / 2, dy = y - H / 2; if (bk) { dx = -dx; dy = -dy; } if (bk && Math.abs(dx) < W * .2) dx = (b.yaw > 0 ? -1 : 1) * W * .3; const a = Math.atan2(dy, dx), r = Math.min(W, H) * .35 + Math.sin(this.t * 7) * 5, cx = W / 2, cy = H * (this.back ? .58 : .44); x = cx + Math.cos(a) * (W > 700 ? Math.min(W / 2 - 150, r * 2.1) : r); y = cy + Math.sin(a) * r;
       c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(26, 0); c.lineTo(-13, -17); c.lineTo(-5, 0); c.lineTo(-13, 17); c.closePath(); c.fillStyle = CO; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.restore(); c.fillStyle = '#fff'; c.font = fnt(14); c.fillText(`${nm} ${km}`, clamp(x, 40 + nm.length * 7, W - 40 - nm.length * 7), y + (Math.sin(a) > .6 ? -30 : 36));
     } else {
-      ring(c, x, y, L ? Math.min(1, lockT / .7) : 0); if (go) { c.shadowColor = '#000'; c.shadowBlur = 5; c.fillStyle = '#ffd98a'; c.font = fnt(14); c.fillText(`${nm}　${km}`, x, y - 38); }
+      ring(c, x, y, L ? Math.min(1, lockT / need(lock)) : 0); if (go) { c.shadowColor = '#000'; c.shadowBlur = 5; c.fillStyle = '#ffd98a'; c.font = fnt(14); c.fillText(`${nm}　${km}`, x, y - 38); }
     }
     c.restore();
   }

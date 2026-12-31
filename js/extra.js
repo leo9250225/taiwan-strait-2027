@@ -41,9 +41,9 @@ function j20() {
 for (const [k, f] of [['f16v', f16v], ['fa18e', fa18e], ['f35c', f35c]]) FL.UNITS[k].build = copy(k, f);
 Object.assign(FL.UNITS, {
   j16: { nat: '中國', k: 'f', n: '殲-16', aa: '霹靂-15', gun: 1, build: copy('j16', A.buildJ16) },
-  j20: { nat: '中國', k: 'f', n: '殲-20', aa: '霹靂-15', build: copy('j20', j20) },
+  j20: { nat: '中國', k: 'f', n: '殲-20', stl: 1, aa: '霹靂-15', build: copy('j20', j20) },
   j15r: { nat: '中國', k: 'f', n: '殲-15T', aa: '霹靂-15', gun: 1, build: copy('j15', () => A.JETS.j15t.build()) },
-  j35r: { nat: '中國', k: 'f', n: '殲-35', aa: '霹靂-15', build: copy('j35', () => A.JETS.j35.build()) },
+  j35r: { nat: '中國', k: 'f', n: '殲-35', stl: 1, aa: '霹靂-15', build: copy('j35', () => A.JETS.j35.build()) },
   h6r: { nat: '中國', k: 'b', n: '轟-6K', build: FL.RED.h6k }, kj: { nat: '中國', k: 'b', n: '空警-600', build: FL.RED.kj600 },
   r055: { nat: '中國', k: 's', n: '055 型驅逐艦', aa: '紅旗-9B', gun: 1, build: () => FL.RED.s055('101') },
   r052: { nat: '中國', k: 's', n: '052D 型驅逐艦', aa: '紅旗-9B', gun: 1, build: () => FL.RED.s052('172') }

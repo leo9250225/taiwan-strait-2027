@@ -3,6 +3,7 @@
 import { FieldSim, isAir, enemyOf, FAR, PERI, DEEP } from './field-sim.js';
 import { FieldView } from './field-net.js';
 import { ARSENAL } from './arsenal.js';
+import { on } from './skills.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
 const dirOf = (yaw, p) => [-Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p)], veh = u => u.type === 'tank' || u.type === 'ifv';
 export const POSTS = ['AIR', 'SEA', 'SAM', 'ARMOR', 'SUB'], POSTN = { AIR: '空軍', SEA: '海軍', SAM: '防空', ARMOR: '陸軍', SUB: '潛艦' };
@@ -49,8 +50,8 @@ const mix = B => class extends B {
   mark(u) { const t = u.ctl && this.U(this.players[u.ctl]?.inp.tg); return t && t.faction !== u.faction ? t : this.near(u, e => e.type === 'jet')?.e; }
   locks(P, dt) {
     const u = this.U(P.unit); if (!u) return; const D = this.D(u), T = u.type, ship = T === 'ship' || T === 'sub'; P.lead = null; if (veh(u)) return void (P.lock = {});
-    const f = T === 'jet' ? dirOf(u.yaw, u.pitch) : dirOf(u.az, u.el), L = [], cone = T === 'jet' ? .9 : ship ? .95 : .968; for (const e of this.units) if (!e.dead && e.faction !== u.faction && (T === 'sam' ? isAir(e) : T === 'sub' ? u.dive <= 0 && (e.type === 'ship' || this.heard(u, e)) : ship ? isAir(e) || e.type === 'ship' || e.type === 'sub' && e.seen > 0 : e.type !== 'missile' && e.type !== 'sub' && !(D.noag && !isAir(e)))) { const dx = e.x - u.x, dy = e.y - u.y, dz = e.z - u.z, d = hyp(dx, dy, dz), R = T === 'jet' ? 3000 : T === 'sub' ? D.range : ship && !isAir(e) ? e.type === 'sub' ? 2600 : 3200 : D.range; if (d > R) continue; let c = (dx * f[0] + dy * f[1] + dz * f[2]) / d; if (ship && !isAir(e)) c = Math.cos(wrap(Math.atan2(-dx, -dz) - u.az)); if (c > cone) L.push({ e, s: c - d / R * .06 + (P.lock[e.id] ? .02 : 0) + (P.inp.tg === e.id ? .2 : 0) }); }
-    L.sort((a, b) => b.s - a.s); const N = {}; for (const { e } of L.slice(0, T === 'sam' ? 4 : 1)) { const o = P.lock[e.id]; N[e.id] = { k: Math.min(1, (o?.k || 0) + dt / .6) }; if (N[e.id].k >= 1 && (o?.k || 0) < 1) this.emit('lock', { p: P.id }); } P.lock = N;
+    const f = T === 'jet' ? dirOf(u.yaw, u.pitch) : dirOf(u.az, u.el), L = [], cone = T === 'jet' ? .9 : ship ? .95 : .968; for (const e of this.units) if (!e.dead && e.faction !== u.faction && (T === 'sam' ? isAir(e) : T === 'sub' ? u.dive <= 0 && (e.type === 'ship' || this.heard(u, e)) : ship ? isAir(e) || e.type === 'ship' || e.type === 'sub' && e.seen > 0 : e.type !== 'missile' && e.type !== 'sub' && !(D.noag && !isAir(e))) && !this.hid(u, e)) { const dx = e.x - u.x, dy = e.y - u.y, dz = e.z - u.z, d = hyp(dx, dy, dz), R = T === 'jet' ? 3000 : T === 'sub' ? D.range : ship && !isAir(e) ? e.type === 'sub' ? 2600 : 3200 : D.range; if (d > R * (isAir(e) ? this.reach(u, e) : 1)) continue; let c = (dx * f[0] + dy * f[1] + dz * f[2]) / d; if (ship && !isAir(e)) c = Math.cos(wrap(Math.atan2(-dx, -dz) - u.az)); if (c > cone) L.push({ e, s: c - d / R * .06 + (P.lock[e.id] ? .02 : 0) + (P.inp.tg === e.id ? .2 : 0) }); }
+    L.sort((a, b) => b.s - a.s); const N = {}; for (const { e } of L.slice(0, T === 'sam' ? 4 : 1)) { const o = P.lock[e.id]; N[e.id] = { k: Math.min(1, (o?.k || 0) + dt / .6 * this.quick(u, e)) }; if (N[e.id].k >= 1 && (o?.k || 0) < 1) this.emit('lock', { p: P.id }); } P.lock = N;
   }
   // 軍艦：玩家開船、轉砲；電腦各有任務
   ship(u, dt) {
@@ -60,7 +61,7 @@ const mix = B => class extends B {
   }
   sail() { return [0, 0]; }
   // 聽不聽得到對方潛艦：剛開火、離得近，或已經被發現
-  heard(u, e) { return e.type === 'sub' && !(e.dive > 0) && (e.seen > 0 || hyp(e.x - u.x, e.z - u.z) < 950); }
+  heard(u, e) { return e.type === 'sub' && !(e.dive > 0) && !on(e, 'silent') && (e.seen > 0 || hyp(e.x - u.x, e.z - u.z) < 950); }
   // 潛艦：潛望鏡深度航行，深潛時誰都看不到，也不能開火
   sub(u, dt) {
     const I = u.ctl && this.players[u.ctl]?.inp, max = SPD[u.key]; let thr = 1, st = 0; u.dive = Math.max(0, (u.dive || 0) - dt); u.seen = u.dive > 0 ? 0 : Math.max(0, (u.seen || 0) - dt);
@@ -82,7 +83,7 @@ export class JointSim extends mix(FieldSim) {
     if (u.type !== 'ship') return super.fire(u, P); const t = Object.entries(P.lock).filter(([, l]) => l.k >= 1).map(([id]) => this.U(+id)).find(Boolean); if (u.cd.m > 0) return { ok: false, why: 'reload' }; if (!t) return { ok: false, why: 'lock' }; const a = isAir(t) ? 'msl' : 'asm'; if (u[a] < 1) return { ok: false, why: 'empty' }; u[a]--; u.cd.m = isAir(t) ? 1.4 : 2.6; this.launch(u, t); return { ok: true };
   }
   torpedo(u, t) {
-    u.msl--; u.seen = SHOW; const f = dirOf(u.az, 0), m = { id: ++this.id, k: 'msl', tor: 1, own: u.id, by: u.ctl, fac: u.faction, tgt: t.id, x: u.x + f[0] * 60, y: -3, z: u.z + f[2] * 60, dx: f[0], dy: 0, dz: f[2], s: 60, max: 105, dmg: TOR * (t.type === 'sub' ? .8 : 1), n: this.D(u).w, t: 0, life: 34 }; this.shots.push(m); this.emit('launch', { u: u.id, m: m.id, x: m.x, y: 1, z: m.z }); return m;
+    u.msl--; if (!on(u, 'silent')) u.seen = SHOW; const f = dirOf(u.az, 0), m = { id: ++this.id, k: 'msl', tor: 1, own: u.id, by: u.ctl, fac: u.faction, tgt: t.id, x: u.x + f[0] * 60, y: -3, z: u.z + f[2] * 60, dx: f[0], dy: 0, dz: f[2], s: 60, max: 105, dmg: TOR * (t.type === 'sub' ? .8 : 1), n: this.D(u).w, t: 0, life: 34 }; this.shots.push(m); this.emit('launch', { u: u.id, m: m.id, x: m.x, y: 1, z: m.z }); return m;
   }
   counter(u) { if (u.type !== 'sub') return super.counter(u); if (u.cm <= 0 || u.cd.c > 0 || u.dive > 0) return { ok: false, why: 'empty' }; u.cm--; u.cd.c = DIVE + 4; u.dive = DIVE; u.seen = 0; for (const m of this.shots) if (m.tgt === u.id) m.lost = 1; this.emit('dive', { u: u.id }); return { ok: true }; }
   // 電腦潛艦：靠近敵艦發射魚雷，被發現就深潛
@@ -113,7 +114,7 @@ export class JointSim extends mix(FieldSim) {
   }
   director(dt) {
     // 軍艦的聲納：潛艦靠得太近、又沒有深潛，就會被發現
-    if (this.M.sea) for (const u of this.units) if (!u.dead && u.type === 'sub' && !(u.dive > 0)) { const n = this.near(u, e => e.type === 'ship' && e.key !== 's071', HEAR); if (n) { if (!(u.seen > 0)) this.emit('msg', { t: `${u.faction === 'BLUE' ? '藍軍' : '紅軍'}潛艦被發現`, f: u.faction }); u.seen = Math.max(u.seen, 3); } }
+    if (this.M.sea) for (const u of this.units) if (!u.dead && u.type === 'sub' && !(u.dive > 0) && !on(u, 'silent')) { const n = this.near(u, e => e.type === 'ship' && e.key !== 's071', HEAR); if (n) { if (!(u.seen > 0)) this.emit('msg', { t: `${u.faction === 'BLUE' ? '藍軍' : '紅軍'}潛艦被發現`, f: u.faction }); u.seen = Math.max(u.seen, 3); } }
     const S = this.stock, C = this.C, go = n => { this.ph = n; this.emit('phase', { n }); };
     if (this.ph === 1 && this.t >= C.ph[1]) { go(2); S.RED.land = 0; for (let i = 0; i < C.land; i++) { const u = this.put('s071', (i - (C.land - 1) / 2) * (C.land > 4 ? 460 : 620), FAR + 420 - (i % 2) * 260); u.lane = u.x; u.yaw = Math.PI; } } if (this.ph === 2 && (this.t >= C.ph[2] || this.units.some(u => u.dock))) go(3);
     for (const b of this.back) if (this.t >= b.t) { b.done = 1; const D = ARSENAL[b.k], B = D.faction === 'BLUE', x = this.rnd(700); if (D.type === 'jet') this.put(b.k, x, B ? 1300 : -4300, 700); else if (D.type === 'sam') this.put(b.k, b.x, B ? 1660 : FAR - 1150); else if (D.type === 'ship') this.put(b.k, Math.sign(x) * 900, B ? -420 : FAR + 420); else if (D.type === 'sub') this.put(b.k, Math.sign(x) * 1500, B ? -700 : FAR + 600); else this.put(b.k, clamp(b.x + this.rnd(150), -900, 900), 1120); } this.back = this.back.filter(b => !b.done);
