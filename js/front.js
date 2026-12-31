@@ -33,9 +33,9 @@ export const FIGHT = 15, LATE = { easy: 9, mid: 5, hard: 4 }, WALK = { 'hall-run
 // 失守的後果，事先寫給玩家看
 export const LOSE = { zhuwei: '敵軍推進到桃園車站，進入巷戰', kinmen: '之後紅方每回合多 1 架', matsu: '之後紅方每回合多 1 架', hsinchu: '晶片停產，聯軍晚 3 小時', taichung: '損失經國號 2 架', kaohsiung: '南部天弓毀損 8 枚', penghu: '澎湖空域掌握度 -12', taoyuan: '聯軍晚 3 小時，敵軍衝進機場', taipei: '政府轉移指揮所，聯軍晚 3 小時，北部掌握度 -10', hualien: '損失 F-16V 2 架' };
 export const Front = {
-  frStart(k) { const s = this.s; s.fr = { k, pick: '', step: 0, hp: 100, note: '', n: 0 }; s.phase = 'land'; s.what = 'front'; s.plan = []; s.evp = null; if (ONE[k]) this.frPick(ONE[k]); },
+  frStart(k) { const s = this.s; s.fr = { k, pick: '', step: 0, hp: 100, note: '', n: 0 }; s.fr.rr = this.redWave(WAVES[k].flatMap(q => SITES[q].st.map(t => [t.kind, lvN(t.n, s.lv)]))); s.phase = 'land'; s.what = 'front'; s.plan = []; s.evp = null; if (ONE[k]) this.frPick(ONE[k]); },
   frSites() { return WAVES[this.s.fr.k]; },
-  frStages(k = this.s.fr.pick) { const c = RUNWAY[this.s.fr.rw]?.cut || 0; return SITES[k].st.map(t => ({ ...t, n: t.kind === 'inf' ? HC[this.s.lv][0] : lvN(t.n, this.s.lv) - (t.kind === 'heli' ? c : 0), lim: lvN(t.lim, this.s.lv) })); },
+  frStages(k = this.s.fr.pick) { const c = RUNWAY[this.s.fr.rw]?.cut || 0; return SITES[k].st.map(t => ({ ...t, n: t.kind === 'inf' ? HC[this.s.lv][0] : this.redWaveN(t.kind, lvN(t.n, this.s.lv)) - (t.kind === 'heli' ? c : 0), lim: lvN(t.lim, this.s.lv), ...(t.kind === 'fleet' && this.s.fr.rr?.fe && { t: t.t.replace('登陸艦', '渡輪') }) })); },
   frRunway(v) { const f = this.s.fr; if (f.k !== 'tao' || f.pick || !RUNWAY[v]) return false; f.rw = v; return true; },
   // 參謀守住這個地方的機率；主力（玩家選的那處）多 14%
   frOdds(k, main = this.s.fr.pick === k) { const f = this.s.fr; if (SITES[k].mini) { const [a, b, c] = [0, 1, 2].map(i => this.frSubOdds(i, k) / 100); return Math.round((a * b + a * c + b * c - 2 * a * b * c) * 100); } return Math.round(clamp(SITES[k].base + (this.air - 62) * .45 + (f.rw === 'shut' ? 6 : 0) + (main ? 14 : 0) - (main ? (100 - f.hp) * .4 : 0) + LVP[this.s.lv], 10, 90)); },
@@ -49,13 +49,13 @@ export const Front = {
   frPick(k) { const f = this.s.fr; if (this.s.what !== 'front' || f.pick || !this.frSites().includes(k) || f.k === 'tao' && !f.rw) return false; f.pick = k; f.step = SITES[k].mini ? -1 : 0; f.hp = 100; if (SITES[k].mini) Object.assign(f, { min: 0, at: '', sb: {}, late: 0 }); return true; },
   get frNow() { const f = this.s.fr; if (!f?.pick) return null; const t = this.frStages()[f.step]; return t && f.late ? { ...t, n: t.n - f.late } : t || null; },
   // 高雄空襲：殲-20 兩架，其餘殲-16
-  frFoe(t) { return t.kind === 'air' ? { j20: t.n > 4 ? 2 : 1, j16: t.n - (t.n > 4 ? 2 : 1) } : t.kind === 'fleet' ? { v: [...Array(t.n - (t.n > 3 ? 2 : 1)).fill('l'), ...(t.n > 3 ? ['e', 'e'] : ['e'])].map(q => ({ t: q, hp: 2 })) } : t.kind === 'heli' ? { z8: Math.floor(t.n / 3) } : {}; },
+  frFoe(t) { return t.kind === 'air' ? { j20: t.n > 4 ? 2 : 1, j16: t.n - (t.n > 4 ? 2 : 1) } : t.kind === 'fleet' ? { v: [...Array(t.n - (t.n > 3 ? 2 : 1)).fill('l'), ...(t.n > 3 ? ['e', 'e'] : ['e'])].map(q => ({ t: q, hp: 2, ...(q === 'l' && this.s.fr.rr?.fe && { y: 'ferry' }) })) } : t.kind === 'heli' ? { z8: Math.floor(t.n / 3) } : {}; },
   frArms(t = this.frNow) { const z = SITES[this.s.fr.pick].z; return t.arms.map(w => ({ w, n: this.stock(w, z) })); },
   // 打完一段：left 是突破或沒擋下的數量
   frDone(left, r = {}) {
     const s = this.s, f = s.fr, t = this.frNow, S = SITES[f.pick], W = ARMS[r.w], [n, u] = KN[t.kind]; left = clamp(left, 0, t.n);
     if (W?.src === 'veh') s.ar[r.w] = Math.max(0, s.ar[r.w] - (r.lost || 0)); else if (W && W.src !== 'gun') this.spend(r.w, S.z, Math.min(r.used || 0, this.stock(r.w, S.z)));
-    if (r.dead) f.hp -= 10; f.hp = Math.max(0, f.hp - left * t.cost); if (t.kind === 'bm') f.bm = left + (f.late || 0); if (t.kind === 'air') { const k = Math.min(s.red.f, r.kills || 0); s.red.f -= k; s.red.lost += k; } if (t.kind === 'fleet' && r.kills) s.fl.sunk += Math.min(2, r.kills);
+    if (r.dead) f.hp -= 10; f.hp = Math.max(0, f.hp - left * t.cost); if (t.kind === 'bm') f.bm = left + (f.late || 0); if (t.kind === 'air') { const k = Math.min(s.red.f, r.kills || 0); s.red.f -= k; s.red.lost += k; } if (t.kind === 'fleet' && r.kills) { s.fl.sunk += Math.min(2, r.kills); (f.sk ??= {})[t.s] = Math.min(2, r.kills); }
     if (S.mini) { const all = left + (f.late || 0), w = +(all <= t.lim); f.sb[t.s] = { w, me: 1, left: all }; f.note = t.kind === 'inf' ? `${t.m}${w ? '守住了' : '失守'}。` : `${t.m}${w ? '守住了' : '失守'}，${all ? `被突破 ${all} ${u}` : '一個都沒放過'}。`; f.min += FIGHT; f.step = -1; f.late = 0; if (this.frStages().every(q => f.sb[q.s])) { this.frEnd(null, 'self'); return true; } return false; }
     f.note = left ? `${n}擋下 ${n2(t.n - left, u)}，${left} ${u}突破。` : `${n}全部擋下。`; f.step++; if (f.step >= S.st.length) { this.frEnd(f.hp >= HOLD, 'self'); return true; } return false;
   },
@@ -81,6 +81,7 @@ export const Front = {
       if (k === 'taoyuan') { const R = RUNWAY[f.rw], h = w ? R.win - (f.all ? 2 : 0) : R.lose; s.hours = Math.max(1, s.hours + h); d = `${R.n}。${w ? `${d}，聯軍${h ? `${h < 0 ? '早' : '晚'} ${Math.abs(h)} 小時` : '準時到'}` : `聯軍晚 ${h + 3} 小時，北部掌握度 -8`}`; }
       L.push({ k, z: S.z, win: w, how: S.mini ? S.st.some(q => f.sb[q.s].me) ? 'self' : 'staff' : me ? how : 'staff', t: `${S.n}：${w ? '守住了' : kin ? '失守' : '遭突破'}`, d: `${S.mini ? `${f.sum}。` : me && how === 'self' ? `你親自守，守備度 ${f.hp}%。` : ''}${d}` });
     }
+    this.redWavePay(this.frSites().flatMap(k => this.frStages(k).map(t => { const b = f.sb?.[t.s]; return [t.s, t.kind, t.n, b?.w, f.sk?.[t.s] ?? (b?.w ? 1 : 0)]; })), f.rr?.fe);
     L.sort((a, b) => (b.how === 'self') - (a.how === 'self')); s.log = L; s.fr = { k: f.k, st: 'done' }; if (f.k === 'hl') s.frh = 1; else if (!kin) s.frc = { tao: 2, tpe: 3 }[f.k] || 1; if (L.some(l => !l.win && l.k === 'zhuwei') && this.streetGo('zw')) return L; if (L.some(l => !l.win && l.k === 'taoyuan') && this.streetGo('ap')) return L; s.phase = 'plan'; s.what = 'beach'; this.judge(); return L;
   }
 };
@@ -107,7 +108,7 @@ export const FrontUI = {
     return `<h2 class="r">${!f.min && !f.note ? `${S.n}遭攻擊` : `${S.n}　守住 ${won} 處`}</h2><ol class="frt">${ST.map((x, i) => this.frLi(x, i)).join('')}</ol>${f.note ? `<p class="okd">${f.note}</p>` : ''}${q ? `${foeLine(n, q.t.n, u, gap > 0 ? `${gap} 分後到${q.t.m}` : `已經到${q.t.m}`)}${q.lost ? `<p class="arv">趕過去要 ${q.w} 分，會先被突破 ${q.lost} ${u}</p>` : ''}${inf ? this.frInf(1) : this.frGear(A, cur, urg ? '這裡最急，' : '這裡也要守，')}<p class="ls">${inf ? this.frInf(2) : `最多放過 ${q.t.lim} ${u}，三處守住兩處就贏。`}</p>` : '<p class="okd">其他地方來不及趕去，交給守軍。</p>'}${dock({ a: 'frstaff', t: '剩下交給守軍' }, { a: 'frgo', on: q && (cur || inf) ? 1 : 0, t: !q ? '來不及了' : cur || inf ? '親自迎戰' : '飛彈用完了' }, q ? this.frCo(cur, q.t) : '')}`;
   },
   // 這一場能不能找朋友一起打
-  frCo(cur, t) { const C = this.o.coop?.(); if (!C || !cur && t.kind !== 'inf') return ''; const no = C.can({ w: cur?.w, kind: t.kind }), R = C.badge(); return k2('frco', R || '找朋友一起守', no || '', no); },
+  frCo(cur, t) { const C = !(t.kind === 'fleet' && this.war.s.fr.rr?.fe) && this.o.coop?.(); if (!C || !cur && t.kind !== 'inf') return ''; const no = C.can({ w: cur?.w, kind: t.kind }), R = C.badge(); return k2('frco', R || '找朋友一起守', no || '', no); },
   // 收起來的那一條要寫的敵情：最急的那一處
   frBar() { const w = this.war, f = w.s.fr; if (!f.pick) { const k = SITES[this.frs] && WAVES[f.k].includes(this.frs) ? this.frs : WAVES[f.k][0], S = SITES[k]; return { n: S.n, h: `${S.n} <u>來襲</u> <i>${w.frStages(k).reduce((a, t) => a + t.n, 0)}</i>`, g: '選要守的地方' }; } const q = w.frStages().map((_, i) => w.frSub(i)).filter(q => !q.done && !q.no).sort((a, b) => a.t.at - b.t.at)[0]; if (!q) return { n: '', h: SITES[f.pick].n, g: '繼續' }; const [n, u] = KN[q.t.kind], g = q.t.at - f.min; return { n: q.t.m, h: `${q.t.m}　${n} <i>${q.t.n}</i> ${u} <u>${g > 0 ? `${g} 分後到` : '已經到了'}</u>`, g: q.t.kind === 'inf' ? '準備巷戰' : '選武器' }; },
   // 橫式視窗滑上來時放不下四個名牌，只留選中的那個

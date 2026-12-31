@@ -4,6 +4,7 @@ import { Oki } from './oki.js';
 import { Front } from './front.js';
 import { AidMix } from './aid.js';
 import { OpsMix } from './ops.js';
+import { RedMix } from './redars.js';
 import { lvN, RATE, KQ, LVP } from './scale.js';
 // 每個陣營各存一份進度
 const LOST = '船團抵達前，防線失守';
@@ -66,7 +67,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   // 難度換了：還沒開打的敵人照新的難度重算數量。m 是中級的數量，cut 是作戰計畫已經先打下的
   fit(q) { if (!q.m || q.solo) return; const t = q.m[0] + q.m[1], n = lvN(t, this.s.lv); q.j20 = Math.min(n, Math.round(q.m[1] * n / t)); q.j16 = n - q.j20; for (let i = 0; i < (q.cut || 0) && q.j16 + q.j20 > 1; i++) if (q.j16) q.j16--; else q.j20--; const k = q.j16 + q.j20; if (q.st) q.n0 = k; else { q.lo = Math.max(1, k - 1 - (q.o || 0)); q.hi = k + 2 - (q.o || 0); } }
   level(lv) {
-    const s = this.s, a = s.lv; if (!RATE[lv] || a === lv || s.over) return false; s.lv = lv; s.red.f = Math.round(s.red.f * RATE[lv] / RATE[a]); for (const q of s.plan) this.fit(q); for (const b of s.battles || []) if (b.st === 'open' && !b.act && !b.kk && !b.sent) this.fit(b);
+    const s = this.s, a = s.lv; if (!RATE[lv] || a === lv || s.over) return false; s.lv = lv; s.red.f = Math.round(s.red.f * RATE[lv] / RATE[a]); this.redLevel(a); for (const q of s.plan) this.fit(q); for (const b of s.battles || []) if (b.st === 'open' && !b.act && !b.kk && !b.sent) this.fit(b);
     if (s.ev && !s.ev.act && !s.ev.air) this.evFit?.(s.ev); if (s.oki?.step === 1) s.oki.bm = lvN(6, lv); return true;
   }
   intel(z) { return this.s.plan.find(p => p.z === z) || null; }
@@ -134,11 +135,11 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     s.log.push({ z, win, how: 'ace', t: `雙機纏鬥：${win ? `擊落${this.C.red[this.C.ace.foe === 'j20' ? 'j20' : 'j16'].n} 領隊` : '座機被擊落'}`, d: `${this.C.zones[z].n}掌握度 ${win ? '+6' : '-6'}` });
   }
   // 特殊戰鬥（登陸戰、反潛、航艦決戰）交給參謀的勝算。制空越好、軍艦還在，越有把握
-  landOdds() { const s = this.s, n = s.units[this.C.sea].n, D = LVP[s.lv]; if (s.what === 'street') return { easy: 62, mid: 46, hard: 30 }[s.lv]; if (s.what === 'sub') return clamp(55 + n * 8 + D, 10, 90); if (s.what === 'oki') return s.oki.step === 3 ? this.nhOdds(this.nhLeft()[0]) : this.okiOdds(s.oki.st === 'tw' ? 'tw' : 'jp'); if (s.what === 'front') return s.fr.pick ? this.frOdds(s.fr.pick) : Math.round(this.frSites().reduce((a, k) => a + this.frOdds(k, false), 0) / this.frSites().length); if (s.what === 'clash') return Math.round(clamp(this.air * .8 + s.units.f35c.n * 1.5 + n * 3 + D, 10, 88)); return Math.round(clamp(2 + this.air * .8 + n * 4 + (this.C.hog ? (s.fl.sunk - s.fl.leak) * 2 + s.fl.hm * 4 - (s.raid?.done.para ? 6 : 0) : 0) + D, 10, 90)); }
+  landOdds() { const s = this.s, n = s.units[this.C.sea].n, D = LVP[s.lv]; if (s.what === 'street') return { easy: 62, mid: 46, hard: 30 }[s.lv]; if (s.what === 'sub') return clamp(55 + n * 8 + D, 10, 90); if (s.what === 'oki') return s.oki.step === 3 ? this.nhOdds(this.nhLeft()[0]) : this.okiOdds(s.oki.st === 'tw' ? 'tw' : 'jp'); if (s.what === 'front') return s.fr.pick ? this.frOdds(s.fr.pick) : Math.round(this.frSites().reduce((a, k) => a + this.frOdds(k, false), 0) / this.frSites().length); if (s.what === 'clash') return Math.round(clamp(this.air * .8 + s.units.f35c.n * 1.5 + n * 3 + D, 10, 88)); return Math.round(clamp(2 + this.air * .8 + n * 4 + (this.C.hog ? (s.fl.sunk - s.fl.leak) * 2 + s.fl.hm * 4 - (s.raid?.done.para ? 6 : 0) + (this.redLift ? 0 : 8) : 0) + D, 10, 90)); }
   // 帶進聯合戰場的戰況
   landing() { const s = this.s, m = s.sam.n + s.sam.c + s.sam.s; return { Initial_Air_Control: 100 - this.air, Taiwan_Air_Defense: m < 25 ? 'DAMAGED' : m < 45 ? 'FATIGUED' : 'INTACT', Red_Ammo_Stockpile: clamp(100 - s.red.lost, 40, 100), Coalition_Response_Hours: s.hours }; }
   // 灘頭雙方火力：制空越高，紅軍越難上岸
-  get punch() { const a = clamp(this.air, 35, 85) - 60; return { BLUE: +(.45 + a * .0035).toFixed(3), RED: +(2.05 - a * .016 + (this.C.hog ? clamp((this.s.fl.leak - this.s.fl.sunk) * .04, -.3, .3) - this.s.fl.hm * .07 + (this.s.raid?.done.para ? .06 : 0) : 0)).toFixed(3) }; }
+  get punch() { const a = clamp(this.air, 35, 85) - 60; return { BLUE: +(.45 + a * .0035).toFixed(3), RED: +(2.05 - a * .016 + (this.C.hog ? clamp((this.s.fl.leak - this.s.fl.sunk) * .04, -.3, .3) - this.s.fl.hm * .07 + (this.s.raid?.done.para ? .06 : 0) - (this.redLift ? 0 : .08) : 0)).toFixed(3) }; }
   landed(win, how = 'self', lost = 0, o = null) {
     const s = this.s; if (s.phase !== 'land') return; if (s.what === 'oki') return this.okiStaff(win); if (s.what === 'front') return this.frStaff(); if (s.what === 'street') return this.streeted(win, how, o); if (s.what !== 'beach') return this.fought(win, how, lost); s.land = win ? 1 : 2; for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + (win ? 6 : -20), 0, 100); if (win) s.hours = Math.max(0, s.hours - 3); s.log = [{ z: 'penghu', win, how, t: win ? '登陸戰：守住灘頭' : '登陸戰：紅軍建立灘頭堡', d: win ? '登陸部隊撤回，三個空域的掌握度 +6' : '機場受到砲擊，三個空域的掌握度 -20' }]; if (!win && this.streetGo()) return; s.phase = 'plan'; this.judge();
   }
@@ -158,7 +159,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   }
   finish() {
     const s = this.s; if (s.evp) return this.startEvent(); for (const [k, u] of Object.entries(s.units)) { if (this.C.zones[u.at]) { u.fat = Math.min(4, u.fat + 1); if (!s.battles.some(b => b.z === u.at)) s.zones[u.at] = Math.min(100, s.zones[u.at] + (this.C.units[k].sea ? 3 : 6)); } else { u.fat = Math.max(0, u.fat - 2); if (this.C.units[k].sea) { u.am = this.C.units[k].am || 0; if (this.C.hog) u.as = this.C.units[k].as || 0; } } }
-    const rec = this.has('rec'); s.turn++; this.aidTick(); this.raidTick(rec); if (this.C.convoy) { s.adv = Math.min(s.dist, Math.round(clamp(16 + (this.air - 40) * .58, 7, 40) * ({ surge: 1.13, denial: .95 }[s.doc] || 1))); s.dist -= s.adv; if (s.doc === 'global') s.red.f = Math.max(0, s.red.f - 2); } s.hours = Math.max(0, s.hours - STEP); if (s.turn % 2 === 0) s.supply = Math.min(9, s.supply + 1); s.phase = 'plan'; this.judge();
+    const rec = this.has('rec'); s.turn++; this.aidTick(); this.redTick(); this.raidTick(rec); if (this.C.convoy) { s.adv = Math.min(s.dist, Math.round(clamp(16 + (this.air - 40) * .58, 7, 40) * ({ surge: 1.13, denial: .95 }[s.doc] || 1))); s.dist -= s.adv; if (s.doc === 'global') s.red.f = Math.max(0, s.red.f - 2); } s.hours = Math.max(0, s.hours - STEP); if (s.turn % 2 === 0) s.supply = Math.min(9, s.supply + 1); s.phase = 'plan'; this.judge();
   }
   // 判定勝敗；最後階段一定會先遇到登陸戰
   judge() {
@@ -170,4 +171,4 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     if (s.over) s.phase = 'over'; else this.plan();
   }
 }
-Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors({ ...Hog, ...Oki, ...AidMix })); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(OpsMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Front));
+Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors({ ...Hog, ...Oki, ...AidMix })); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(OpsMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Front)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(RedMix));

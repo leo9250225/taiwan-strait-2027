@@ -6,6 +6,8 @@ import { dock, foeLine, cards, k2 } from './dock.js';
 import { pill } from './guide.js';
 import { lvs } from './lever.js';
 import { AID, ARRIVE } from './aid.js';
+import { RED, PORTS } from './redars.js';
+import { lvN } from './scale.js';
 import { reach } from './reach.js';
 import { svg } from './icons.js';
 const $ = i => document.getElementById(i), TAB = { msl: '飛彈', uav: '無人機', jet: '飛機', sea: '船艦', mob: '機動載具', tank: '裝甲部隊', hold: '保留戰力' };
@@ -28,12 +30,17 @@ export const HogUI = {
     const e = $('hg'), s = this.war?.s, m = !this.C.hog || this.mv || !s || s.over ? '' : this.ars ? 'ars' : (s.phase === 'battle' && this.war.open() || s.phase === 'event') && this.hs ? 'war' : ''; if (m === 'war') { const t = this.war.open() || s.ev; if (this.hs.t !== t) $('cmd').classList.remove('hgm'), this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; }
     $('cmd').dataset.hg = m; if (!m) { e.classList.remove('up'); e.hidden = true; return; } const y = e.dataset.m === m ? e.scrollTop : 0, r = e.querySelector('.hcs')?.scrollLeft || 0; const nw = m === 'ars' && e.dataset.m !== m; e.dataset.m = m; e.innerHTML = m === 'ars' ? this.arsUI() : this.warUI(); if (nw) { e.classList.remove('door'); void e.offsetWidth; e.classList.add('door'); clearTimeout(this.dt); this.dt = setTimeout(() => e.classList.remove('door'), 1300); } e.scrollTop = y; const q = e.querySelector('.hcs'); if (q) q.scrollLeft = r; e.hidden = false; void e.offsetWidth; e.classList.toggle('up', !this.lower);
   },
-  arsTabs() { const t = (k, n) => `<button data-a="${k}" aria-pressed="${this.ars === k}">${svg(k === 'ars' ? 'msl' : 'aid')}${n}</button>`; return `<div class="atab">${t('ars', '彈藥庫')}${t('aid', '盟軍支援')}<button class="btn ax" data-a="${this.ars}" data-v="x" aria-label="關閉">✕</button></div>`; },
+  arsTabs() { const t = (k, n) => `<button data-a="${k}" aria-pressed="${this.ars === k}">${svg({ ars: 'msl', aid: 'aid', rsk: 'ex' }[k] || 'msl')}${n}</button>`; return `<div class="atab">${t('ars', '彈藥庫')}${t('aid', '盟軍支援')}${t('rsk', '紅軍彈藥')}<button class="btn ax" data-a="${this.ars}" data-v="x" aria-label="關閉">✕</button></div>`; },
   arsUI() {
-    if (this.ars === 'aid') return this.arsTabs() + this.aidUI();
+    if (this.ars === 'aid') return this.arsTabs() + this.aidUI(); if (this.ars === 'rsk') return this.arsTabs() + this.redUI();
     const s = this.war.s, plan = s.phase === 'plan', row = (k, n, v, cap, re, im, us) => `<li data-k="${k}">${img(im)}<b>${n}</b><span><i class="nv">${v}</i> / ${cap}</span><div class="bar" style="--c:${v < cap * .3 ? '#ff6a4d' : v < cap * .6 ? '#ffc65a' : '#6fd0ff'}"><i style="width:${Math.min(100, v / cap * 100)}%"></i></div>${us ? '' : `<button class="btn" data-a="refill" data-v="${k}" ${s.supply < 1 || v >= cap || !plan ? 'disabled' : ''}>補 ${re}</button>`}</li>`;
     const L = Object.entries(ARMS).filter(([, w]) => w.src === 'ar' || w.src === 'veh'), rows = us => L.filter(([, w]) => !!w.us === us).map(([k, w]) => row(k, w.n + (w.note === '想定' ? '<small style="display:inline">想定</small>' : ''), s.ar[k], w.cap, w.re, w.img, us)).join('');
     return `${this.arsTabs()}<div class="ht"><h3>台灣自製</h3><p>補給剩 <b>${s.supply}</b>，${plan ? '每次用 1' : '交戰後才能補'}</p></div><ul class="ars">${Object.entries(this.C.sams).map(([k, q]) => row(k, q[0], s.sam[k], 25, 5, ARMS.tk3.img)).join('')}${rows(false)}</ul><div class="ht"><h3>美國製造</h3><p>用完只能靠盟軍運來</p><button class="btn ask" data-a="aid">請求空運</button></div><ul class="ars">${rows(true)}</ul>`;
+  },
+  // 紅軍還剩什麼：打掉一個少一個，右邊寫每回合補多少
+  redUI() {
+    const w = this.war, r = w.s.rs, P = Object.keys(PORTS).filter(k => w.s.rp[k]).map(k => PORTS[k][0]);
+    return `${pill(!w.redLift ? '紅軍<b>已經沒有船能登陸</b>，最後的登陸戰更好守' : w.redFerry ? `登陸艦沉光，改用<b>渡輪搶${P[0] || '灘'}</b>` : `登陸艦再沉 <b>${r.s071}</b> 艘就沒了`)}${P.length ? `<p class="okd">紅軍占住：${P.join('、')}。擋下渡輪就能奪回</p>` : ''}<ul class="ars rsk">${Object.entries(RED).map(([k, q]) => { const c = w.redCap(k), v = r[k]; return `<li class="${v ? '' : 'nil'}">${q.img ? img(q.img) : `<i class="nop">${k === 'phl' ? svg('msl') : '<img src="img/s_fleet.svg" alt="">'}</i>`}<b>${q.n}</b><span><i class="nv">${v}</i> / ${c} ${q.u}</span><div class="bar" style="--c:#ff6a4d"><i style="width:${v / c * 100}%"></i></div><em>${v ? q.d : '用完了'}<small>${q.re ? `每 6 小時 +${lvN(q.re, w.s.lv)}` : '不能補'}</small></em></li>`; }).join('')}</ul><p class="fine">數量是遊戲設定。</p>`;
   },
   // 由易到難排成一條階梯；請求時先閃無線電，再蓋章
   aidUI() {
@@ -43,7 +50,7 @@ export const HogUI = {
   // 敵情一行：[名稱, 數量, 單位, 在哪裡]
   title(t) {
     const n = this.war.count(t), z = this.Z[t.z]?.n; if (!t.k) return ['敵機', n, '架', `${z}　${[t.j16 && `殲-16 ×${t.j16}`, t.j20 && `殲-20 ×${t.j20}`].filter(Boolean).join(' ')}`];
-    if (t.k === 'fleet') { const c = q => t.v.filter(v => v.t === q && v.hp > 0).length; return ['敵艦', n, '艘', `${z}　登陸艦 ${c('l')}、護衛艦 ${c('e')}`]; } if (t.k === 'bm') return ['東風-16', n, '枚', `飛向${t.chip ? '新竹科學園區' : this.C.bases[t.base][0] + '基地'}`]; return t.k === 'shore' ? ['登陸車', n, '輛', '正在西部海岸搶灘'] : ['無人機', n, '架', `貼著海面飛向${z}`];
+    if (t.k === 'fleet') { const c = q => t.v.filter(v => v.t === q && v.hp > 0).length; return ['敵艦', n, '艘', t.fe ? `${t.po ? `衝向${PORTS[t.po][0]}` : `${z}　拖著水橋`}　渡輪 ${c('l')}、護衛艦 ${c('e')}` : `${z}　登陸艦 ${c('l')}、護衛艦 ${c('e')}`]; } if (t.k === 'bm') return ['東風-16', n, '枚', `飛向${t.chip ? '新竹科學園區' : this.C.bases[t.base][0] + '基地'}`]; return t.k === 'shore' ? ['登陸車', n, '輛', '正在西部海岸搶灘'] : t.cj ? ['長劍-10', n, '枚', `飛向${z}的雷達站`] : ['無人機', n, '架', `貼著海面飛向${z}`];
   },
   tabs(t) { const A = this.war.arms(t, t.k || 'air'), o = []; for (const k of ['msl', 'mob', 'tank', 'uav']) if (A.some(a => CLS(a) === k)) o.push(k); if (t.k !== 'bm') o.push('jet'); else if (!t.chip) o.push('jet'); if (t.k !== 'bm' && t.k !== 'shore') o.push('sea'); o.push('hold'); return o; },
   warUI() { const h = this.hs, t = h.t; return t.k === 'fish' ? this.fishUI(t) : `${foeLine(...this.title(t))}${this.menuUI(t, this.tabs(t))}`; },
@@ -70,11 +77,11 @@ export const HogUI = {
     return L.find(k => man(k) && !few(k)) || L.find(man) || L[0] || 'hold';
   },
   why(t, k, best, nm) {
-    const w = this.war, h = this.hs, b = `<b>${nm(k)}</b>`; if (k === 'jet' && !t.k && !h.m && this.jodds(t, h.j) < 40) return `${b}單獨出擊勝算低，<b>${this.mates(t, h.j).length ? '加派一支' : '先發射飛彈'}</b>`; if (!['hold', 'jet'].includes(k) && (this.armSet(t, k), !this.canMan(t))) return `用${b}，預估${{ fleet: ARMS[h.w].dmg ? '擊沉' : '壓制', shore: '擊毀', bm: '攔截' }[t.k] || '擊落'} <b>${w.expect(t, h.w, h.q)}</b> ${UN[t.k] || '架'}`; if (k !== best) return k === 'hold' ? `先不出手，建議是${nm(best)}` : `改用${b}，建議是${nm(best)}`; if (k === 'hold') return '沒有合適的武器，<b>保留戰力</b>'; if (k === 'jet' && t.k === 'bm') return '先<b>疏散戰機</b>，避免被炸';
-    if (k === 'jet' && !t.k) return w.count(t) === 1 ? `只剩一架，開${b}去追` : t.did && Object.keys(t.did).length ? `剩下的敵機，派${b}去追` : `飛彈不多，派${b}升空`; return { bm: `彈道飛彈很快，用${b}攔`, fleet: `趁敵艦還在海上，用${b}`, drone: `無人機飛得低，用${b}`, shore: `登陸車上岸了，派${b}` }[t.k] || `先用${b}，戰機留到下一波`;
+    const w = this.war, h = this.hs, b = `<b>${nm(k)}</b>`; if (k === 'jet' && !t.k && !h.m && this.jodds(t, h.j) < 40) return `${b}單獨出擊勝算低，<b>${this.mates(t, h.j).length ? '加派一支' : '先發射飛彈'}</b>`; if (!['hold', 'jet'].includes(k) && (this.armSet(t, k), !this.canMan(t))) return `用${b}，預估${{ fleet: ARMS[h.w].dmg ? '擊沉' : '壓制', shore: '擊毀', bm: '攔截' }[t.k] || '擊落'} <b>${w.expect(t, h.w, h.q)}</b> ${t.cj ? '枚' : UN[t.k] || '架'}`; if (k !== best) return k === 'hold' ? `先不出手，建議是${nm(best)}` : `改用${b}，建議是${nm(best)}`; if (k === 'hold') return '沒有合適的武器，<b>保留戰力</b>'; if (k === 'jet' && t.k === 'bm') return '先<b>疏散戰機</b>，避免被炸';
+    if (k === 'jet' && !t.k) return w.count(t) === 1 ? `只剩一架，開${b}去追` : t.did && Object.keys(t.did).length ? `剩下的敵機，派${b}去追` : `飛彈不多，派${b}升空`; return { bm: `彈道飛彈很快，用${b}攔`, fleet: `趁敵艦還在海上，用${b}`, drone: `${t.cj ? '長劍-10 ' : '無人機'}飛得低，用${b}`, shore: `登陸車上岸了，派${b}` }[t.k] || `先用${b}，戰機留到下一波`;
   },
   // 找朋友一起守：和三人連線同一套
-  hco(t) { const C = this.o.coop?.(), w = this.hs.w; if (!C) return ''; const no = C.can({ w, kind: t.k || 'air' }), R = C.badge(); return no ? '' : k2('hco', R || '找朋友一起守'); },
+  hco(t) { const C = !t.fe && !t.cj && this.o.coop?.(), w = this.hs.w; if (!C) return ''; const no = C.can({ w, kind: t.k || 'air' }), R = C.badge(); return no ? '' : k2('hco', R || '找朋友一起守'); },
   // 不出手的代價
   cost(t) { return !t.k ? t.solo ? '掌握度 -6' : `掌握度約 ${-16 + Math.round(12 * (t.kk || 0) / t.n0)}` : t.k === 'fleet' ? '敵船會抵達近岸' : t.k === 'bm' ? t.chip ? '晶片廠會被命中' : '基地會被命中' : t.k === 'shore' ? '敵軍會佔住灘頭' : '陣地會被破壞'; },
   // 選定武器：沒指定就挑合適的
@@ -101,13 +108,13 @@ export const HogUI = {
   /* ---------- 操作。回傳 true 代表已處理 ---------- */
   hact(a, v) {
     const w = this.war, s = w.s, h = this.hs, t = h?.t, snd = this.o.snd, re = () => { this.ui(); return true; };
-    if (a === 'ars' || a === 'aid') { const was = this.ars; this.ars = was && (was === a || v === 'x') ? 0 : a; this.aidR = null; this.sel = this.pz = null; if (this.ars) { if (!was) { snd.tone(90, .42, .16, 'sawtooth'); setTimeout(() => snd.tone(70, .12, .2, 'square'), 430); } else snd.tone(560, .06, .05, 'sine'); } else snd.tone(110, .22, .12, 'sawtooth'); re(); if (was && this.ars) $('hg').scrollTop = 0; return true; }
+    if (a === 'ars' || a === 'aid' || a === 'rsk') { const was = this.ars; this.ars = was && (was === a || v === 'x') ? 0 : a; this.aidR = null; this.sel = this.pz = null; if (this.ars) { if (!was) { snd.tone(90, .42, .16, 'sawtooth'); setTimeout(() => snd.tone(70, .12, .2, 'square'), 430); } else snd.tone(560, .06, .05, 'sine'); } else snd.tone(110, .22, .12, 'sawtooth'); re(); if (was && this.ars) $('hg').scrollTop = 0; return true; }
     if (a === 'aask') { if (this.busyAid) return true; const r = w.aidAsk(v); if (!r) return true; this.save(); this.aidR = r; this.busyAid = 1; snd.tone(880, .09, .06, 'sine'); setTimeout(() => snd.tone(880, .09, .06, 'sine'), 380); setTimeout(() => { this.busyAid = 0; snd.tone(r.ok ? 660 : 200, .2, .09, 'sine'); if (r.ok) setTimeout(() => snd.tone(990, .28, .08, 'sine'), 170); if (this.aidR === r) { r.end = 1; this.ui(); } }, 1250); return re(); }
     if (a === 'go' || a === 'advise') this.ars = 0;
     if (a === 'himars') { if (w.himars()) { this.save(); this.shot('atac', [120.7, 24.3], [118.7, 24.6], 2, 2); snd.shoot(); this.tip('ATACMS 命中對岸集結區，登陸部隊火力下降。'); } return re(); }
     if (!t || this.lower || !(s.phase === 'battle' || s.phase === 'event')) return false; if (a === 'hsel') { h.sel = v; h.note = ''; snd.tone(700, .05, .05, 'sine'); return re(); } if (['arm', 'qty', 'jet', 'mate'].includes(a)) snd.tone(700, .05, .05, 'sine'); if (a === 'arm') { h.w = v; h.sel = CLS(v); h.note = ''; return re(); } if (a === 'fsel') { h.fa = v; snd.tone(700, .05, .05, 'sine'); return re(); } if (a === 'qty') { h.q = +v; return re(); } if (a === 'jet') { h.j = v; h.sel = 'jet'; h.m = ''; return re(); } if (a === 'mate') { h.m = h.m === v ? '' : v; return re(); }
     if (a === 'hman' || a === 'hco') { this.man(t, h.w, a === 'hco'); return true; } if (a === 'shoot') { this.fire(t, h.w, h.q); return true; } if (a === 'dis') { w.disperse(); h.note = '戰機已經疏散到備用跑道。'; h.sel = ''; this.save(); return re(); } if (a === 'hhold') { t.k ? w.evEnd() : w.hold(t); this.after(); return true; }
-    if (a === 'staff' && t.k) { w.staffEvent(); this.after(); return true; } if (a === 'strike') { const at = this.spot(s.units[h.j].at), r = w.airStrike(h.j); if (r) this.play(t, at, r.n, r.hit, `${this.U[r.u].n}${t.k === 'fleet' ? ` 發射魚叉 ${r.n} 枚，命中 ${r.hit} 枚${r.sunk ? `，擊沉 ${r.sunk} 艘` : ''}` : ` ${t.k === 'shore' ? '擊毀' : '擊落'} ${r.hit} ${UN[t.k] || '架'}`}${r.lost ? `，損失 ${r.lost} 架` : ''}`, 'jet'); return true; }
+    if (a === 'staff' && t.k) { w.staffEvent(); this.after(); return true; } if (a === 'strike') { const at = this.spot(s.units[h.j].at), r = w.airStrike(h.j); if (r) this.play(t, at, r.n, r.hit, `${this.U[r.u].n}${t.k === 'fleet' ? ` 發射魚叉 ${r.n} 枚，命中 ${r.hit} 枚${r.sunk ? `，擊沉 ${r.sunk} 艘` : ''}` : ` ${t.k === 'shore' ? '擊毀' : '擊落'} ${r.hit} ${t.cj ? '枚' : UN[t.k] || '架'}`}${r.lost ? `，損失 ${r.lost} 架` : ''}`, 'jet'); return true; }
     if (a === 'hfly' || a === 'hjet') { if (w.zone(h.j) !== t.z && !w.reinforce(t, h.j)) { h.note = '已經沒有時間再派第三支機隊。'; return re(); } if (h.m) w.reinforce(t, h.m); t.me = h.j; this.save(); a === 'hfly' ? this.pilot(t) : this.crew(t); return true; }
     if (a === 'boat') { h.pick.has(+v) ? h.pick.delete(+v) : h.pick.add(+v); return re(); } if (a === 'fend') { w.evEnd(); this.after(); return true; }
     if (a === 'fish') { const I = [...h.pick].filter(i => !t.b[i].st), r = w.fish(v, I); if (!r) return true; h.pick.clear(); this.save(); h.note = { scan: 'MQ-9B 拍到更多線索。', board: `登檢 ${r.n} 艘，${r.ok} 艘是偽裝船。`, jam: `干擾 ${r.n} 艘，${r.ok} 艘停下來了，其餘沒有反應。`, hit: r.civ ? `誤擊 ${r.civ} 艘平民漁船。` : `擊中 ${r.ok} 艘偽裝船。` }[v]; if (v === 'hit') this.play(t, SHORE.c, r.n, r.ok + r.civ, h.note, 'uav'); else { snd.tone(v === 'jam' ? 900 : 620, .15, .06, 'sine'); s.ev ? this.ui() : this.after(); } return true; }
@@ -115,7 +122,7 @@ export const HogUI = {
   },
   // 發射：浮窗先退下去，讓玩家看到地圖上的飛彈
   fire(t, w, q) {
-    const W = ARMS[w], src = W.src === 'unit' ? this.spot(t.z).map((v, i) => v - (i ? .16 : -.1)) : W.src === 'bat' ? this.C.sams[this.Z[t.z].sam].slice(1) : W.mob || W.src === 'veh' ? this.truck(t) : SHORE[this.Z[t.z].sam], r = this.war.volley(t, w, q); if (!r) return; this.save(); const kind = t.k || 'air', c = un(w), txt = `${W.n} ${W.src === 'gun' ? '' : `${r.n} ${c}，`}${kind === 'fleet' ? W.dmg ? `命中 ${r.hit} 發${r.sunk ? `，擊沉 ${r.sunk} 艘` : ''}` : `壓制雷達 ${r.hit} 次` : kind === 'bm' ? `攔下 ${r.hit} 枚` : kind === 'shore' ? `擊毀 ${r.hit} 輛` : `擊落 ${r.hit} 架`}。${r.left ? `還剩 ${r.left} ${UN[kind] || '架'}。` : '全部解決。'}${r.back ? `陣地遭反制，損失 ${r.back} 枚。` : ''}${r.lost ? '一艘軍艦遭還擊沉沒。' : ''}${r.veh ? `我方損失 ${r.veh} 輛。` : ''}`;
+    const W = ARMS[w], src = W.src === 'unit' ? this.spot(t.z).map((v, i) => v - (i ? .16 : -.1)) : W.src === 'bat' ? this.C.sams[this.Z[t.z].sam].slice(1) : W.mob || W.src === 'veh' ? this.truck(t) : SHORE[this.Z[t.z].sam], r = this.war.volley(t, w, q); if (!r) return; this.save(); const kind = t.k || 'air', c = un(w), txt = `${W.n} ${W.src === 'gun' ? '' : `${r.n} ${c}，`}${kind === 'fleet' ? W.dmg ? `命中 ${r.hit} 發${r.sunk ? `，擊沉 ${r.sunk} 艘` : ''}` : `壓制雷達 ${r.hit} 次` : kind === 'bm' ? `攔下 ${r.hit} 枚` : kind === 'shore' ? `擊毀 ${r.hit} 輛` : `擊落 ${r.hit} ${t.cj ? '枚' : '架'}`}。${r.lhd ? '後方一艘 075 也被打沉。' : ''}${r.left ? `還剩 ${r.left} ${t.cj ? '枚' : UN[kind] || '架'}。` : '全部解決。'}${r.back ? `陣地遭反制，損失 ${r.back} 枚。` : ''}${r.lost ? '一艘軍艦遭還擊沉沒。' : ''}${r.veh ? `我方損失 ${r.veh} 輛。` : ''}`;
     const go = () => this.play(t, src, r.n, r.hit, txt, W.uav ? 'uav' : 'msl'), im = q === 2 && (w === 'tk3' ? this.K.M.sam : W.u === 'tuo' ? this.K.M.ship : ''); if (!im) return go(); this.cutting = 1; cut(document.body, im, () => { this.cutting = 0; go(); }, `${W.n}　齊射`);
   },
   // 機動車隊的位置：每回合換一次
@@ -124,7 +131,7 @@ export const HogUI = {
   // 親自操作飛彈陣地、軍艦：進 3D 實戰，打完把彈藥、戰果、損失帶回地圖
   man(t, w, co) {
     if (ARMS[w].src === 'veh') return this.drive(t, w); const g = this.war, K = KIT[w], kind = t.k || 'air', h = g.clock.h, at = t.k === 'bm' ? t.chip ? '新竹科學園區' : `${this.C.bases[t.base][0]}基地` : this.Z[t.z].n; if (!co) $('hg').classList.remove('up');
-    const cap = `${K.ship || K.n}　${at}`, cfg = { aa: { go: 1, w, kind, j16: t.j16, j20: t.j20, n: t.n, n0: t.n0, v: t.v, sup: t.sup, ammo: g.stock(w, t.z), where: at, sea: h === 12 ? 'ocean_d' : h === 0 ? 'ocean_n' : 'ocean' }, done: o => { const r = g.manned(t, w, o), u = UN[kind] || '架', on = () => g.open() === t || g.s.ev === t; if (on()) this.hs = { t, tab: '', w: '', q: 1, note: `${K.sup ? `劍翔壓制了 ${o.jams} 艘護衛艦的雷達。` : `${K.n}${kind === 'fleet' ? '擊沉' : '擊落'} ${r.hit} ${u}，還剩 ${r.left} ${u}。`}${r.lost ? `${K.ship}重創，退出戰場。` : r.back ? `${K.mob ? '車輛' : '陣地'}被毀，損失 ${r.back} 枚。` : ''}`, pick: new Set() }; const N = this.hs; const [x, y] = this.evAt(t); this.show({ x, y }); if (on()) { this.hs = N; this.ui(); } } }; if (co) return this.o.coop().story(cfg, cap); this.away(K.own === 'tuo' ? this.K.M.ship : K.uav || K.sea || w === 'tk2' ? ARMS[w].img : this.K.M.sam, cap, 2, cfg);
+    const cap = `${K.ship || K.n}　${at}`, cfg = { aa: { go: 1, w, kind, j16: t.j16, j20: t.j20, n: t.n, n0: t.n0, v: t.v, cj: t.cj, sup: t.sup, ammo: g.stock(w, t.z), where: at, sea: h === 12 ? 'ocean_d' : h === 0 ? 'ocean_n' : 'ocean' }, done: o => { const r = g.manned(t, w, o), u = t.cj ? '枚' : UN[kind] || '架', on = () => g.open() === t || g.s.ev === t; if (on()) this.hs = { t, tab: '', w: '', q: 1, note: `${K.sup ? `劍翔壓制了 ${o.jams} 艘護衛艦的雷達。` : `${K.n}${kind === 'fleet' ? '擊沉' : '擊落'} ${r.hit} ${u}，還剩 ${r.left} ${u}。`}${r.lost ? `${K.ship}重創，退出戰場。` : r.back ? `${K.mob ? '車輛' : '陣地'}被毀，損失 ${r.back} 枚。` : ''}`, pick: new Set() }; const N = this.hs; const [x, y] = this.evAt(t); this.show({ x, y }); if (on()) { this.hs = N; this.ui(); } } }; if (co) return this.o.coop().story(cfg, cap); this.away(K.own === 'tuo' ? this.K.M.ship : K.uav || K.sea || w === 'tk2' ? ARMS[w].img : this.K.M.sam, cap, 2, cfg);
   },
   // 親自開戰車：進海灘戰場，只對付突破的那幾輛
   drive(t, w) {

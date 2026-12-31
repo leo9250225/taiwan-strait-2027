@@ -1,6 +1,7 @@
 // 刺蝟戰略：飛彈庫存、逐次選擇武器，以及登陸艦隊、無人機群、彈道飛彈、漁船群四種事件。純邏輯，掛在 War 上
 // 庫存與命中率都是遊戲平衡用的虛構數字。src：bat 天弓陣地、ar 共用庫存、gun 不耗彈、unit 艦上彈藥
 import { lvN, RATE, PKL } from './scale.js';
+import { PORTS } from './redars.js';
 export const ARMS = {
   tk3: { n: '天弓三型', src: 'bat', img: 'img/u_tk3.webp', at: 'sam', per: [.6, 1, 2], pk: { air: .3, drone: .75, bm: .42 }, bad: { drone: '打無人機太浪費' } },
   tk2: { n: '天弓二型', src: 'ar', st: 20, cap: 24, re: 5, img: 'img/u_tk2.webp', per: [.6, 1, 2], pk: { air: .26, drone: .6 }, bad: { drone: '打無人機太浪費' } },
@@ -40,11 +41,11 @@ export const CLUES = ['船位訊號關閉', '編隊直線前進', '甲板多支�
 // 三種戰術對命中率的影響：[武器, 目標, 倍率]。台灣之盾強在防空，刺蝟反擊強在打軍艦
 const DOCPK = { shield: (w, k) => k === 'fleet' ? .85 : { tk3: 1.22, tk2: 1.15, pac3: 1.12 }[w] || 1, porcupine: (w, k) => k === 'fleet' ? ARMS[w].mob || ARMS[w].uav || /^hf/.test(w) ? 1.2 : 1 : /^(tk|pac)/.test(w) ? .85 : 1 };
 // 六次事件的組合：選什麼戰術，紅方就從你的弱點和你要守的地方下手
-const BAG = { shield: ['drone', 'bm', 'bm', 'solo', 'drone', 'fleet'], porcupine: ['fleet', 'fleet', 'fish', 'fleet', 'solo', 'drone'] }, FIRST = { shield: 'bm' };
+const BAG = { shield: ['drone', 'bm', 'bm', 'solo', 'drone', 'fleet'], porcupine: ['fleet', 'fleet', 'fish', 'fleet', 'solo', 'drone'] }, FIRST = { shield: 'drone' };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 export const Hog = {
   hogInit() {
-    this.aidInit(); const s = this.s; s.ar ??= {}; for (const [k, w] of Object.entries(ARMS)) if (w.src === 'ar' || w.src === 'veh') s.ar[k] ??= w.st; s.chip ??= 100; s.fl ??= { sunk: 0, leak: 0, guide: 0, hm: 0 }; s.ev ??= null; s.evp ??= null; s.bag ??= []; for (const b of s.battles || []) b.n0 ??= b.j16 + b.j20; s.last ??= '';
+    this.aidInit(); const s = this.s; s.ar ??= {}; for (const [k, w] of Object.entries(ARMS)) if (w.src === 'ar' || w.src === 'veh') s.ar[k] ??= w.st; s.chip ??= 100; s.fl ??= { sunk: 0, leak: 0, guide: 0, hm: 0 }; s.ev ??= null; s.evp ??= null; s.bag ??= []; for (const b of s.battles || []) b.n0 ??= b.j16 + b.j20; s.last ??= ''; this.redInit();
     for (const [k, u] of Object.entries(this.C.units)) { s.units[k] ??= { n: u.c, at: u.b, to: null, fat: 0, am: u.am || 0 }; if (u.sea) s.units[k].as ??= u.as || 0; }
   },
   stock(w, z) { const W = ARMS[w]; return W.src === 'bat' ? this.s.sam[z ? this.sam(z) : 'c'] : W.src === 'gun' ? 99 : W.src === 'unit' ? this.s.units[W.u].n > 0 ? this.s.units[W.u][W.f] : 0 : this.s.ar[w]; },
@@ -68,6 +69,7 @@ export const Hog = {
       if (t.k === 'fleet') { if (!W.dmg) { t.sup++; continue; } const A = t.v.filter(v => v.hp > 0), L = A.filter(v => v.t === 'l'); if (W.lo && !L.length) break; const v = L.length && (W.lo || this.rnd() < .7) ? L[Math.floor(this.rnd() * L.length)] : A[Math.floor(this.rnd() * A.length)]; v.hp = Math.max(0, +(v.hp - W.dmg).toFixed(2)); if (v.hp < .05) { v.hp = 0; out.sunk++; } }
       else if (t.k) t.n--; else { const k = this.rnd() * (t.j16 + t.j20) < t.j16 ? 'j16' : 'j20'; t[k]--; t.kk = (t.kk || 0) + 1; }
     }
+    if (w === 'hf3' && t.k === 'fleet' && out.hit > 1) out.lhd = this.redFar(t);
     if (risk && this.rnd() * 100 < risk) { out.back = Math.min(5, this.stock(w, t.z)); this.spend(w, t.z, out.back); }
     if (W.src === 'veh') { let k = 0; for (let i = 0; i < t.n; i++) if (this.rnd() < .13) k++; out.veh = Math.min(k, n, this.s.ar[w]); this.s.ar[w] -= out.veh; }
     if (W.src === 'unit' && t.k === 'fleet') { const E = t.v.filter(v => v.t === 'e' && v.hp > 0).length, u = this.s.units[W.u]; if (this.rnd() < .09 * E) { u.n--; out.lost = this.C.units[W.u].n; if (!u.n) u.at = this.C.units[W.u].b; } }
@@ -93,20 +95,20 @@ export const Hog = {
   /* ---------- 事件 ---------- */
   planEvent() {
     const s = this.s; s.evp = null; if (!s.turn || !s.plan.length || s.plan.length > 1) return; if (!s.bag.length) { const first = !s.bagged; s.bagged = 1; s.bag = [...(BAG[s.doc] || ['fleet', 'drone', 'fish', 'bm', 'solo', 'fleet'])]; for (let i = s.bag.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [s.bag[i], s.bag[j]] = [s.bag[j], s.bag[i]]; } if (first) s.bag.push(...s.bag.splice(s.bag.indexOf(FIRST[s.doc] || 'fleet'), 1)); }
-    const k = s.bag.pop(), Z = Object.keys(this.C.zones), z = Z[Math.floor(this.rnd() * Z.length)]; if (k === 'solo') { const o = Z.filter(q => q !== s.plan[0].z), a = o[Math.floor(this.rnd() * o.length)], j = this.rnd() < .6; s.plan.push({ z: a, j16: +!j, j20: +j, lo: 1, hi: 1, solo: 1 }); return; } s.evp = { k, z };
+    const k = this.redPick(s.bag.pop()); if (!k) return; const Z = Object.keys(this.C.zones), z = Z[Math.floor(this.rnd() * Z.length)]; if (k === 'solo') { const o = Z.filter(q => q !== s.plan[0].z), a = o[Math.floor(this.rnd() * o.length)], j = this.rnd() < .6; s.plan.push({ z: a, j16: +!j, j20: +j, lo: 1, hi: 1, solo: 1 }); return; } s.evp = { k, z: k === 'fleet' && this.redFerry && this.redDock()?.po ? PORTS[this.redDock().po][1] : z };
   },
   startEvent() {
     const s = this.s, { k, z, n } = s.evp, r = () => this.rnd(), e = { k, z, act: 0, used: {} }; s.evp = null; s.phase = 'event'; s.ev = e;
-    if (k === 'fleet') { e.sup = 0; e.m = [3 + Math.floor(s.turn / 4), 2 + (r() < .4)]; this.evShips(e); this.aidFleet(e); e.n0 = e.v.length; }
-    if (k === 'shore') { e.n0 = e.n = n; e.m = n / RATE[s.lv]; }
-    if (k === 'drone') { e.m = 8 + Math.floor(r() * 5) + Math.floor(s.turn / 3); e.n0 = e.n = lvN(e.m, s.lv); }
-    if (k === 'bm') { const B = ['hualien', 'hsinchu', 'taichung'], w = b => Object.entries(s.units).reduce((a, [u, x]) => a + (x.at === b && !this.C.units[u].sea ? x.n : 0), 0); e.base = B.sort((a, b) => w(b) - w(a))[0]; if (s.chip === 100 && r() < .45) { e.chip = 1; e.base = 'hsinchu'; } e.z = { hualien: 'south', hsinchu: 'north', taichung: 'penghu' }[e.base]; e.m = 4 + Math.floor(r() * 3); e.n0 = e.n = lvN(e.m, s.lv); }
+    if (k === 'fleet') { e.sup = 0; e.m = [3 + Math.floor(s.turn / 4), 2 + (r() < .4)]; this.redSend(e); this.evShips(e); this.aidFleet(e); e.n0 = e.v.length; }
+    if (k === 'shore') { e.n0 = e.n = n; e.m = n / RATE[s.lv]; this.redSend(e); e.n0 = e.n; }
+    if (k === 'drone') { e.m = 8 + Math.floor(r() * 5) + Math.floor(s.turn / 3); this.redSend(e); e.n0 = e.n = lvN(e.m, s.lv); this.redLim(e); }
+    if (k === 'bm') { const B = ['hualien', 'hsinchu', 'taichung'], w = b => Object.entries(s.units).reduce((a, [u, x]) => a + (x.at === b && !this.C.units[u].sea ? x.n : 0), 0); e.base = B.sort((a, b) => w(b) - w(a))[0]; if (s.chip === 100 && r() < .45) { e.chip = 1; e.base = 'hsinchu'; } e.z = { hualien: 'south', hsinchu: 'north', taichung: 'penghu' }[e.base]; e.m = 4 + Math.floor(r() * 3); e.n0 = e.n = lvN(e.m, s.lv); this.redLim(e); }
     if (k === 'fish') { const pick = (a, n) => { a = [...a]; const o = []; while (n--) o.push(a.splice(Math.floor(r() * a.length), 1)[0]); return o; }; e.b = Array.from({ length: 8 }, () => { const t = +(r() < .42), bad = t ? 2 + (r() < .4) : +(r() < .5); return { t, c: pick([...pick([0, 1, 2, 3, 4], bad), ...pick([5, 6, 7, 8], 3 - bad)], 3), k: 1, st: 0 }; }); if (!e.b.some(b => b.t)) Object.assign(e.b[3], { t: 1, c: [0, 1, 8] }); e.n0 = 8; e.scan = 2; e.cg = 2; }
   },
   // 登陸艦隊的編組：l 登陸艦、e 護衛艦
-  evShips(e) { const [l, x] = e.m, lv = this.s.lv, n = lvN(l + x, lv), L = Math.min(n - 1, lvN(l, lv)); e.v = [...Array(L).fill('l'), ...Array(n - L).fill('e')].map(t => ({ t, hp: 2 })); },
+  evShips(e) { const [l, x] = e.m, lv = this.s.lv, n = lvN(l + x, lv), L = Math.min(n - 1, lvN(l, lv)); e.v = [...Array(L).fill('l'), ...Array(n - L).fill('e')].map(t => ({ t, hp: 2 })); this.redLim(e); },
   // 難度換了，還沒開打的事件重算數量
-  evFit(e) { if (e.m == null) return; if (e.k === 'fleet') { this.evShips(e); if (e.usn) this.aidCut(e); e.n0 = e.v.length; } else if (e.n !== undefined) e.n0 = e.n = lvN(e.m, this.s.lv); },
+  evFit(e) { if (e.m == null) return; if (e.k === 'fleet') { this.evShips(e); if (e.usn) this.aidCut(e); e.n0 = e.v.length; } else if (e.n !== undefined) { e.n0 = e.n = lvN(e.m, this.s.lv); this.redLim(e); } },
   // 漁船：scan 無人機靠近看、board 海巡登檢、jam 干擾通訊、hit 無人機攻擊。st：1 已放行、2 已逼退、3 失去作用、4 遭擊中
   fish(a, ids = []) {
     const s = this.s, e = s.ev; if (e?.k !== 'fish') return null; const L = ids.map(i => e.b[i]).filter(b => b && !b.st), o = { a, n: L.length, ok: 0, civ: 0 };
@@ -118,9 +120,10 @@ export const Hog = {
   },
   evEnd() {
     const s = this.s, e = s.ev; if (!e) return; const Z = this.C.zones[e.z], hurt = n => Math.round(n * ({ shield: .6, porcupine: 1.2 }[s.doc] || 1) * (this.has('evac') ? .5 : 1)), add = (z, d) => { s.zones[z] = clamp(s.zones[z] + d, 0, 100); }, U = this.usedText(e), use = U ? `用掉${U}。` : ''; let win, t, d; s.ev = null;
-    if (e.k === 'fleet') { const L = e.v.filter(v => v.t === 'l'), sk = L.filter(v => !v.hp).length, lk = L.length - sk, es = e.v.filter(v => v.t === 'e' && !v.hp).length; s.fl.sunk += sk; s.fl.leak += lk; win = lk <= sk; add(e.z, win ? s.doc === 'porcupine' ? 11 : 6 : -4 - lk); const us = s.doc === 'porcupine' ? this.usSoon(sk, 9) : 0; s.fl.guide = 0; s.amb = 0; t = win ? '擋下登陸艦隊' : '登陸艦隊突破'; d = `擊沉登陸艦 ${sk} 艘、護衛艦 ${es} 艘，${lk} 艘抵達近岸。${use}${lk ? '載著兩棲戰車搶灘。' : ''}${us ? `美軍早到 ${us} 小時。` : ''}`; if (lk) s.evp = { k: 'shore', z: e.z, n: Math.min(10, 2 + lk * 2) }; }
-    if (e.k === 'shore') { const k = e.n0 - e.n; win = e.n <= e.n0 * .34; add(e.z, win ? 3 : -2 * e.n); if (win) s.fl.leak = Math.max(0, s.fl.leak - 1); t = win ? '守住灘頭' : '敵軍佔住灘頭'; d = `擊毀登陸車 ${k} 輛${e.n ? `，${e.n} 輛${win ? '退回海上' : '站穩灘頭'}` : ''}${e.vl ? `，我方損失裝甲車輛 ${e.vl} 輛` : ''}。${use}`; }
-    if (e.k === 'drone') { win = e.n <= e.n0 * .3; add(e.z, win ? 5 : -hurt(Math.min(12, Math.ceil(e.n * 1.3)))); const k = Z.sam, x = Math.min(s.sam[k], Math.floor(e.n / 2)); s.sam[k] -= x; t = win ? '擊退無人機群' : '無人機群突破'; d = `擊落 ${e.n0 - e.n} 架，${e.n} 架突破${x ? `，毀損天弓 ${x} 枚` : ''}。${use}`; }
+    if (e.k === 'fleet') { const L = e.v.filter(v => v.t === 'l'), sk = L.filter(v => !v.hp).length, lk = L.length - sk, es = e.v.filter(v => v.t === 'e' && !v.hp).length; s.fl.sunk += sk; s.fl.leak += lk; win = lk <= sk; add(e.z, win ? s.doc === 'porcupine' ? 11 : 6 : -4 - lk); const us = s.doc === 'porcupine' ? this.usSoon(sk, 9) : 0, P = this.redPay(e, win), nm = e.fe ? '渡輪' : '登陸艦'; s.fl.guide = 0; s.amb = 0; t = win ? `擋下${nm}隊` : `${nm}隊突破`; d = `擊沉${nm} ${sk} 艘、護衛艦 ${es} 艘，${lk} 艘抵達近岸。${P}${use}${lk ? '載著兩棲戰車搶灘。' : ''}${us ? `美軍早到 ${us} 小時。` : ''}`; if (lk) s.evp = { k: 'shore', z: e.z, n: Math.min(10, 2 + lk * 2) }; }
+    if (e.k === 'shore') { this.redPay(e); const k = e.n0 - e.n; win = e.n <= e.n0 * .34; add(e.z, win ? 3 : -2 * e.n); if (win) s.fl.leak = Math.max(0, s.fl.leak - 1); t = win ? '守住灘頭' : '敵軍佔住灘頭'; d = `擊毀登陸車 ${k} 輛${e.n ? `，${e.n} 輛${win ? '退回海上' : '站穩灘頭'}` : ''}${e.vl ? `，我方損失裝甲車輛 ${e.vl} 輛` : ''}。${use}`; }
+    if (e.k === 'drone') { this.redPay(e); win = e.n <= e.n0 * .3; add(e.z, win ? 5 : -hurt(Math.min(12, Math.ceil(e.n * (e.cj ? 2 : 1.3))))); const k = Z.sam, x = Math.min(s.sam[k], Math.floor(e.n / 2)); s.sam[k] -= x; const Q = e.cj ? '枚' : '架'; t = e.cj ? win ? '擋下長劍-10' : '長劍-10 突破' : win ? '擊退無人機群' : '無人機群突破'; d = `擊落 ${e.n0 - e.n} ${Q}，${e.n} ${Q}突破${x ? `，毀損天弓 ${x} 枚` : ''}。${use}`; }
+    if (e.k === 'bm') this.redPay(e);
     if (e.k === 'bm' && e.chip) { win = e.n <= 1; const h = e.n; if (h) { s.chip = Math.max(10, 100 - h * 18); s.supply = Math.max(0, s.supply - 1); s.hours += 3; } add(e.z, win ? 4 : -hurt(8)); t = h ? '新竹科學園區遇襲' : '守住新竹科學園區'; d = `攔截 ${e.n0 - h} 枚，${h} 枚落地。${h ? `晶片產能剩 ${s.chip}%，全球供應鏈中斷，聯軍調度延後 3 小時，補給 -1。` : '晶片供應沒有中斷。'}${use}`; }
     else if (e.k === 'bm') { const T = Object.keys(s.units).filter(k => s.units[k].at === e.base && !this.C.units[k].sea && s.units[k].n > 0); let lost = 0; for (let i = 0; i < e.n; i++) if (!e.dis && T.length && this.rnd() < (this.has('fix') ? .2 : .45)) { const u = s.units[T[Math.floor(this.rnd() * T.length)]]; if (u.n > 1) { u.n--; lost++; s.blueLost++; } } win = e.n <= 1; const sp = e.n > 1 && s.supply > 0; if (sp) s.supply--; if (!win) add(e.z, -hurt(2 * e.n)); else add(e.z, 3); t = `${this.C.bases[e.base][0]}基地${win ? '擋下彈道飛彈' : '遭彈道飛彈命中'}`; d = `攔截 ${e.n0 - e.n} 枚，${e.n} 枚落地${lost ? `，地面損失戰機 ${lost} 架` : e.dis ? '，戰機已疏散' : ''}${sp ? '，補給 -1' : ''}。${use}`; }
     if (e.k === 'fish') { const m = e.b.filter(b => b.t), left = m.filter(b => !b.st).length, civ = e.civ || 0; s.fl.guide = Math.min(4, left); win = left <= 1 && !civ; add(e.z, win ? 5 : -2 * left); if (civ) { s.hours += 3 * civ; for (const z in s.zones) add(z, -3 * civ); } t = civ ? '誤擊平民漁船' : win ? '識破偽裝漁船' : '偽裝漁船混入近海'; d = `${m.length} 艘偽裝船，處置 ${m.length - left} 艘。${civ ? `誤擊 ${civ} 艘漁船，聯軍延後 ${3 * civ} 小時，三個空域 -${3 * civ}。` : ''}${left ? '剩下的會替登陸艦隊指路。' : ''}${use}`; }
