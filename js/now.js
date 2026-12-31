@@ -41,6 +41,7 @@ export function land(s, root, touch) {
   const k = put(root, touch), go = (t, b) => show(t, b?.b), N = s.near, f = k('fire'), g = k('gun', 1); if (f.b && !f.b.hidden) gate(f.b, { d: N?.d, rng: s.rng, lock: s.lock, ammo: s.ammo, cd: s.cd, re: s.re, sol: s.type === 'tank' }); if (s.inc && s.cm > 0) { const c = k('cm'); return go(`飛彈來襲，${c.s}`, c); }
   if (s.type === 'sam' || s.type === 'loiter') { if (s.lock >= 1) return s.type === 'loiter' ? go(`對準了，${f.s}俯衝`, f) : s.ammo < 1 ? s.gun && N && N.d < s.gun ? go(`飛彈用完，${g.s}`, g) : go('飛彈用完，等補充') : s.cd > 0 ? go('裝填中') : go(`打得到，${f.s}`, f); if (s.lock > 0) return go('鎖定中，不要移開'); }
   else if (s.sol) return !s.main ? go(`打得到，${g.s}`, g) : s.ammo < 1 ? go(`砲彈用完，${g.s}`, g) : s.re ? go(`補彈中 ${Math.ceil(s.cd)} 秒，${g.s}`, g) : go(`打得到，${f.s}`, f);
+  if (s.no && N && N.d <= s.rng) return go('被土坡擋住，換個位置');
   if (!N) return hide(); const y = N.yaw, tank = s.type === 'tank' || s.type === 'ifv'; if (N.d > s.rng) return go(tank ? `太遠，${far(N.d, s.rng)}，往前開` : s.type === 'loiter' ? `太遠，${far(N.d, s.rng)}` : `太遠，${far(N.d, s.rng)}，等它飛近`);
   if (Math.abs(y) > (tank ? .025 : .05)) return go(`${N.n}在${side(y)}邊，${tank && touch ? '手指往' + side(y) + '滑' : '往' + side(y) + '轉'}`); return go(N.pitch > .025 ? `往上${tank && touch ? '滑' : ''}一點` : N.pitch < -.025 ? `往下${tank && touch ? '滑' : ''}一點` : `對準${N.n}`);
 }

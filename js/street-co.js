@@ -3,7 +3,7 @@ import { StreetSim, MAG } from './street-sim.js';
 import { ST, CITY } from './street-map.js';
 export const SK = ['b1', 'b2', 'b3'], PICK1 = 14, PICK = 10;
 // 真人比電腦隊友會打，人越多敵兵越強：[準度, 同時開火多幾人, 要打中幾發的倍數, 傷害]。用 tests/streetco.mjs 調
-const TUNE = { dadao: { mid: .66 }, tyst: { mid: .85, hard: .68 }, tyap: { mid: .85, hard: .82 } };
+const TUNE = { dadao: { mid: .66 }, tyst: { mid: .85, hard: .68 }, raohe: { mid: .84, hard: .9 }, tyap: { mid: .85, hard: .82 } };
 export const CO = { easy: [0, [.9, 0, 1, 1], [1.3, 1, 1.5, 1.3], [1.6, 2, 2.1, 1.7]], mid: [0, [.92, 0, 1, 1], [1.4, 2, 1.5, 1.3], [1.75, 3, 2.45, 1.85]], hard: [0, [.95, 0, 1, 1], [1.45, 2, 1.55, 1.35], [1.65, 3, 2.2, 1.65]] };
 if (globalThis.process?.env?.CO) { const v = JSON.parse(process.env.CO); for (const k in CO) for (const n of [2, 3]) CO[k][n] = v[n - 2]; }
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, num = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), STS = ['off', 'run', 'cov', 'aim', 'fire', 'mel', 'down', 'in'], MS = ['ok', 'down', 'safe', 'lost', 'you'];

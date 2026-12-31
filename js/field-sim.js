@@ -5,6 +5,7 @@ import { ARSENAL, SUPPORT, CREW } from './arsenal.js';
 import { active, DUEL, REGIONAL, GLOBAL, widen } from './intervention.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
+const LOW = 1.2;
 export const FAR = -4600, LINE = 1250, TIME = 300, NEED = 5;
 export function ground(x, z) {
   const far = z < FAR / 2, d = (far ? FAR - z : z) + (vn(x * .004, far ? 9 : 3) - .5) * 90, n = vn(x * .0042, z * .0042) * .6 + vn(x * .013 + 7, z * .013) * .28 + vn(x * .04, z * .04) * .12;
@@ -38,9 +39,9 @@ export const WLV = {
 };
 // 守灘戰車戰難度：me 隊友傷害、foe 敵車傷害、hurt 玩家受傷、more 後面幾波多來幾成、t99 上岸的 99A 戰車、at 反戰車飛彈間隔、hp 敵車耐打、gap 後面幾波隔幾秒；w wf wm wa 是寬灘頭（守軍集中不起來）時各項的倍率
 export const TLV = {
-  easy: { me: .27, foe: 1.6, hurt: 1.4, more: 2.4, t99: 1, tw: 0, at: 11, hp: 1.2, gap: 9, w: .25, wf: .75, wm: 1.5, wa: 1.3 },
-  mid: { me: .4, foe: 1.5, hurt: 1.8, more: 1.2, t99: 1, tw: 1, at: 11, hp: 1.15, gap: 14, w: 0, wf: .53, wm: 2, wa: 2 },
-  hard: { me: .4, foe: 1.5, hurt: 1.7, more: .8, t99: 1, tw: 1, at: 8, hp: 1.2, gap: 13, w: 0, wf: .52, wm: 2.1, wa: 2.4 }
+  easy: { me: .27, foe: 2.2, hurt: 2.1, more: 2.4, t99: 1, tw: 0, at: 11, hp: 1.9, gap: 9, w: .25, wf: .87, wm: 1.5, wa: 1.3 },
+  mid: { me: .4, foe: 1.85, hurt: 2.15, more: 1.2, t99: 1, tw: 1, at: 11, hp: 1.9, gap: 14, w: 0, wf: .78, wm: 2, wa: 2 },
+  hard: { me: .4, foe: 1.8, hurt: 2, more: .8, t99: 1, tw: 1, at: 8, hp: 1.9, gap: 13, w: 0, wf: .92, wm: 2.1, wa: 2.4 }
 };
 if (globalThis.process?.env?.TLV) for (const [l, o] of Object.entries(JSON.parse(process.env.TLV))) Object.assign(TLV[l], o);
 // 玩家的戰車：砲塔待發架打完才要停下來補彈（mag 發），中間只隔裝一發的時間
@@ -122,7 +123,10 @@ export class FieldSim {
     return { ok: false, why: 'none' };
   }
   // 射控：準星 1.8 度內有敵人就自動算提前量與仰角
-  solve(u) { const f = dirOf(u.az, u.el); let b = null, bc = .9995; for (const e of this.units) if (!e.dead && e.faction !== u.faction && !isAir(e) && e.type !== 'sub') { const dx = e.x - u.x, dy = e.y - u.y - 1.2, dz = e.z - u.z, d = hyp(dx, dy, dz), c = (dx * f[0] + dy * f[1] + dz * f[2]) / d; if (d < 2200 && c > bc) { bc = c; b = { e, d }; } } if (!b) return { az: u.az, el: u.el, t: null }; const e = b.e, tt = b.d / 760, x = e.x + (e.vx || 0) * tt - u.x, z = e.z + (e.vz || 0) * tt - u.z, h = hyp(x, z); return { az: Math.atan2(-x, -z), el: Math.atan2(e.y - u.y - .9, h) + 4.9 * h / 760 ** 2, t: e.id, d: b.d }; }
+  solve(u) { const f = dirOf(u.az, u.el); let b = null, bc = .9995; for (const e of this.units) if (!e.dead && e.faction !== u.faction && !isAir(e) && e.type !== 'sub') { const dx = e.x - u.x, dy = e.y - u.y - 1.2, dz = e.z - u.z, d = hyp(dx, dy, dz), c = (dx * f[0] + dy * f[1] + dz * f[2]) / d; if (d < 2200 && c > bc) { bc = c; b = { e, d }; } } if (!b) return { az: u.az, el: u.el, t: null }; const e = b.e, tt = b.d / 760, x = e.x + (e.vx || 0) * tt - u.x, z = e.z + (e.vz || 0) * tt - u.z, h = hyp(x, z); // 瞄車身，被小土坡擋到就瞄高一點；還是過不去就是真的擋住（no）
+    const ey = isAir(e) || e.swim || !e.v ? e.y : e.y + this.gd(u.x + x, u.z + z) - this.gd(e.x, e.z), az = Math.atan2(-x, -z), dr = 4.9 * h / 760 ** 2, R = [1.5, 2.6, 3.3]; let el = 0, no = 1; for (const a of R) { el = Math.atan2(ey - u.y - 2.4 + a, h) + dr; if (this.path(u, az, el, h - this.D(e).r - 2)) { no = 0; break; } } if (no) el = Math.atan2(ey - u.y - .9, h) + dr; return { az, el, t: no ? null : e.id, d: b.d, no }; }
+  // 砲彈一路有沒有高過地面；自己的砲彈擦過小土坡（LOW 公尺內）不算撞到
+  path(u, az, el, h) { const fx = -Math.sin(az), fz = -Math.cos(az), k = Math.tan(el), s = Math.max(12, h / 36); for (let i = 16; i < h; i += s) if (u.y + 2.4 + k * i - 4.9 * (i / 760) ** 2 < Math.max(0, this.gd(u.x + fx * i, u.z + fz * i)) - LOW + .2) return false; return true; }
   shell(u, az, el) { const D = this.D(u), f = dirOf(az, el); u.msl--; u.recoil = this.t; const s = { id: ++this.id, k: 'shell', own: u.id, by: u.ctl, fac: u.faction, x: u.x + f[0] * 8, y: u.y + 2.4 + f[1] * 8, z: u.z + f[2] * 8, dx: f[0] * 760, dy: f[1] * 760, dz: f[2] * 760, dmg: D.dmg, n: D.w, t: 0, life: 4 }; this.shots.push(s); this.emit('cannon', { u: u.id, x: s.x, y: s.y, z: s.z, dx: f[0], dy: f[1], dz: f[2] }); }
   // 機砲：沿瞄準方向找最近的敵人，附一點輔助
   gun(u, f, { range, dmg, spread = .0035, assist = .9975, ap = 0 }) {
@@ -225,8 +229,8 @@ export class FieldSim {
     if (u.faction === 'RED' && u.z > LINE) { this.breach++; u.dead = true; u.deadT = this.t; this.emit('breach', { u: u.id, n: this.breach }); if (u.ctl) { const P = this.players[u.ctl]; P.unit = null; P.dead = 1.2; } }
   }
   shotsStep(dt) {
-    for (const m of this.shots) { m.t += dt; if (m.t > m.life) { m.x_ = 1; if (m.tor) this.torR(m, 0); continue; }
-      if (m.k === 'shell') { m.dy -= 9.8 * dt; const n = 3; for (let i = 0; i < n && !m.x_; i++) { m.x += m.dx * dt / n; m.y += m.dy * dt / n; m.z += m.dz * dt / n; for (const e of this.units) if (!e.dead && e.faction !== m.fac && !isAir(e) && e.type !== 'sub') { const D = this.D(e), dx = m.x - e.x, dz = m.z - e.z, R = D.r; if (dx * dx + dz * dz < R * R + 9 && m.y > e.y - 1 && m.y < e.y + (e.type === 'ship' ? 14 : e.type === 'sam' ? 8 : 3.6)) { const f = dirOf(e.yaw, 0), back = (m.dx * f[0] + m.dz * f[2]) / 760; this.hurt(e, m.dmg * (e.type === 'tank' ? back > .5 ? 1.6 : back > -.5 ? 1.15 : .85 : 1.3), this.src(m), m.n); this.emit('boom', { x: m.x, y: m.y, z: m.z, s: .55 }); m.x_ = 1; break; } } if (!m.x_ && m.y < Math.max(0, this.gd(m.x, m.z))) { this.emit('dust', { x: m.x, y: m.y, z: m.z, w: this.gd(m.x, m.z) < 0 }); this.boom(m.x, m.y, m.z, 0.01, m.fac, 14, 7, this.src(m), m.n); m.x_ = 1; } } continue; }
+    for (const m of this.shots) { m.t += dt; if (m.t > m.life) { m.x_ = 1; if (m.tor) this.torR(m, 0); else if (m.k === 'shell') this.shR(m, null, null); continue; }
+      if (m.k === 'shell') { m.dy -= 9.8 * dt; const n = m.by ? Math.max(3, Math.ceil(dt * 130)) : 3, lo = m.by ? LOW : 0; for (let i = 0; i < n && !m.x_; i++) { m.x += m.dx * dt / n; m.y += m.dy * dt / n; m.z += m.dz * dt / n; for (const e of this.units) if (!e.dead && e.faction !== m.fac && !isAir(e) && e.type !== 'sub') { const D = this.D(e), dx = m.x - e.x, dz = m.z - e.z, R = D.r; if (dx * dx + dz * dz < R * R + 9 && m.y > e.y - 1 && m.y < e.y + (e.type === 'ship' ? 14 : e.type === 'sam' ? 8 : 3.6)) { const f = dirOf(e.yaw, 0), back = (m.dx * f[0] + m.dz * f[2]) / 760; this.hurt(e, m.dmg * (e.type === 'tank' ? back > .5 ? 1.6 : back > -.5 ? 1.15 : .85 : 1.3), this.src(m), m.n); this.emit('boom', { x: m.x, y: m.y, z: m.z, s: .55 }); m.x_ = 1; this.shR(m, e); break; } } if (!m.x_ && m.y < Math.max(0, this.gd(m.x, m.z)) - lo) { this.emit('dust', { x: m.x, y: m.y, z: m.z, w: this.gd(m.x, m.z) < 0 }); { const q = this.close(m), h = q?.hp; this.boom(m.x, m.y, m.z, 0.01, m.fac, 14, 7, this.src(m), m.n); this.shR(m, q && q.hp < h ? q : null, q); } m.x_ = 1; } } continue; }
       if (m.tor) { this.torp(m, dt); continue; }
       m.s = Math.min(m.max, m.s + 340 * dt); const T = this.U(m.tgt); if (m.at && T?.smoke > 0) m.lost = 1; if (T && !m.lost) { const ux = T.x - m.x, uy = T.y + (isAir(T) ? 0 : 3) - m.y, uz = T.z - m.z, d = hyp(ux, uy, uz), ld = d / m.s * .85; let wx = ux + (T.vx || 0) * ld, wy = uy + (isAir(T) ? (T.vy || 0) * ld : 0) + (m.agm && d > 420 ? (d - 420) * .1 : 0), wz = uz + (T.vz || 0) * ld; const w = hyp(wx, wy, wz) || 1; wx /= w; wy /= w; wz /= w; const c = clamp(m.dx * wx + m.dy * wy + m.dz * wz, -1, 1), a = Math.acos(c), mx = (T.ctl ? this.dog ? 1.5 : 1.05 : isAir(T) ? 2.1 : 2.4) * (m.t < .35 ? .4 : 1) * dt, k = a < 1e-3 ? 1 : Math.min(1, mx / a); m.dx += (wx - m.dx) * k; m.dy += (wy - m.dy) * k; m.dz += (wz - m.dz) * k; const l = hyp(m.dx, m.dy, m.dz); m.dx /= l; m.dy /= l; m.dz /= l; const jam = (m.fac === 'BLUE' && this.units.some(u => u.key === 'j16d' && !u.dead && hyp(u.x - m.x, u.z - m.z) < 1500) ? .035 : 0) + (m.fac === 'RED' && this.fxT.jamB > 0 ? .05 : 0); if (jam && this.rnd(0, 1) < jam * dt * 3) m.lost = 1; if (m.t > 1.4 && a > 1.6) m.lost = 1;
         if (d < this.D(T).r + 7 + m.s * dt * .6) { const p = T.type === 'missile' ? this.D(T).bm && !m.vsBM ? .2 : m.ic : T.type === 'jet' ? .82 : this.J && T.type === 'ship' ? .62 : T.type === 'sub' ? .7 : 1; if (this.rnd(0, 1) < p) { this.hurt(T, m.dmg * (T.type === 'tank' ? 1.1 : 1), this.src(m), m.n); this.emit('boom', { x: m.x, y: m.y, z: m.z, s: .7 }); m.x_ = 1; } else m.lost = 1; } }
@@ -239,6 +243,12 @@ export class FieldSim {
     m.x += m.dx * m.s * dt; m.z += m.dz * m.s * dt; if (this.gd(m.x, m.z) > -3) { this.emit('boom', { x: m.x, y: 1, z: m.z, s: .8 }); m.x_ = 1; this.torR(m, 2); }
   }
   // 魚雷的結果告訴發射的人：1 打中、0 沒追上、2 撞到淺灘、3 被誘餌引開
+  // 玩家主砲的結果：r 2 擊毀、1 打中、0 沒打中；w 沒打中的原因 1 太近 2 太遠 3 偏左 4 偏右；d 目標剩下的百分比
+  close(m) { let b = null, k = 400; if (m.by) for (const e of this.units) if (!e.dead && e.faction !== m.fac && !isAir(e) && e.type !== 'sub') { const d = hyp(e.x - m.x, e.z - m.z); if (d < k) { k = d; b = e; } } return b; }
+  shR(m, e, q) {
+    if (!m.by) return; let w = 0; if (!e && q) { const l = hyp(m.dx, m.dz) || 1, fx = m.dx / l, fz = m.dz / l, ax = m.x - q.x, az = m.z - q.z, f = ax * fx + az * fz, s = az * fx - ax * fz; w = Math.abs(s) > Math.abs(f) * .12 && Math.abs(s) > 4 ? s < 0 ? 3 : 4 : f < 0 ? 1 : 2; }
+    this.emit('shell', { p: m.by, r: e ? e.dead ? 2 : 1 : 0, w, u: e?.id || 0, n: e ? e.type === 'ifv' ? '登陸車' : e.type === 'tank' ? '戰車' : e.type === 'ship' ? '敵艦' : '飛彈車' : 0, d: e ? Math.ceil(Math.max(0, e.hp) / e.maxHp * 100) : 0, x: m.x, y: m.y, z: m.z });
+  }
   torR(m, r, T) { if (m.by) this.emit('torp', { p: m.by, r: !r && m.lost ? 3 : r, n: T ? this.D(T).name : 0, d: T ? Math.ceil(Math.max(0, T.hp) / T.maxHp * 100) : 0, x: m.x, y: 2, z: m.z }); }
   src(m) { return this.units.find(u => u.id === m.own) || { faction: m.fac, id: m.own, ctl: m.by }; }
 }
