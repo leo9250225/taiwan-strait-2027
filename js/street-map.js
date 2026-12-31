@@ -191,3 +191,8 @@ export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dik
   raohe: { n: '饒河街夜市', line: [['rhfy'], ['raohe', 'rhin'], ['rhg', 'rhx'], ['rhtem'], ['rhbd', 'rhbx'], ['rhsta']], own: ['twr', 'twa'], img: 'img/st_alley.webp', ez: EZ.raohe, dm: DM.raohe, al: ['敵軍小艇溯基隆河而上，靠近饒河街', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們從牌樓那頭進來了！守住這條街！」'], run: '撤回河邊' },
   tyap: { n: '桃園機場', line: [['apmrt'], ['apdep'], ['aphall']], own: ['twr', 'twa'], img: 'img/ap_mrt.webp', ez: EZ.tyap, dm: DM.tyap, sh: { hard: 2 }, al: ['敵軍衝進桃園機場航廈', '旅客請立刻往地下停車場避難，遠離玻璃。', '「他們要把運輸機降進來！守住捷運站，別讓他們進航廈！」'], run: '撤回跑道' },
   tyst: { n: '桃園車站周邊', line: [['tybr'], ['tyyp', 'tyjp'], ['tyjy', 'tyjmw', 'tyjmn'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tysta'], ['tyhos', 'tyhob']], own: ['twr', 'twa'], img: 'img/ty_br.webp', ez: EZ.tyst, dm: DM.tyst, sh: { hard: 2 }, al: ['敵軍從海岸推進到桃園市區', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們要搶火車站！守住跨鐵路橋！」'], run: '往海邊撤退' } };
+
+// 同一區相通的街，直接跑過去：[到哪裡, 按鈕在哪一邊（-1 左、1 右）, 轉多少（弧度，正的往左；0 是沿著同一條路）]
+export const LINK = { tyyp: [['tyjp', 1, -1]], tyjp: [['tyyp', -1, 1]], tyjy: [['tyjmw', 1, 0]], tyjmw: [['tyjy', -1, 0], ['tyjmn', 1, 0]], tyjmn: [['tyjmw', -1, 0]], dike: [['lane', 1, -1]], lane: [['dike', -1, 1]], road: [['ddapt', -1, 1]], ddapt: [['road', 1, -1]] };
+// 後退時跑得到的下一條街；屋頂、隔得很遠的地方不行
+export const near = (C, i) => { const a = ST[C.line[i]?.[0]], k = C.line[i + 1]?.[0]; return !k || a.roof || ST[k].roof || C === CITY.dadao && k === 'raohe' ? null : k; };

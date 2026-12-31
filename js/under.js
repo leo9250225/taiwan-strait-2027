@@ -32,7 +32,7 @@ class Under {
     for (const b of this.B) { for (let i = 0; i < b.n; i++) if (b.l[i] > 0) { if ((b.l[i] -= dt) <= 0) { b.a.setXYZ(i, 0, -999, 0); continue; } const f = Math.exp(-1.6 * dt), j = i * 3; b.v[j] *= f; b.v[j + 2] *= f; b.v[j + 1] += (3 - b.v[j + 1]) * (1 - f); b.a.setXYZ(i, b.a.getX(i) + b.v[j] * dt, b.a.getY(i) + b.v[j + 1] * dt, b.a.getZ(i) + b.v[j + 2] * dt); } b.a.needsUpdate = true; }
     // 鏡頭：先貼著魚雷側後方，快到時拉到側面把目標一起裝進來
     const q = o.r ? 1 : e, wd = Math.max(1, 1.9 / asp) * (o.r && o.r !== 'hit' ? 1.45 : 1), F = V(0, 0, 0).lerp(o.r === 'hit' ? S.clone() : o.r ? V((DC.x + S.x) / 2, 0, (DC.z + S.z) / 2) : p.clone().lerp(D, .45), 1); const cam = { from: F.clone().add(V(19 + q * 11, 4 + q * 1.5, 17 - q * 15).multiplyScalar(wd)), to: F, fov: 46 };
-    const tag = [[S, !o.r ? '潛艦' : o.r === 'hit' ? '打中潛艦' : '潛艦逃走', '#ff6a55', 5.5], ...(this.can.visible ? [[DC, '誘餌', '#ffd98a', 3]] : [[DC, '誘餌', '#ffd98a', 5]]), ...(T.visible ? [[T.position, '我的魚雷', '#7fd4ff', 2.6]] : [])]; return { own: this.s, ...cam, tag: tag.map(([a, t, c, h]) => ({ p: a.clone().add(V(0, h, 0)), t, c })) };
+    const tag = [[S, !o.r ? '潛艦' : o.r === 'hit' ? '打中潛艦' : '潛艦逃走', '#ff6a55', 5.5], ...(o.r === 'hit' ? [] : this.can.visible ? [[DC, '誘餌', '#ffd98a', 3]] : [[DC, '誘餌', '#ffd98a', 5]]), ...(T.visible ? [[T.position, '我的魚雷', '#7fd4ff', 2.6]] : [])]; return { own: this.s, ...cam, tag: tag.map(([a, t, c, h]) => ({ p: a.clone().add(V(0, h, 0)), t, c })) };
   }
 }
 export const UND = new Under();
