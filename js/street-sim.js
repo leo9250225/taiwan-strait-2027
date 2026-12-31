@@ -9,9 +9,9 @@ export const STUN = .45;
 if (globalThis.process?.env?.LVX) for (const [k, v] of Object.entries(JSON.parse(process.env.LVX))) Object.assign(LV[k], v);
 // 人數定勝敗：[敵兵人數, 打倒幾人守住, 我方倒幾人失守]；我方一班 6 人，你倒下由隊友接手
 export const HC = { easy: [10, 7, 5], mid: [15, 11, 4], hard: [20, 16, 3] }, TEAM = 6;
-export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 3.2;
+export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 3.2, CHAIN = 4;
 // 每一名玩家士兵自己的狀態。規則裡的 this.hp、this.px…… 都是「現在這一位」（this.A）的
-const ACT = ['hp', 'mag', 'rl', 'cd', 'heat', 'duck', 'w', 'lock', 'yaw', 'pit', 'inv', 'px', 'p', 'mv', 'stay', 'was', 'sw', 'mel', 'pz', 'tier', 'fw', 'ro', 'roc', 'rd', 'ox', 'lie', 'pe', 'dg', 'hid', 'flat'];
+const ACT = ['hp', 'mag', 'rl', 'cd', 'heat', 'duck', 'w', 'lock', 'yaw', 'pit', 'inv', 'px', 'p', 'mv', 'stay', 'was', 'sw', 'mel', 'pz', 'tier', 'fw', 'ro', 'roc', 'rn', 'rd', 'ox', 'lie', 'pe', 'dg', 'hid', 'flat'];
 export const DOWN = 10;
 // 分頭防守：兩個路口同時打。LF 是每個路口各自一份的狀態，換到另一個路口時整組換掉；倒下、打倒的人數兩邊一起算
 export const XT = 3, HOLD = 10;
@@ -97,9 +97,10 @@ export class StreetSim {
   // 跑位：換到左邊或右邊的掩體。跑的時候不能開火、容易中彈；到了以後，原本瞄準你的人要重新找你
   side(d) { const L = [...this.S.pos].sort((a, b) => a.x - b.x); return L[L.indexOf(this.p) + d]; }
   move(d) { const q = this.side(d); if (this.ph !== 'play' || this.mv || !q || this.duck > .9 && this.near()) return false; this.mv = q; this.stay = 0; this.say({ t: 'move', d }); return true; }
-  // 翻滾：往旁邊滾開，滾的時候很難打中，瞄準你的人要重新找你；ROLL 秒滾完，REST 秒後才能再滾
-  get canRoll() { return this.ph === 'play' && this.roc <= 0 && !this.mv && !this.fw && !this.near(); }
-  roll(d = 0) { if (!this.canRoll) return false; d = Math.sign(d) || (this.ox > 0 ? -1 : 1); if (d === this.ox) d = -d; this.ro = ROLL; this.roc = REST; this.rd = d; this.ox = this.ox ? 0 : d; this.stay = 0; this.say({ t: 'roll', d }); return true; }
+  // 翻滾：往旁邊滾開，滾的時候很難打中，瞄準你的人要重新找你；ROLL 秒滾完；按住可以連滾 CHAIN 次，之後休息 REST 秒
+  get chain() { return this.roc > 0 && this.rn < CHAIN && this.roc > REST - ROLL - .35; }
+  get canRoll() { return this.ph === 'play' && (this.roc <= 0 || this.chain) && !(this.ro > 0) && !this.mv && !this.fw && !this.near(); }
+  roll(d = 0) { if (!this.canRoll) return false; const c = this.chain; d = Math.sign(d) || (c ? this.rd : this.ox > 0 ? -1 : 1); const go = e => { const q = this.side(e); return q && !this.ox && Math.abs(q.x - this.px) < 3.2 ? q : null; }; if (d === this.ox) d = -d; const q = go(d); this.rn = c ? this.rn + 1 : 1; this.ro = ROLL; this.roc = REST; this.rd = d; if (q) { this.p = q; this.px = q.x; } else this.ox = this.ox ? 0 : d; this.stay = 0; this.say({ t: 'roll', d }); return true; }
   // 這一發對你還有幾成機會：趴下、蹲著打不到；探頭射擊、翻滾只露出一點
   get open() { return this.ro > 0 ? .1 : this.lie > .6 ? 0 : this.duck > .6 ? this.pe > 0 ? .35 : 0 : 1; }
   // 衝到面前的敵兵

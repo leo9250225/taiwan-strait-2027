@@ -17,8 +17,17 @@ const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion
 // k：tw 刺針射手、us 美軍陸戰隊、jp 陸上自衛隊觀測手、cn 解放軍陸戰隊；hold 固定一個視角（0 正斜面 1 側面 2 背面）
 const DIM = {};
 // 自己那名士兵：沿著人形描一圈細亮線
-const rimOf = m => { const c = m.clone(); c.alphaTest = 0; c.onBeforeCompile = q => { m.onBeforeCompile(q); q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-vec2 px=1./vec2(textureSize(map,0));float a0=diffuseColor.a,a1=0.;for(int i=0;i<12;i++){float t=float(i)*.5236;a1=max(a1,texture2D(map,vMapUv+vec2(cos(t),sin(t))*px*8.).a);}if(a0<.5&&a1<.5)discard;float rim=a0<.5?1.:0.;diffuseColor.a=1.;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(rim>.5)gl_FragColor=vec4(.36,.8,1.,1.);'); }; c.customProgramCacheKey = () => 'manrim'; return c; };
+// 槍和手臂可以跟著準心轉：gp 肩膀（轉軸）、gw 手臂從哪裡開始轉、gh 只轉腰以上、ga 轉多少（往上為正）
+export const GUN = { gp: { value: new THREE.Vector2() }, gw: { value: new THREE.Vector2(9, 10) }, gh: { value: new THREE.Vector2(9, 10) }, ga: { value: 0 } };
+// 照片裡的位置（像素）：肩、槍口、手臂起點與全轉、腰上緣與下緣
+const GPX = { 2: [1250, 138, 909, 138, 1197, 1135, 246, 300], 3: [1690, 335, 1483, 337, 1636, 1600, 425, 500] }, SHORT = .74;
+export function gunAt(k, n, a, set) {
+  const o = MEN[k], g = GPX[n], hh = Math.max(...o.u.map(u => u[2])), K = o.m / hh, u = o.u[n], X = x => (x - u[0] - u[3]) * K, Y = y => (o.h - 2 - y) * K, px = X(g[0]), py = Y(g[1]);
+  if (set) { GUN.gp.value.set(px, py); GUN.gw.value.set(X(g[4]), X(g[5])); GUN.gh.value.set(Y(g[7]), Y(g[6])); GUN.ga.value = a; } const mx = (X(g[2]) - px) * SHORT, my = Y(g[3]) - py; return [px, py, px + mx * Math.cos(a) + my * Math.sin(a), py - mx * Math.sin(a) + my * Math.cos(a)];
+}
+const rimOf = m => { const c = m.clone(); c.alphaTest = 0; c.onBeforeCompile = q => { m.onBeforeCompile(q); Object.assign(q.uniforms, GUN); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 gp,gw,gh;uniform float ga;').replace('#include <begin_vertex>', `#include <begin_vertex>
+float gk=smoothstep(0.,1.,(gw.x-position.x)/max(.001,gw.x-gw.y))*smoothstep(gh.x,gh.y,position.y);if(ga>-8.&&gk>0.){vec2 v=position.xy-gp;v.x*=mix(1.,${SHORT},gk);float t=ga*gk;transformed.xy=gp+vec2(v.x*cos(t)+v.y*sin(t),-v.x*sin(t)+v.y*cos(t));}`); q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+vec2 px=1./vec2(textureSize(map,0));float a0=diffuseColor.a,a1=0.;for(int i=0;i<12;i++){float t=float(i)*.5236;a1=max(a1,texture2D(map,vMapUv+vec2(cos(t),sin(t))*px*8.).a);}if(a0<.5&&a1<.5)discard;float rim=a0<.5?1.:0.;diffuseColor.a=1.;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(rim>.5)gl_FragColor=vec4(.36,.8,1.,1.);'); }; c.customProgramCacheKey = () => 'manrim2'; return c; };
 export function photoMan(k, x = 0, z = 0, a = 0, o = {}) {
   const r = new THREE.Group(), c = kit(k); r.position.set(x, 0, z); r.rotation.y = a; const f = new THREE.Group(); r.add(f); let V = [], cur = o.hold ?? 2;
   const turn = (_, __, cam) => {

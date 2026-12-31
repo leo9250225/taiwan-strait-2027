@@ -201,6 +201,8 @@ const CV = {
 for (const [k, S] of Object.entries(ST)) {
   const P = S.pos, c = P[0].c; if (P.length !== 3 || P[0].x || S.roof || S.lift || !CN[c] || !CV[k] && c !== 'jersey') continue;
   const q = S.cv = CV[k] ? CV[k].split('|').map(r => r.split(' ').map(x => x === '0' ? '' : x)) : [[c, c, c]], D = S.cd = c === 'jersey' && !CV[k] ? 2.9 : S.narrow || k === 'tyjmn' ? 1.6 : k === 'tyjmw' || k === 'tyjy' ? 1.2 : /^ty(yp|jp|jm|jc)/.test(k) ? 2.2 : 2.6;
+  // 路上大約只留三分之二：你會躲的前兩排留著，最遠一排只留中間，外圍只留最近的兩個。機場維持原狀
+  if (q[1] && !k.startsWith('ap')) q[2][0] = q[2][2] = q[3][2] = q[3][3] = '';
   P.forEach((p, i) => { const j = i === 0 ? 1 : p.x < 0 ? 0 : 2; if (p.own) return; p.n = CN[q[0][j]] || p.n; p.x = (j - 1) * D; });
 }
 const EZ = { dadao: { easy: 5, mid: 3, hard: 1.2 }, nst: { easy: 1, mid: 1.3, hard: 1.35 }, nlane: { easy: 2.6, mid: 2.4, hard: 1.8 }, tyap: { easy: 2.5, mid: 2.6, hard: 1.4 }, tyst: { easy: 4, mid: 6.5, hard: 2.2 }, raohe: { easy: 3.6, mid: 3.5, hard: 1.8 } };
