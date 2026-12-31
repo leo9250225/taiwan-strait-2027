@@ -52,3 +52,11 @@ export function covers(k, list, seed = 1) {
     const e = new THREE.Mesh(new THREE.PlaneGeometry(w + .5, 1.25).rotateX(-Math.PI / 2), shade()); e.position.set(cx, .014, cz + .04); e.rotation.y = rot; e.renderOrder = -1; S.add(e); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); S.add(new THREE.Mesh(g, mat(k))); return S;
 }
+
+// 街上原本就有的東西當掩體：機車、汽車、變電箱、花台、陶甕，從街景圖剪下來立在原地。[寬, 高]（公尺）
+const PROP = { motoa: [2.4, 1.2], motob: [2.3, 1.22], motod: [1.85, 1.13], car: [2, 1.38], box: [1.12, 1.18], pl: [2.5, 1.08], bush: [2.2, 1], jar: [1.05, .9] }, PT = {};
+const pm = (k, d) => PT[k] ||= (() => { const t = new THREE.TextureLoader().load(`img/cv_${k}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .06, side: 2 }); })();
+// list：[種類, x, z, 左右翻, 地面高]；dim 傍晚和晚上比較暗
+export function props(list, dim = 1) {
+  const S = new THREE.Group(); for (const [k, x, z, f, y = 0] of list) { const [w, h] = PROP[k], m = pm(k), o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); m.color.setScalar(1.05 * dim); o.position.set(x, y + h / 2 - .015, z); o.scale.x = f ? -1 : 1; o.renderOrder = 1 + (30 + z) * .01; S.add(o); const e = new THREE.Mesh(new THREE.PlaneGeometry(w + .35, 1.1).rotateX(-Math.PI / 2), shade()); e.position.set(x, y + .016, z + .02); e.renderOrder = -1; S.add(e); } return S;
+}
