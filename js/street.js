@@ -33,9 +33,9 @@ const tube = () => { const g = new THREE.Group(), a = new THREE.MeshStandardMate
 // 側滾：整個人繞著身體滾一圈
 const roll = (m, u, d) => { if (!(u > 0 && u < 1)) { m.position.y = 0; return; } const a = -d * Math.PI * 2 * u, h = .34; m.rotation.z = a; m.position.x = h * Math.sin(a); m.position.y = h * (1 - Math.cos(a)) + Math.sin(u * Math.PI) * .12; };
 // 起點的掩體：正面一排，前面幾段錯開擺，隊友各躲一段
-const CV = [[-.5, -5.2, .03, 4], [3.5, -5.45, -.1, 2], [-4.3, -5.45, .1, 2], [1.7, -9.25, -.06, 1.3], [-2, -9.85, .08, 1.3], [2.95, -11.45, -.05, 1.3], [-3.85, -11.25, .08, 1.3], [4.35, -8.45, -.1, 1.3]];
+const CV = [[-.5, -5.2, .03, 4], [3.5, -5.45, -.1, 2], [-4.3, -5.45, .1, 2], [1.3, -9.25, -.06, 1.3], [-2, -9.85, .08, 1.3], [2.95, -11.45, -.05, 1.3], [-3.85, -11.25, .08, 1.3], [4.35, -8.45, -.1, 1.3]];
 // 五名隊友站的位置：都離你遠一點，畫面上最大、有亮邊的那個就是你
-const MP = [[1.7, -8.4], [-2, -9], [2.9, -10.6], [-3.8, -10.4], [4.3, -7.6]], RIM = new THREE.MeshBasicMaterial({ color: '#5cc8ff', side: 2, toneMapped: false });
+const MP = [[1.3, -8.4], [-2, -9], [2.9, -10.6], [-3.8, -10.4], [4.3, -7.6]], RIM = new THREE.MeshBasicMaterial({ color: '#5cc8ff', side: 2, toneMapped: false });
 const $ = i => document.getElementById(i);
 
 export class Street {
