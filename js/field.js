@@ -169,9 +169,9 @@ export class Field {
   }
   // 軍艦：左搖桿開船，右半邊拖曳轉砲；放開手指，砲口自己靠向最近的目標
   // 左上角：自己主砲打中幾發、擊毀幾個，剛增加時放大一下
-  mine(T) { const q = this.stats, up = this.t - q.up < .9 ? ' up' : ''; return `<span class="my${up}">${T === 'tank' ? `打中 <b>${q.hits}</b>` : ''}擊毀 <b>${q.kills}</b></span>`; }
+  mine(T, st = '') { const q = this.stats, up = this.t - q.up < .9 ? ' up' : ''; return `<span class="my${up}" style="${st}">${T === 'tank' ? `打中 <b>${q.hits}</b>` : ''}擊毀 <b>${q.kills}</b></span>`; }
   // 直式：車體耐久放在「換載具」右邊、隊友名單上面
-  hbAt() { if (innerWidth >= innerHeight) return ''; if (!this.tb || this.tb[0] !== innerWidth) { const b = $('ftabs').getBoundingClientRect(), o = $('fobj').getBoundingClientRect(); if (!b.width) return ''; this.tb = [innerWidth, `position:absolute;left:${Math.round(b.right + 8 - o.left)}px;top:${Math.round(b.top - o.top)}px;`]; } return this.tb[1]; }
+  hbAt() { if (!this.joint && innerWidth >= innerHeight) return ''; if (!this.tb || this.tb[0] !== innerWidth) { const b = $('ftabs').getBoundingClientRect(), o = $('fobj').getBoundingClientRect(); if (!b.width) return ''; this.tb = [innerWidth, `position:absolute;left:${Math.round(b.right + 8 - o.left)}px;top:${Math.round(b.top - o.top)}px;`]; } return this.tb[1]; }
   // 隊友戰車名單：畫在「換載具」旁邊，編號加耐久條；打光就變灰
   mates(c, u) {
     if (this.team || this.joint || this.cfg?.net) return; const M = this.ml ||= new Map(); if (this.mls !== this.sim) { M.clear(); this.mls = this.sim; } for (const q of this.sim.units) if (q.faction === this.side && q !== u && !q.ctl && (q.type === 'tank' || q.type === 'ifv')) M.set(q.id, q); M.delete(u.id); if (!M.size) return;
@@ -308,7 +308,7 @@ export class Field {
   // 海陸空聯合作戰最上面：敵機、敵艦、敵戰車的確切數量
   scores(S, left, u) {
     this.posts(); const c = S.tally(), o = this.side === 'BLUE' ? 3 : 0, k = u ? clamp(u.hp / u.maxHp, 0, 1) : 0; if (!this.phn && c[6]) this.phase(this.phn = 1);
-    const h = `<p><span>敵機</span><b class="n">${c[o]}</b><span>敵艦</span><b class="n">${c[o + 1]}</b><span>敵戰車</span><b class="n">${c[o + 2]}</b>${S.M?.sea ? `<span>敵潛艦</span><b class="n">${c[o ? 8 : 7]}</b>` : ''}</p><p class="s"><span>${PHN[c[6]]}</span><span>突破 <b>${S.breach}/${S.need}</b></span><b>${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</b>${u && this.x.touch && u.type !== 'jet' ? `<span class="hb" style="--k:${Math.ceil(k * 100)}%;--c:${k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a'}">${{ sam: '陣地', ship: '艦體', sub: '艦體' }[u.type] || '車體'}<i></i>${Math.ceil(k * 100)}%</span>` : ''}</p>`; if (this.sc0 !== h) $('fobj').innerHTML = this.sc0 = h;
+    const h = `<p><span>敵機</span><b class="n">${c[o]}</b><span>敵艦</span><b class="n">${c[o + 1]}</b><span>敵戰車</span><b class="n">${c[o + 2]}</b>${S.M?.sea ? `<span>敵潛艦</span><b class="n">${c[o ? 8 : 7]}</b>` : ''}</p><p class="s"><span>${PHN[c[6]]}</span><span>突破 <b>${S.breach}/${S.need}</b></span><b>${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</b>${u && this.x.touch && u.type !== 'jet' ? `<span class="hb" style="--k:${Math.ceil(k * 100)}%;--c:${k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a'}">${{ sam: '陣地', ship: '艦體', sub: '艦體' }[u.type] || '車體'}<i></i>${Math.ceil(k * 100)}%</span>` : ''}${u ? this.mine(u.type, this.hbAt()) : ''}</p>`; if (this.sc0 !== h) $('fobj').innerHTML = this.sc0 = h;
   }
   // 下一步寫一句，該按的按鈕亮黃框
   next(u, D, inb) {
