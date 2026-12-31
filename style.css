@@ -1030,3 +1030,6 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 /* 自動瞄準：準心外面多四個綠角，鎖住敵兵時收緊；手動只有圓圈 */
 #str .sb{display:none;position:absolute;left:-40px;top:-40px;width:80px;height:80px;--c:#8ff5a4;background:linear-gradient(var(--c) 0 0) 0 0/16px 3px,linear-gradient(var(--c) 0 0) 0 0/3px 16px,linear-gradient(var(--c) 0 0) 100% 0/16px 3px,linear-gradient(var(--c) 0 0) 100% 0/3px 16px,linear-gradient(var(--c) 0 0) 0 100%/16px 3px,linear-gradient(var(--c) 0 0) 0 100%/3px 16px,linear-gradient(var(--c) 0 0) 100% 100%/16px 3px,linear-gradient(var(--c) 0 0) 100% 100%/3px 16px;background-repeat:no-repeat;opacity:.55;transition:transform .15s,opacity .15s}#str.au .sb{display:block}#str.lk .sb{transform:scale(.8);opacity:1}
 #sty{background:rgba(20,92,44,.82);border-color:#8ff5a4}#sty.m{background:rgba(8,20,30,.6);border-color:#ffd98a}
+
+.stn b.u,#sth .stn b.u{color:#7cc8ff}
+@media(max-width:380px){#sth .stn{font-size:13px}#sth .stn b{font-size:18px}#sts .stn{font-size:13.5px}}
