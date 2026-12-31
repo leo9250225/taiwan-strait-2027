@@ -193,6 +193,6 @@ export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dik
   tyst: { n: '桃園車站周邊', line: [['tybr'], ['tyyp', 'tyjp'], ['tyjy', 'tyjmw', 'tyjmn'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tysta'], ['tyhos', 'tyhob']], own: ['twr', 'twa'], img: 'img/ty_br.webp', ez: EZ.tyst, dm: DM.tyst, sh: { hard: 2 }, al: ['敵軍從海岸推進到桃園市區', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們要搶火車站！守住跨鐵路橋！」'], run: '往海邊撤退' } };
 
 // 同一區相通的街，直接跑過去：[到哪裡, 按鈕在哪一邊（-1 左、1 右）, 轉多少（弧度，正的往左；0 是沿著同一條路）]
-export const LINK = { tyyp: [['tyjp', 1, -1]], tyjp: [['tyyp', -1, 1]], tyjy: [['tyjmw', 1, 0]], tyjmw: [['tyjy', -1, 0], ['tyjmn', 1, 0]], tyjmn: [['tyjmw', -1, 0]], dike: [['lane', 1, -1]], lane: [['dike', -1, 1]], road: [['ddapt', -1, 1]], ddapt: [['road', 1, -1]] };
+export const LINK = { tyyp: [['tyjp', 1, -1]], tyjp: [['tyyp', -1, 1]], tyjy: [['tyjmw', 1, 0]], tyjmw: [['tyjy', -1, 0], ['tyjmn', 1, 0]], tyjmn: [['tyjmw', -1, 0]], dike: [['lane', 1, -1]], lane: [['dike', -1, 1]], road: [['ddapt', -1, 1]], ddapt: [['road', 1, -1]], raohe: [['rhin', 1, 0]], rhin: [['raohe', -1, 0]], rhg: [['rhx', 1, 0]], rhx: [['rhg', -1, 0]], rhbd: [['rhbx', 1, 0]], rhbx: [['rhbd', -1, 0]], tyold: [['tyshop', 1, -1]], tyshop: [['tyold', -1, 1]], tyhos: [['tyhob', 1, 0]], tyhob: [['tyhos', -1, 0]] };
 // 後退時跑得到的下一條街；屋頂、隔得很遠的地方不行
 export const near = (C, i) => { const a = ST[C.line[i]?.[0]], k = C.line[i + 1]?.[0]; return !k || a.roof || ST[k].roof || C === CITY.dadao && k === 'raohe' ? null : k; };
