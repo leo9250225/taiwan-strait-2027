@@ -5,11 +5,11 @@ export const RED = {
   dr: { n: '攻擊無人機', u: '架', st: 80, re: 4, d: '先來探路', img: 'img/u_loiterCN.webp' },
   df16: { n: '東風-16', u: '枚', st: 30, re: 1, d: '打機場、晶片廠', img: 'img/u_df16.webp' },
   cj10: { n: '長劍-10', u: '枚', st: 20, re: 1, d: '打雷達、陣地', img: 'img/u_cj10.webp' },
-  phl: { n: 'PHL-16 火箭', u: '枚', st: 40, re: 3, d: '掩護登陸' },
+  phl: { n: 'PHL-16 火箭', u: '枚', st: 40, re: 3, d: '掩護登陸', img: 'img/u_phl16.webp' },
   s071: { n: '071 登陸艦', u: '艘', st: 8, re: 0, d: '載戰車搶灘', img: 'img/u_s071.webp' },
-  s075: { n: '075 兩棲攻擊艦', u: '艘', st: 4, re: 0, d: '載直升機' },
+  s075: { n: '075 兩棲攻擊艦', u: '艘', st: 4, re: 0, d: '載直升機', img: 'img/u_s075.webp' },
   ferry: { n: '滾裝渡輪', u: '艘', st: 12, re: 1, d: '要有港口或水橋', img: 'img/u_ferry.webp' },
-  bridge: { n: '水橋駁船', u: '組', st: 2, re: 0, d: '沒港口也能卸載', set: 1 }
+  bridge: { n: '水橋駁船', u: '組', st: 2, re: 0, d: '沒港口也能卸載', set: 1, img: 'img/u_wbr.webp' }
 };
 // 失守後會被紅軍拿去卸載的港口：小戰場代號 → [名稱, 哪一片海域]
 export const PORTS = { tport: ['台中港', 'penghu'], kport: ['高雄港', 'south'], port: ['花蓮港', 'north'] };
@@ -46,7 +46,7 @@ export const RedMix = {
   },
   // 庫存數字只有紅軍玩家看得到；台灣這回合選了偵察，才有這四類的粗略情報：full 充足、low 不足、out 用盡
   get redSee() { return this.s.side === 'CN'; },
-  redIntel() { const r = this.s.rs; if (!r || !this.has('rec')) return null; return [['飛彈火箭', ['df16', 'cj10', 'phl'], 'df16'], ['無人機', ['dr'], 'dr'], ['登陸艦', ['s071', 's075'], 's071'], ['渡輪與水橋', ['ferry', 'bridge'], 'ferry']].map(([n, K, im]) => { const f = K.reduce((a, k) => a + r[k] / this.redCap(k), 0) / K.length; return { n, img: RED[im].img, st: f <= 0 ? 'out' : f < .5 ? 'low' : 'full' }; }); },
+  redIntel() { const r = this.s.rs; if (!r || !this.has('rec')) return null; return [['飛彈火箭', ['df16', 'cj10', 'phl'], 'phl'], ['無人機', ['dr'], 'dr'], ['登陸艦', ['s071', 's075'], 's075'], ['渡輪與水橋', ['ferry', 'bridge'], 'bridge']].map(([n, K, im]) => { const f = K.reduce((a, k) => a + r[k] / this.redCap(k), 0) / K.length; return { n, img: RED[im].img, st: f <= 0 ? 'out' : f < .5 ? 'low' : 'full' }; }); },
   /* ---------- 城市攻擊波 ---------- */
   // st：這一波所有小戰場的 [種類, 數量]。庫存不夠分，每一處就按比例少
   redWave(L) { const r = this.s.rs, o = {}; if (!r) return null; for (const [k, w] of Object.entries(OUT)) { const n = L.filter(q => q[0] === k).reduce((a, q) => a + q[1], 0); o[k] = n ? Math.min(1, r[w] / n) : 1; } o.heli = Math.round(3 * (1 - r.s075 / this.redCap('s075'))); o.fe = +this.redFerry; return o; },
