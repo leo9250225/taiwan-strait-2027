@@ -1032,4 +1032,9 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 #sty{background:rgba(20,92,44,.82);border-color:#8ff5a4}#sty.m{background:rgba(8,20,30,.6);border-color:#ffd98a}
 
 .stn b.u,#sth .stn b.u{color:#7cc8ff}
-@media(max-width:380px){#sth .stn{font-size:13px}#sth .stn b{font-size:18px}#sts .stn{font-size:13.5px}}
+@media(max-width:430px){#sth .stn{font-size:12.5px;padding:3px 7px}#sth .stn b{font-size:17px}#sts .stn{font-size:13.5px}}
+
+/* 自己的血條在頭上 */
+#stm u.me{margin-top:-24px}#stm u.me::after{display:none}#stm u>s{position:absolute;left:50%;top:calc(100% + 4px);width:76px;height:9px;margin-left:-38px;border-radius:5px;border:1.5px solid #fff;background:rgba(0,0,0,.72);overflow:hidden;text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}#stm u>s q{quotes:none;display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3bd07a,#8df0b4)}#stm u>s.y q{background:linear-gradient(90deg,#f0a020,#ffd27a)}#stm u>s.r q{background:linear-gradient(90deg,#e0250f,#ff6a4a)}#stm u.me>s.r{box-shadow:0 0 12px 3px #ff3b22;animation:hbr .7s infinite alternate}@keyframes hbr{to{box-shadow:0 0 3px 1px #ff3b22}}#stm u.dim{opacity:.38}#stm u.fr>s{width:52px;height:6px;margin-left:-26px;border-width:1px}
+#sth .stn{top:44px}#sth:has(.du) .stn{top:70px}
+@media(prefers-reduced-motion:reduce){#stm u.me>s.r{animation:none}}
