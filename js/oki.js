@@ -27,7 +27,7 @@ export const Oki = {
   okiChoose(side) { const o = this.s.oki; if (o?.st !== 'ask' || !['tw', 'jp', 'both'].includes(side)) return false; o.side = side; o.st = side === 'both' ? 'pick' : side; return true; },
   okiPick(f) { const o = this.s.oki; if (o?.st !== 'pick' || !['tw', 'jp'].includes(f)) return false; o.st = f; return true; },
   // 帶進戰場的兵力：分兵時各少一半
-  okiPacN() { return this.s.oki.side === 'both' ? 9 : 12; },
+  okiPacN() { return Math.ceil(this.s.oki.bm * (this.s.oki.side === 'both' ? 1.7 : 2.2)); },
   okiSortie(me) {
     const o = this.s.oki, half = o.side === 'both', jp = o.st === 'jp', C = this.C, n = lvN(jp ? 7 : 6, this.s.lv), need = Math.min(n, lvN(jp ? 5 : 4, this.s.lv)), types = Array.from({ length: need }, (_, i) => i % 3 === 2 ? jp ? 'j20' : C.red.j20.k : jp ? 'j16' : C.red.j16.k), k = jp ? 'f15ex' : this.s.units[me]?.n > 0 ? me : this.escort;
     return { me: k, n, need, types, held: 0, jets: jp ? half ? 2 : 4 : Math.min(half ? 2 : 4, this.s.units[k].n), sam: jp ? half ? 3 : 6 : this.s.sam.c, ships: jp ? 0 : 1, nav: jp ? 0 : 8, hours: this.s.hours, h: this.clock.h, tx: { jet: jp ? 'F-15EX' : C.units[k].n, sam: jp ? '愛國者三型' : C.sn, nav: '標準二型', ship: '舒普號' } };
@@ -92,7 +92,7 @@ export const OkiUI = {
   nhPlay(k) {
     const w = this.war, N = NAHA[k], lv = w.s.lv, n = w.nhN(k), end = win => { w.nhSet(k, win); this.nhBack(k); }; w.nhGo(k); this.save();
     const img = N.img, cap = `那霸　${N.n}`;
-    if (k === 'air') return this.away(img, cap, 2, { aa: { go: 1, w: 'pac3', kind: 'bm', n, n0: n, ammo: n + 4, where: '那霸機場', site: 'naha', nogun: 1 }, done: r => end(r.leak + (r.why === 'quit' || r.why === 'time' ? r.left : 0) <= 1) });
+    if (k === 'air') return this.away(img, cap, 2, { aa: { go: 1, w: 'pac3', kind: 'bm', n, n0: n, ammo: n * 2 + 1, where: '那霸機場', site: 'naha', nogun: 1 }, done: r => end(r.leak + (r.why === 'quit' || r.why === 'time' ? r.left : 0) <= 1) });
     if (k !== 'run') return this.away(img, cap, 2, { street: 1, city: N.city, n: 12, jav: 0, lv, h: w.clock.h, done: r => end(r ? r.win : w.rnd() * 100 < w.nhOdds(k)) });
     const jets = w.nhJets(), need = Math.min(n, lvN(4, lv)), q = { me: 'f15j', n, need, types: Array.from({ length: need }, (_, i) => i % 3 === 2 ? 'j20' : 'j16'), held: 0, jets, sam: 3, ships: 0, nav: 0, hours: w.s.hours, h: w.clock.h, tx: { jet: 'F-15J', sam: '愛國者三型', nav: '標準二型', ship: '' } };
     this.cutting = 1; this.glide(this.look(SPOT.nh, 3), .7); setTimeout(() => cut(document.body, img, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly({ ...this.okiMission(q, 'jp'), title: '那霸緊急起飛', wing: 'f15j', done: r => end(!!r.win) }); }, `F-15J ${jets} 架緊急起飛`, this.tag(2)), 380);

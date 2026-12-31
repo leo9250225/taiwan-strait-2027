@@ -54,11 +54,11 @@ export class AA {
   // 開打前選難度：總數一樣，差在一次衝過來幾架、隊友幫多少。記住上次選的
   brief() {
     const S = this.sim, k = this.c.kind, K = this.K, u = { bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', n = { air: '敵機', drone: this.c.cj ? '長劍-10' : '無人機', heli: '直升機', bm: '東風-16', fleet: '敵艦' }[k];
-    $('aal').innerHTML = `<header><h2>${n} <b>${S.n0}</b> ${u}</h2><p>${this.c.where ? `${this.c.where}　` : ''}${K.sea ? K.ship : K.n}</p>${pill('選好難度，按<b>開始迎戰</b>')}</header><div class="lb"><div id="aali" aria-live="polite"></div>${lever(this.lv)}</div><button class="lgo" data-go><b>開始迎戰</b></button>${this.pal()}`; this.info(); $('aal').hidden = false; $('aal').querySelector('.lgo').focus({ preventScroll: true });
+    $('aal').innerHTML = `<header><h2>${n} <b>${S.n0}</b> ${u}</h2><p>${this.c.where ? `${this.c.where}　` : ''}${K.sea ? K.ship : K.n}</p>${pill('選好難度，按<b>開始迎戰</b>')}<p class="aagl"></p></header><div class="lb"><div id="aali" aria-live="polite"></div>${lever(this.lv)}</div><button class="lgo" data-go><b>開始迎戰</b></button>${this.pal()}`; this.info(); $('aal').hidden = false; $('aal').querySelector('.lgo').focus({ preventScroll: true });
   }
   // 拉桿旁邊的說明，跟著難度變
   info() {
-    const S = this.sim, k = this.c.kind, K = this.K, air = k === 'air', lv = this.lv, L = LV[lv], near = !K.only && k !== 'bm', g = K.sea ? '方陣砲' : K.gunN.replace(/^[\d.]+ /, ''); $('aali').dataset.l = lv;
+    const S = this.sim, k = this.c.kind, K = this.K, air = k === 'air', lv = this.lv, L = LV[lv], near = !K.only && k !== 'bm', g = K.sea ? '方陣砲' : K.gunN.replace(/^[\d.]+ /, ''); $('aali').dataset.l = lv; { const p = $('aal').querySelector('.aagl'), T = this.mk0(lv), o = this.sim; this.sim = T; p.innerHTML = `${this.goal({ bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', 1)}${k === 'bm' ? '' : `<br>${K.sea ? '軍艦' : this.my}被打壞也算輸`}`; this.sim = o; }
     $('aali').innerHTML = `${air ? `<small>一次衝過來</small><strong>${Math.min(S.n0, L.cap)}<em>架</em></strong>` : `<small>敵人來得</small><strong class="w">${{ easy: '慢', mid: '快', hard: '又快又密' }[lv]}</strong>`}<span>${L.spot ? '隊友報目標' : '沒有隊友'}</span>${near ? `<span>${L.gun ? `隊友顧${g}` : `${g}自己操作`}</span>` : ''}`;
   }
   // 主線的戰鬥可以改成找朋友一起打
@@ -110,14 +110,22 @@ export class AA {
     if (e.t === 'over') { this.over = 3; this.hold = 0; this.banner(); this.hud(); }
   }
   result() { const S = this.sim, O = S.over; return { win: O.win, dead: O.why === 'dead', why: O.why, j16: S.kills.j16, j20: S.kills.j20, kills: S.kills.n, leak: S.leak, used: S.used, left: S.left, jams: S.jams || 0, hp: Math.ceil(S.hp), ships: S.foes.filter(e => e.F.ship).map(e => [e.vi, e.hp]) }; }
+  // 怎樣算贏、怎樣算輸：開戰前和戰鬥中都看得到。快守不住時改講最急的那一條
+  goal(u, pre) {
+    const S = this.sim, k = this.c.kind, K = this.K; if (!Array.isArray(S.goal) || S.goal.some(v => v !== null && !Number.isFinite(v))) return ''; const [a, b] = S.goal, g = n => `<b>${n}</b>`, r = n => `<b class="r">${n}</b>`, my = K.sea ? '軍艦' : this.my, sec = Math.max(0, Math.ceil(S.dur - S.t)), hurt = !pre && k !== 'bm' && S.hp < 35;
+    if (K.sup) return pre ? '讓護衛艦的雷達失效就成功' : '';
+    const v = { bm: '攔下', fleet: '擊沉' }[k] || '打下', win = a ? `${pre ? '' : '再'}${v} ${g(a)} ${k === 'fleet' ? '艘登陸艦' : u}就${k === 'fleet' ? '贏' : '守住'}` : '已經守住，撐到最後';
+    const lose = hurt ? `${my}快被打壞了` : b !== null ? b > 0 ? `${pre ? '' : '再'}放過 ${r(b)} ${u}就失守` : '放過太多，守不住了' : a ? pre ? `${r(sec)} 秒內沒做到就失守` : '時間到就失守' : '';
+    return !pre && b !== null && b <= 0 ? lose : `${win}${lose ? `${pre ? '　' : '｜'}${lose}` : ''}`;
+  }
   // 為什麼結束，一句話講清楚
   why(r, u) {
     const S = this.sim, k = this.c.kind, n = r.left, T = r.why === 'time'; if (r.why === 'quit') return '你下令撤出'; if (r.dead) return `被敵方飛彈擊中，${this.K.sea ? '軍艦' : '陣地'}無法再戰${n ? `，敵人還剩 ${n} ${u}` : ''}`;
-    if (k === 'air') return r.win ? n ? `敵機損失過半，剩下 ${n} 架掉頭撤退` : '敵機全部擊落' : `時間到，敵機投完彈返航，還有 ${n} 架沒打下來`;
+    if (k === 'air') return r.win ? n ? `敵機損失過半，剩下 ${n} 架掉頭撤退` : '敵機全部擊落' : `${S.dry > 1 ? '飛彈打完了' : '時間到，敵機投完彈返航'}，要打下 ${S.need} 架才守得住，只打下 ${r.kills} 架`;
     if (k === 'fleet') return this.K.sup ? S.ammo ? '護衛艦的雷達都處理完了' : '劍翔全部派出去了' : !n ? '敵艦全部擊沉' : !S.land ? `登陸艦都沉了，剩下 ${n} 艘護衛艦撤退` : !S.ammo ? `飛彈打完了，敵艦還剩 ${n} 艘` : `時間到，還有 ${n} 艘敵艦開到近岸`;
     const lk = r.leak + (r.why === 'clear' ? 0 : n), v = { bm: '落地', heli: '降落' }[k] || '突破'; return T ? `時間到，還有 ${n} ${u}沒擋下` : lk ? `這一波打完了，有 ${lk} ${u}${v}${r.win ? '，還在可承受範圍' : '，超過能承受的數量'}` : `這一波 ${S.n0} ${u}全部擋下`;
   }
-  banner() { const S = this.sim, r = this.result(), k = this.c.kind, u = { bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', h = r.dead ? this.K.sea ? '軍艦重創，退出戰場' : `${this.my}被毀` : k === 'air' ? r.win ? this.c.co && !this.K.sea ? '守住了，敵機退走' : '敵機退走了' : r.why === 'time' ? '敵機還在，先撤回' : '已撤出' : k === 'heli' ? r.why === 'quit' ? '已撤出' : r.leak + r.left ? `${r.leak + r.left} 架降落` : '機降全部擋下' : k === 'fleet' ? r.why === 'quit' ? '已撤出' : this.K.sup ? r.jams ? '護衛艦雷達被壓制' : '沒有壓制成功' : !r.left ? '登陸艦隊全數擊沉' : r.win ? '登陸艦隊潰散' : '登陸艦隊還在前進' : k === 'bm' ? r.leak ? `${r.leak} 枚落地` : '全部攔下' : r.win ? this.c.cj ? '長劍-10 都擋下了' : '無人機群擋下了' : `${r.leak + r.left} ${this.c.cj ? '枚' : '架'}突破`; const got = `${this.K.sup ? '壓制' : { bm: '攔下', fleet: '擊沉' }[k] || '擊落'}`, rows = [[got, `${this.K.sup ? r.jams : r.kills} ${u}`], ...(r.left ? [['還剩', `${r.left} ${u}`]] : []), ...(this.K.only || this.c.co ? [] : [[`用掉${this.K.uav ? '' : '飛彈'}`, `${r.used} ${this.K.uav ? this.K.sea ? '艘' : '架' : '枚'}`]])];
+  banner() { const S = this.sim, r = this.result(), k = this.c.kind, u = { bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', h = r.dead ? this.K.sea ? '軍艦重創，退出戰場' : `${this.my}被毀` : k === 'air' ? r.win ? this.c.co && !this.K.sea ? '守住了，敵機退走' : '敵機退走了' : r.why === 'time' ? '沒守住，敵機還在' : '已撤出' : k === 'heli' ? r.why === 'quit' ? '已撤出' : r.leak + r.left ? `${r.leak + r.left} 架降落` : '機降全部擋下' : k === 'fleet' ? r.why === 'quit' ? '已撤出' : this.K.sup ? r.jams ? '護衛艦雷達被壓制' : '沒有壓制成功' : !r.left ? '登陸艦隊全數擊沉' : r.win ? '登陸艦隊潰散' : '登陸艦隊還在前進' : k === 'bm' ? r.leak ? `${r.leak} 枚落地` : '全部攔下' : r.win ? this.c.cj ? '長劍-10 都擋下了' : '無人機群擋下了' : `${r.leak + r.left} ${this.c.cj ? '枚' : '架'}突破`; const got = `${this.K.sup ? '壓制' : { bm: '攔下', fleet: '擊沉' }[k] || '擊落'}`, rows = [[got, `${this.K.sup ? r.jams : r.kills} ${u}`], ...(r.left ? [['還剩', `${r.left} ${u}`]] : []), ...(this.K.only || this.c.co ? [] : [[`用掉${this.K.uav ? '' : '飛彈'}`, `${r.used} ${this.K.uav ? this.K.sea ? '艘' : '架' : '枚'}`]])];
     if (this.c.co || r.why === 'quit') { $('aae').innerHTML = `<b class="${r.win ? 'w' : 'l'}">${h}</b><span>${this.why(r, u)}</span>`; $('aae').hidden = false; } else { this.over = 1.1; this.card = { win: r.win, head: k === 'air' && r.win && !r.left ? '敵機全部擊落' : h, why: k === 'air' && r.win && !r.left ? '天空清空了，沒有漏掉任何一架' : this.why(r, u), rows }; } this.x.snd.tone(r.win ? 660 : 220, .35, .1, 'sine'); }
   finish() { if (this.card) { const c = this.card; this.card = null; this.over = 1e9; return endCard(c, () => { if (this.over) this.finish(); }); } endHide(); const r = this.result(), d = this.c.done; this.over = 0; this.f.on = false; this.reset(); this.own = null; $('aa').hidden = true; this.x.leave(); d(r); }
   /* ---------- 3D ---------- */
@@ -151,7 +159,7 @@ export class AA {
     } for (const [id, b] of this.mk) if (!seen.has(id)) { b.remove(); this.mk.delete(id); }
   }
   hud() {
-    const S = this.sim, k = this.c.kind, u = { bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', set = (e, h) => { if (e.innerHTML !== h) e.innerHTML = h; }; set($('aan'), `${{ air: '敵機', drone: this.c.cj ? '長劍-10' : '無人機', heli: '直升機', bm: '東風-16', fleet: '敵艦' }[k]} <b>${S.left}</b> ${u}`); set($('aas'), `<b>${Math.max(0, Math.ceil(S.dur - S.t))}</b> 秒`); set($('aag'), S.leak ? `已${{ bm: '落地', heli: '降落' }[k] || '突破'} ${S.leak} ${u}` : '');
+    const S = this.sim, k = this.c.kind, u = { bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', set = (e, h) => { if (e.innerHTML !== h) e.innerHTML = h; }; set($('aan'), `${{ air: '敵機', drone: this.c.cj ? '長劍-10' : '無人機', heli: '直升機', bm: '東風-16', fleet: '敵艦' }[k]} <b>${S.left}</b> ${u}`); set($('aas'), `<b>${Math.max(0, Math.ceil(S.dur - S.t))}</b> 秒`); set($('aag'), S.over ? '' : this.goal(u));
     if (this.c.co) { set($('aacrew'), this.c.co.chips()); if (this.c.co.vr === 'cmd') for (const b of $('aad').children) { const w = Math.ceil(S.ac[b.dataset.a]); b.classList.toggle('dim', w > 0); set(b.lastElementChild, w > 0 ? String(w) : ''); b.style.setProperty('--p', w > 0 ? S.ac[b.dataset.a] / 26 : 0); } }
     $('aa').classList.toggle('dmg', S.hp < 99.5);
     const C = $('aac'), h = S.hp; C.hidden = k === 'bm'; C.querySelector('u').style.width = h + '%'; C.dataset.l = h < 35 ? 2 : h < 65 ? 1 : 0; set(C.querySelector('em'), `${Math.ceil(h)}%`);

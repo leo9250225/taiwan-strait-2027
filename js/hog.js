@@ -12,7 +12,7 @@ export const ARMS = {
   hf3: { n: '雄風三型', src: 'ar', st: 14, cap: 16, re: 2, img: 'img/u_hf3.webp', fix: [2, 4, 6], dmg: 2, pk: { fleet: .56 } },
   hf2: { n: '雄風二型', src: 'ar', st: 34, cap: 38, re: 6, img: 'img/u_hf2.webp', fix: [4, 8, 12], dmg: 1, pk: { fleet: .42 } },
   // 機動載具：射完就轉移陣地。lo 只打得到登陸艦
-  hms: { n: '海馬士', us: 1, src: 'ar', st: 12, cap: 18, re: 6, img: 'img/u_himars.webp', fix: [3, 6, 12], dmg: 1, pk: { fleet: .5, shore: .42 }, mob: 1, lo: 1, note: '只打登陸艦' },
+  hms: { n: '海馬士', us: 1, src: 'ar', st: 18, cap: 18, re: 6, img: 'img/u_himars.webp', fix: [3, 6, 12], dmg: 1, pk: { fleet: .5, shore: .42 }, mob: 1, lo: 1, note: '只打登陸艦' },
   // 海馬士也能裝戰術飛彈：只打對岸集結區，用完不補
   atac: { n: 'ATACMS 飛彈', us: 1, src: 'ar', st: 6, cap: 6, re: 0, img: 'img/u_himars.webp', fix: [2, 2, 2], dmg: 1, pk: {}, note: '只打對岸集結區' },
   harp: { n: '岸置魚叉', us: 1, src: 'ar', st: 20, cap: 20, re: 4, img: 'img/u_harp.webp', fix: [4, 6, 10], dmg: 1, pk: { fleet: .46 }, mob: 1 },

@@ -1,7 +1,7 @@
 // 刺蝟戰略的浮窗：從畫面下方滑出，時間停住，由玩家決定用飛彈、飛機、船艦還是保留戰力
 import { ARMS, QN, EVN, CLUES, UN } from './hog.js';
 import { cut, loading } from './media.js';
-import { KIT, hullOf } from './aa-sim.js';
+import { KIT, hullOf, AASim } from './aa-sim.js';
 import { dock, foeLine, cards, k2 } from './dock.js';
 import { pill } from './guide.js';
 import { lvs } from './lever.js';
@@ -136,7 +136,7 @@ export const HogUI = {
   // 親自操作飛彈陣地、軍艦：進 3D 實戰，打完把彈藥、戰果、損失帶回地圖
   man(t, w, co) {
     if (ARMS[w].src === 'veh') return this.drive(t, w); const g = this.war, K = KIT[w], kind = t.k || 'air', h = g.clock.h, at = t.k === 'bm' ? t.chip ? '新竹科學園區' : `${this.C.bases[t.base][0]}基地` : this.Z[t.z].n; if (!co) $('hg').classList.remove('up');
-    const cap = `${K.ship || K.n}　${at}`, cfg = { aa: { go: 1, w, kind, j16: t.j16, j20: t.j20, n: t.n, n0: t.n0, v: t.v, cj: t.cj, bk: kind !== 'fleet' ? '' : t.fe ? t.br ? 'wbr' : '' : g.s.rs?.s075 ? 's075' : '', sup: t.sup, ammo: g.stock(w, t.z), where: at, sea: h === 12 ? 'ocean_d' : h === 0 ? 'ocean_n' : 'ocean' }, done: o => { const r = g.manned(t, w, o), u = t.cj ? '枚' : UN[kind] || '架', on = () => g.open() === t || g.s.ev === t; if (on()) this.hs = { t, tab: '', w: '', q: 1, note: `${K.sup ? `劍翔壓制了 ${o.jams} 艘護衛艦的雷達。` : `${K.n}${kind === 'fleet' ? '擊沉' : '擊落'} ${r.hit} ${u}，還剩 ${r.left} ${u}。`}${r.lost ? `${K.ship}重創，退出戰場。` : r.back ? `${K.mob ? '車輛' : '陣地'}被毀，損失 ${r.back} 枚。` : ''}`, pick: new Set() }; const N = this.hs; const [x, y] = this.evAt(t); this.show({ x, y }); if (on()) { this.hs = N; this.ui(); } } }; if (co) return this.o.coop().story(cfg, cap); this.away(K.own === 'tuo' ? this.K.M.ship : K.uav || K.sea || w === 'tk2' ? ARMS[w].img : this.K.M.sam, cap, 2, cfg);
+    const cap = `${K.ship || K.n}　${at}`, cfg = { aa: { go: 1, w, kind, j16: t.j16, j20: t.j20, n: t.n, n0: t.n0, v: t.v, cj: t.cj, bk: kind !== 'fleet' ? '' : t.fe ? t.br ? 'wbr' : '' : g.s.rs?.s075 ? 's075' : '', sup: t.sup, ammo: Math.max(g.stock(w, t.z), K.sup || kind === 'fleet' ? 0 : AASim.least(w, kind, t.j16 + t.j20 || t.n, kind === 'air' ? Math.max(1, t.j16 + t.j20 - Math.floor((t.n0 || t.j16 + t.j20) * .4)) : (t.j16 + t.j20 || t.n) - Math.floor((t.n0 || t.n) * .25))), where: at, sea: h === 12 ? 'ocean_d' : h === 0 ? 'ocean_n' : 'ocean' }, done: o => { const r = g.manned(t, w, o), u = t.cj ? '枚' : UN[kind] || '架', on = () => g.open() === t || g.s.ev === t; if (on()) this.hs = { t, tab: '', w: '', q: 1, note: `${K.sup ? `劍翔壓制了 ${o.jams} 艘護衛艦的雷達。` : `${K.n}${kind === 'fleet' ? '擊沉' : '擊落'} ${r.hit} ${u}，還剩 ${r.left} ${u}。`}${r.lost ? `${K.ship}重創，退出戰場。` : r.back ? `${K.mob ? '車輛' : '陣地'}被毀，損失 ${r.back} 枚。` : ''}`, pick: new Set() }; const N = this.hs; const [x, y] = this.evAt(t); this.show({ x, y }); if (on()) { this.hs = N; this.ui(); } } }; if (co) return this.o.coop().story(cfg, cap); this.away(K.own === 'tuo' ? this.K.M.ship : K.uav || K.sea || w === 'tk2' ? ARMS[w].img : this.K.M.sam, cap, 2, cfg);
   },
   // 親自開戰車：進海灘戰場，只對付突破的那幾輛
   drive(t, w) {

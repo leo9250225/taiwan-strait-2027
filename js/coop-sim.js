@@ -17,6 +17,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(M
 // 主線帶進來的戰鬥 m：武器、敵人種類、數量、庫存飛彈都照主線。每多一位朋友，敵人多 MATE 個
 export const MATE = 3, COKIND = ['air', 'drone', 'heli', 'fleet'], coTotal = (m, n) => m ? m.kind === 'fleet' ? m.v.filter(q => q.hp > 0).length + n - 1 : (m.kind === 'air' ? m.j16 + m.j20 : m.n) + (n - 1) * MATE : TOT[n][0] + TOT[n][1] + TOT[n][2];
 export class CoopSim extends AASim {
+  get allow() { return Math.floor(this.n0 * .25); }
   constructor({ lv = 'mid', n = 1, rnd = Math.random, m = null }) {
     if (m?.kind === 'fleet') { super({ ...m, v: [...m.v, ...Array.from({ length: n - 1 }, () => ({ t: 'e', hp: 2 }))], ammo: 999, lv, rnd }); return void this.armada(m, lv, n); }
     if (m) { super({ ...m, n: m.n + (n - 1) * MATE, ammo: 999, lv, rnd }); return void this.story(m, lv, n); }
