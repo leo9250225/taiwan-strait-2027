@@ -16,7 +16,7 @@ export const DOWN = 10;
 // 分頭防守：兩個路口同時打。LF 是每個路口各自一份的狀態，換到另一個路口時整組換掉；倒下、打倒的人數兩邊一起算
 export const XT = 3, HOLD = 10;
 // 兩邊同時打時每個路口的強弱：sh 同時開火人數、eh 打中你的機率、dn 隊友中彈、mk 隊友命中（以上是倍數）、gap 敵兵多久來一個。用 tests/duo.mjs 調；第 4 個數以後是 2、3 位玩家時 eh、sh 的倍數
-export const DUO = { easy: { sh: 1, eh: 1.15, dn: 1.6, mk: .7, gap: 1.7, co: [1.7, 2.2], more: 3 }, mid: { sh: .65, eh: .52, dn: .25, mk: .7, gap: 1.6, co: [2, 2.9], more: 7 }, hard: { sh: .5, eh: .35, dn: .1, mk: .65, gap: 1.7, co: [1.6, 2.1], more: 9 } };
+export const DUO = { easy: { sh: 1, eh: 1.15, dn: 1.6, mk: .7, gap: 1.7, co: [1.7, 2.2], more: 3 }, mid: { sh: .65, eh: .52, dn: .25, mk: .7, gap: 1.6, co: [2, 2.9], more: 7 }, hard: { sh: .5, eh: .37, dn: .1, mk: .65, gap: 1.7, co: [1.6, 2.1], more: 9 } };
 if (globalThis.process?.env?.DUO) for (const [k, v] of Object.entries(JSON.parse(process.env.DUO))) Object.assign(DUO[k], v);
 const LF = ['k', 'foes', 'boats', 'rks', 'mates', 'left', 'leg', 'dnt', 'rkT', 'help', 'drag', 'inn', 't', 'k0', 'sd', 'cap', 'br', 'fw1', 'bn', 'occ', 'clr', 'ra'], ALL = new Set(['win', 'lose', 'rad']);
 export class StreetSim {
