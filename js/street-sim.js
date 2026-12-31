@@ -3,7 +3,10 @@ import { ST, CITY, gp, gy } from './street-map.js';
 import { lvN } from './scale.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), hyp = Math.hypot;
 // sh 同時開火人數、aim 舉槍到開火幾秒、eh 每發打中機率、dm 傷害、go 前進多快、mk 隊友命中、dg 敵兵被打偏時閃開的機率、dn 隊友中彈機率、ml 衝到面前幾秒出手、rk 火箭筒 [每幾人一具, 兩發最少隔幾秒, 瞄準幾秒, 傷害]
-export const LV = { easy: { hp: 9, sh: 4, aim: 1.1, eh: .55, dm: 28, go: 1.27, mk: .06, dg: .14, dn: .06, ml: 1.35, rk: [6, 13, 2.8, 30] }, mid: { hp: 8, sh: 5, aim: .95, eh: .36, dm: 21, go: 1.18, mk: .057, dg: .22, dn: .08, ml: 1.1, rk: [5, 10, 2.3, 36] }, hard: { hp: 7, sh: 5, aim: .85, eh: .32, dm: 23, go: 1.2, mk: .067, dg: .3, dn: .1, ml: .9, rk: [4, 8, 1.9, 42] } };
+export const LV = { easy: { hp: 3, sh: 5, aim: 1.1, eh: .7, dm: 28, go: 1.4, mk: .06, dg: .14, dn: .06, ml: 1.35, rk: [6, 13, 2.8, 30] }, mid: { hp: 5, sh: 6, aim: .95, eh: .43, dm: 21, go: 1.18, mk: .057, dg: .22, dn: .08, ml: 1.1, rk: [5, 10, 2.3, 36] }, hard: { hp: 5, sh: 7, aim: .85, eh: .37, dm: 23, go: 1.2, mk: .067, dg: .3, dn: .1, ml: .9, rk: [4, 8, 1.9, 42] } };
+// hp 中幾發倒下。中彈會頓住 STUN 秒、躲不掉，趁這時候補槍；沒補到，他就縮回掩體
+export const STUN = .45;
+if (globalThis.process?.env?.LVX) for (const [k, v] of Object.entries(JSON.parse(process.env.LVX))) Object.assign(LV[k], v);
 // 人數定勝敗：[敵兵人數, 打倒幾人守住, 我方倒幾人失守]；我方一班 6 人，你倒下由隊友接手
 export const HC = { easy: [10, 7, 5], mid: [15, 11, 4], hard: [20, 16, 3] }, TEAM = 6;
 export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 3.2;
@@ -36,14 +39,15 @@ export class StreetSim {
     this.foes.forEach((f, i) => { f.rk = i % L0[0] === 2 ? 1 : 0; });
     if (this.atk) this.foes.forEach((f, i) => { const r = i % 3 ? 1 : 0, c = S.cov[r][i % S.cov[r].length], [x, z] = gp(S, c[0], c[1], c[3]); f.b = -1; f.t = i * .5; f.x = x; f.z = z - (c[2] ? .5 : 0); if (i < 6) { f.r = r; f.st = 'cov'; f.h = c[2] || 0; f.tx = f.x; f.tz = f.z; f.t = 1 + i * .6; } else { [f.x, f.z] = gp(S, ...S.sp[i % S.sp.length]); f.t = 5 + (i - 6) * 3; } });
   }
+  get fhp() { return this.fh || this.L.hp; }
   get up() { return this.foes.filter(f => f.st !== 'off' && f.st !== 'down' && f.st !== 'in'); }
   get alive() { return this.foes.filter(f => f.st !== 'down' && f.st !== 'in').length; }
   // 敵兵胸口的高度；躲著的時候只露出一點
   low(f) { if (f.pr && f.st !== 'run' && f.st !== 'mel') return -.85; const h = Math.min(f.h || 0, .9); return f.st === 'cov' ? h ? -(1.6 - h) : -.42 : f.st === 'aim' || f.st === 'fire' ? h ? -Math.max(0, .75 - h) : -.42 : 0; }
   chest(f) { return 1.3 + this.low(f) + gy(this.S, f.x, f.z); }
-  shown(f) { return f.dv > 0 && f.st !== 'down' ? .3 : this.vis(f); }
+  shown(f) { return f.st === 'down' ? 0 : f.hs > 0 ? .95 : f.dv > 0 ? .3 : this.vis(f); }
   // 敵兵閃躲：有掩體就縮回去，沒掩體或跑步中就往旁邊滾
-  dodge(f) { if (this.vw || f.dv > 0 || f.dcd > this.t || f.rkt || f.st === 'mel' || f.r > 2 || this.rnd() > this.L.dg) return; f.dcd = this.t + 4; if (f.st !== 'run' && f.h) { f.st = 'cov'; f.t = .8 + this.rnd(); } else { f.dv = .5; f.dd = f.x > this.px + 2.5 ? -1 : f.x < this.px - 2.5 ? 1 : this.rnd() < .5 ? -1 : 1; } this.say({ t: 'dodge', id: f.id }); }
+  dodge(f) { if (this.vw || f.dv > 0 || f.hs > 0 || f.dcd > this.t || f.rkt || f.st === 'mel' || f.r > 2 || this.rnd() > this.L.dg) return; f.dcd = this.t + 4; if (f.st !== 'run' && f.h) { f.st = 'cov'; f.t = .8 + this.rnd(); } else { f.dv = .5; f.dd = f.x > this.px + 2.5 ? -1 : f.x < this.px - 2.5 ? 1 : this.rnd() < .5 ? -1 : 1; } this.say({ t: 'dodge', id: f.id }); }
   vis(f) { return f.st === 'off' || f.st === 'down' ? 0 : f.st === 'cov' ? f.h ? this.p.k === 'side' || this.p.k === 'hoop' ? .3 : .08 : .2 : f.st === 'run' ? .5 : .92; }
   // 前進：只有你自己往前衝，隊友各自決定要不要跟上；靠太近的敵兵會往後退，越往前越早把他們打退
   get canGo() { return this.ph === 'play' && this.tier < 2 && !this.S.roof && !this.mv && !this.fw; }
@@ -80,7 +84,7 @@ export class StreetSim {
     if (this.rl > 0) { this.rl -= dt; if (this.rl <= 0) { this.mag = MAG; this.say({ t: 'ready' }); } } else if (this.mag <= 0 || hid && this.mag < 18 && !I.fire) { this.rl = 1.7; this.say({ t: 'reload' }); }
     if (hid) this.hp = Math.min(100, this.hp + (flat ? 14 : this.pe > 0 ? 0 : 9) * dt);
     if (this.w === 'jav') { const b = this.boatAt(); this.lock = b && !hid ? Math.min(1, this.lock + dt / .9) : Math.max(0, this.lock - dt * 2); if (I.fire && this.lock >= 1 && b && this.cd <= 0 && !this.vw) { this.jav--; this.cd = 1.6; this.lock = 0; b.st = 'sunk'; const G = this.foes.filter(f => f.b === b.id); this.say({ t: 'jav', x: b.x, z: b.z, n: G.length }); for (const f of G) this.kill(f, 'jav'); } }
-    else if (I.fire && !close && !this.mv && !this.fw && !flat && this.ro <= 0 && !dragging && this.rl <= 0 && this.mag > 0 && this.cd <= 0) { this.cd = ROF; this.mag--; if (hid) this.pe = .45; const [f, p] = this.best1(I); this.heat = Math.min(1, this.heat + .075); let hit = 0; if (f && R() < p) { hit = 1; if (!this.vw) { if (--f.hp <= 0) this.kill(f, 'me'); else if (f.st === 'aim' || f.st === 'fire') { f.st = 'cov'; f.t = 1 + R(); } } } else if (f && p > .15) this.dodge(f); this.say({ t: 'shot', hit, id: f?.id }); }
+    else if (I.fire && !close && !this.mv && !this.fw && !flat && this.ro <= 0 && !dragging && this.rl <= 0 && this.mag > 0 && this.cd <= 0) { this.cd = ROF; this.mag--; if (hid) this.pe = .45; const [f, p] = this.best1(I); this.heat = Math.min(1, this.heat + .075); let hit = 0; if (f && R() < p) { hit = 1; if (!this.vw) { if (--f.hp <= 0) this.kill(f, 'me'); else { if (f.st !== 'mel' && !(f.hs > 0)) f.hs = STUN; f.dv = 0; this.say({ t: 'ouch', id: f.id, n: f.hp }); } } } else if (f && p > .15) this.dodge(f); this.say({ t: 'shot', hit, id: f?.id }); }
   }
   world(dt) {
     const L = this.L, R = this.rnd, dragging = this.P.some(a => this.up1(a) && a.dg);
@@ -89,7 +93,7 @@ export class StreetSim {
     const hot = this.foes.filter(f => f.st === 'aim' || f.st === 'fire').length, max = this.S.narrow ? 5 : 7; let n = hot;
     for (const f of this.foes) {
       if (f.st === 'in') continue; if (f.a === undefined || !this.up1(this.P[f.a])) { const i = this.pick(); if (i >= 0) f.a = i; if (f.tg === 'me' && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.rkt = 0; f.t = .8; } if (i < 0 && (f.st === 'mel' || f.r > 2 && !this.S.roof)) { f.st = 'cov'; f.r = 2; f.h = 0; f.t = 2; f.tx = f.x; f.tz = f.z; } } this.A = this.P[f.a || 0];
-      if (f.st === 'down') { f.t += dt; continue; } if (f.dv > 0) { f.dv -= dt; const m = f.dd * 2.6 * dt; f.x += m; if (f.st !== 'run') { f.tx += m; if (f.dv <= 0) { f.pr = 1; f.st = 'cov'; f.t = .5 + R(); } } continue; } f.t -= dt;
+      if (f.st === 'down') { f.t += dt; continue; } if (f.hs > 0) { if ((f.hs -= dt) <= 0 && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.rkt = 0; f.t = 1 + R(); } continue; } if (f.dv > 0) { f.dv -= dt; const m = f.dd * 2.6 * dt; f.x += m; if (f.st !== 'run') { f.tx += m; if (f.dv <= 0) { f.pr = 1; f.st = 'cov'; f.t = .5 + R(); } } continue; } f.t -= dt;
       if (f.st === 'off') { if (f.t <= 0 && this.up.length < max) this.next(f); continue; }
       if (f.st === 'run') { f.pr = 0; if (f.r > 2 && !this.S.roof) { f.tx = this.px + .25; f.tz = this.pz - 5.9; } const dx = f.tx - f.x, dz = f.tz - f.z, d = hyp(dx, dz), v = 3.6 * (this.S.fast || 1) * L.go * (f.r > 2 ? 1.25 : 1) * dt; if (d <= v) { f.x = f.tx; f.z = f.tz; if (f.r > 2 && this.S.roof) { f.st = 'in'; this.inn++; this.say({ t: 'inside', n: this.cap - this.inn }); if (this.inn >= this.cap) { this.lose('in'); return; } continue; } if (f.r > 2) { f.st = 'mel'; f.t = L.ml; this.br++; this.say({ t: 'breach', id: f.id }); continue; } f.st = 'cov'; f.t = .5 + R() * 1.6; } else { f.x += dx / d * v; f.z += dz / d * v; } continue; }
       if (f.st === 'mel') { f.x += clamp(this.px + .25 - f.x, -3 * dt, 3 * dt); if (f.t <= 0) { f.t = L.ml + .45; this.hp -= 32; this.say({ t: 'struck', id: f.id }); if (this.hp <= 0) { this.fall('hit'); return; } } continue; }
