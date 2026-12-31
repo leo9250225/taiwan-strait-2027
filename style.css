@@ -1008,3 +1008,15 @@ body.subwin #tres{top:max(24px,8vh)!important;bottom:auto!important}
 
 /* 換街改用移動鈕：最邊再推就跑進旁邊那條街 */
 #st.t [data-a=tl], #st.t [data-a=tr] { display: none !important; }
+
+/* 巷戰按鈕：小鍵用圖示繞著開火鍵排成弧形，左手邊也有一顆開火 */
+#st #stb :is([data-a=fire],[data-a=fire2],[data-a=duck],[data-a=prone],[data-a=roll],[data-a=load]){--d:50px;width:var(--d);height:var(--d);right:calc(var(--r) + 52px + var(--x) - var(--d)/2);bottom:calc(var(--b) + 50px + var(--y) - var(--d)/2);left:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.5);background:rgba(12,20,28,.62)}
+#stb button svg{width:52%;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;order:-1;z-index:1}#st #stb :is([data-a=duck],[data-a=prone],[data-a=roll],[data-a=load]) b{font-size:12px;line-height:1;font-weight:700;text-shadow:0 1px 2px #000;z-index:1;white-space:nowrap}
+#st #stb [data-a=fire]{--d:92px;--x:0px;--y:0px;border-color:#ffd9d2;background:rgba(214,48,38,.86)}#st #stb [data-a=duck]{--d:64px;--x:91px;--y:-6px}#st #stb [data-a=duck] b{font-size:13.5px}#st #stb [data-a=prone]{--x:64px;--y:67px}#st #stb [data-a=roll]{--x:0px;--y:92px}#st #stb [data-a=load]{--d:46px;--x:134px;--y:50px}#st #stb [data-a=load] b{font-size:11px}
+#stb [data-a=fire] svg{display:none}#stb [data-a=fire].ic svg{display:block;width:50%}#stb [data-a=fire].ic :is(b,small){display:none}
+#st #stb [data-a=fire2]{--d:54px;right:auto;left:max(16px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 114px);background:rgba(214,48,38,.6);border-color:rgba(255,217,210,.8)}#stb [data-a=fire2].off{opacity:.4}#st #stb [data-a=fire2][hidden],#st:not(.t) #stb [data-a=fire2]{display:none}
+#st #stb [data-a=duck].go,#st #stb :is([data-a=roll],[data-a=prone]).go{background:radial-gradient(circle at 38% 28%,#8fd6ff,#1f8fe8 60%,#0d64b4);border-color:#fff}#st #stb [data-a=duck].on,#st #stb [data-a=prone].on{background:rgba(38,110,190,.85);border-color:#cfe6ff}#st #stb [data-a=load].go{border-color:#ffd98a;box-shadow:0 0 14px 3px rgba(255,217,138,.7)}#stb [data-a=load].cd svg{animation:ldr 1s linear infinite}@keyframes ldr{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){#stb [data-a=load].cd svg{animation:none}}
+#st.t #stj span{display:none}
+@media(max-width:350px){#st #stb [data-a=load]{--x:104px;--y:112px}}
+@media(max-height:520px) and (orientation:landscape){#st #stb [data-a=fire2]{left:calc(max(16px,env(safe-area-inset-left)) + 112px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#st #stb [data-a=drag]{left:calc(max(16px,env(safe-area-inset-left)) + 186px)}}
+@media(orientation:portrait){#st.t #stb :is([data-a=jav],[data-a=drag]){bottom:calc(var(--b) + 178px)}}
