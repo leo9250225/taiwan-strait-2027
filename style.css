@@ -993,3 +993,15 @@ body.subwin #tres{top:max(24px,8vh)!important;bottom:auto!important}
 /* 分頭防守：上方兩個路口各一行，亮的是你守的，紅的快被佔住 */
 #sth .s.du{display:flex;flex-direction:column;gap:3px;align-self:center}#sth .s.du em{font-style:normal;font-size:12.5px;line-height:1.25;padding:1px 7px;border-radius:9px;background:rgba(4,12,18,.45);opacity:.78}#sth .s.du em.on{opacity:1;box-shadow:inset 0 0 0 1px rgba(255,217,138,.7)}#sth .s.du em.r{opacity:1;background:rgba(150,24,16,.72)}#sth .s.du b{font-size:16px;color:#ffd98a;margin:0 1px}#sth .s.du em.r b{color:#fff}
 #stb :is([data-a=tl],[data-a=tr]).go{animation:duo 1s infinite alternate}@keyframes duo{to{box-shadow:0 0 16px 4px rgba(255,217,138,.75)}}@media(prefers-reduced-motion:reduce){#stb :is([data-a=tl],[data-a=tr]).go{animation:none;box-shadow:0 0 12px 3px rgba(255,217,138,.7)}}
+/* 中彈：畫面四周變紅、體力條閃、頭上寫「中彈」；倒下時畫面變暗 */
+#st[data-m=play] #stv{box-shadow:inset 0 0 80px 14px rgba(255,36,16,calc(var(--h)*.75))}#st.dwn #stv{background:rgba(20,0,0,.5)}#stm u.me.hit{background:#ff3b22;color:#fff}#stm u.me.hit::after{border-top-color:#ff3b22}#st.hit #sth .hp{box-shadow:0 0 0 2px #fff,0 0 14px 4px #ff3b22}
+/* 準星縮小 */
+#str svg{left:-28px;top:-28px;width:56px;height:56px}#str circle{stroke-width:6}#str b{bottom:34px;font-size:19px}#str b small{font-size:11px}
+@media(max-height:520px) and (orientation:landscape){#str svg{left:-23px;top:-23px;width:46px;height:46px}#str b{top:auto;bottom:28px;font-size:17px}}
+/* 三條路：第三行往下讓位 */
+#sth:has(.du) .hp{top:34px;width:96px}#sth:has(.du) .stn{top:76px}#sth .s.du{position:absolute;left:112px;top:-4px}#st:has(.du) #stp{margin-top:24px}
+#sth .s.du em i{font-style:normal;display:inline-block;width:1.25em;color:#ffd98a}.stc .ar{font-style:normal;color:#ffd98a;margin-right:4px}
+/* 移動搖桿：大小和位置跟戰車、飛機的搖桿一樣 */
+#st.t #stw{display:none}#stj{left:max(16px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:104px;height:104px;border:0;background:radial-gradient(circle,rgba(10,24,35,.18) 40%,rgba(120,170,198,.24));box-shadow:inset 0 0 0 1.5px rgba(214,232,242,.45)}#stj span{top:auto;bottom:calc(100% + 5px);font-size:12px}#stj i{left:27px;top:27px;width:50px;height:50px;background:radial-gradient(circle at 50% 28%,#fff,#b9c9d2 78%);box-shadow:0 3px 9px rgba(0,0,0,.45)}#stj u{position:absolute;width:16px;height:16px;font-size:11px;line-height:16px;text-align:center;text-decoration:none;color:#ffd98a}#stj u:nth-of-type(1){left:44px;top:4px}#stj u:nth-of-type(2){right:4px;top:44px}#stj u:nth-of-type(3){left:44px;bottom:4px}#stj u:nth-of-type(4){left:4px;top:44px}#stj u.no{opacity:.22}#stj.go{box-shadow:inset 0 0 0 2px #7df0a4,0 0 18px 4px rgba(110,240,150,.55)}
+#st.t #stb :is([data-a=tl],[data-a=tr]){bottom:calc(var(--b) + 192px)}
+@media(max-height:520px) and (orientation:landscape){#st.t #stb :is([data-a=tl],[data-a=tr]){bottom:calc(var(--b) + 6px)}#st.t #stb [data-a=tr]{right:calc(var(--r) + 212px)}}

@@ -54,7 +54,7 @@ export function covers(k, list, seed = 1) {
 }
 
 // 街上原本就有的東西當掩體：機車、汽車、變電箱、花台、陶甕，從街景圖剪下來立在原地。[寬, 高]（公尺）
-const PROP = { motoa: [2.4, 1.2], motob: [2.3, 1.22], motod: [1.85, 1.13], car: [2, 1.38], box: [1.12, 1.18], pl: [2.5, 1.08], bush: [2.2, 1], jar: [1.05, .9] }, PT = {};
+export const PROP = { motoa: [2.4, 1.2], motob: [2.3, 1.22], motod: [1.85, 1.13], car: [2, 1.38], box: [1.12, 1.18], pl: [2.5, 1.08], bush: [2.2, 1], jar: [1.05, .9], truck: [2.32, 1.85], taxi: [1.8, 1.42], taxib: [1.88, 1.42], bus: [3.6, 2.9], stall: [1.72, 1.42], stallb: [1.48, 2.1], stallg: [1, 1.85], tarpb: [1.2, 1.29], table: [.85, 1.16], hatch: [2.95, 1.4], mini: [1.66, 1.38], plant: [1, 1.03], moto3: [1.62, 1.1], motoe: [2.75, 1.1], cart: [1.95, 1.04], loop: [.95, 1.08] }, PT = {};
 const pm = (k, d) => PT[k] ||= (() => { const t = new THREE.TextureLoader().load(`img/cv_${k}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .06, side: 2 }); })();
 // list：[種類, x, z, 左右翻, 地面高]；dim 傍晚和晚上比較暗
 export function props(list, dim = 1) {
