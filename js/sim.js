@@ -11,7 +11,7 @@ export class Sim {
   jam() { let j = 0; for (const r of this.red) if (r.k === 'ew') j += this.d.red.ew.jam; if (this.mission === 'ew') j *= .15; return Math.min(.5, j); }
   boom(x, y, r = 1, c = 0) { this.fx.push({ x, y, r, c, t: 0 }); }
   spawnWave() {
-    const w = this.d.waves.list[this.wave++], R = this.R, press = (1.12 + this.ac / 180) * (.52 + this.alert / 190) * (1 - Math.max(0, this.strain - 20) / 200) * this.ammoK; this.say(`紅方第 ${this.wave} 波攻勢`, 'r');
+    const w = this.d.waves.list[this.wave++], R = this.R, press = (1.12 + this.ac / 180) * (.52 + this.alert / 190) * (1 - Math.max(0, this.strain - 20) / 200) * this.ammoK; this.say(`紅軍第 ${this.wave} 波攻勢`, 'r');
     const put = (k, x, y, o = {}) => { const D = this.d.red[k]; this.red.push({ id: ++this.id, k, x, y, hp: D.hp || 1, max: D.hp || 1, seen: k !== 'sub', cd: 6 + R() * 6, ...o }); };
     for (const k of ['drone', 'df16', 'df17']) { const n = Math.round((w[k] || 0) * press); for (let i = 0; i < n; i++) this.q.push({ s: R() * 13, f: () => { const y = 24.2 + R() * 2; put(k, 117.6 + (y - 24.2) * .75 + R() * .3, y, { tgt: this.pick() }); } }); }
     for (const k of ['landing', 'escort']) for (let i = 0; i < (w[k] || 0); i++) { const b = [[120.95, 25], [120.5, 24.3], [120.1, 23.5], [120.2, 22.8]][(this.wave + i * (k === 'escort' ? 2 : 1)) % 4]; put(k, 118.6 + R() * .5 - (b[1] < 24 ? .5 : 0), b[1] + .35 + R() * .3, { gx: b[0] - (k === 'escort' ? .5 : 0), gy: b[1] }); }

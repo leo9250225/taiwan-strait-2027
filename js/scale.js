@@ -3,7 +3,7 @@ export const RATE = { easy: .67, mid: 1, hard: 1.33 };
 export const lvN = (n, lv = 'mid') => Math.max(1, Math.round(n * (RATE[lv] || 1)));
 // 守軍、參謀接手時的勝算差多少（百分點）
 export const LVP = { easy: 6, mid: 0, hard: -6 };
-// 戰略地圖上紅方的戰力：同樣架數下的強弱，用 tests/war.mjs 調到參謀代打約 70、50、30% 勝
+// 戰略地圖上紅軍的戰力：同樣架數下的強弱，用 tests/war.mjs 調到參謀代打約 70、50、30% 勝
 export const KQ = { TW: { easy: 3, mid: 1.5, hard: .75 }, US: { easy: 3.9, mid: 1.75, hard: 1 } };
 if (globalThis.process?.env?.KQ) for (const k in KQ) for (const l in KQ[k]) KQ[k][l] = +process.env.KQ;
 // 飛彈齊射的命中打折：高級的敵機會干擾、會散開

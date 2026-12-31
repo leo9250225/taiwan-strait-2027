@@ -31,7 +31,7 @@ export const DLV = {
   mid: { hurt: 1.3, lk: .75, mc: [3.4, 5.5], dmg: 3.8, six: 5.5, tl: 1.7, turn: .84, cm: 1.8, hold: 1.6, as: 2.5, ac: 4.2, rc: .26, pd: .68, ms: 4, ra: 7, two: 1, fl: 5, near: 700 },
   hard: { hurt: 1.3, lk: .6, mc: [2.8, 4.6], dmg: 4.2, six: 7.5, tl: 1.5, turn: .94, cm: 2.8, hold: .9, as: 2.3, ac: 5, rc: .18, pd: .62, ms: 4, ra: 6, two: 1, fl: 4, near: 700 }
 };
-// 聯合戰場難度：me 我方 AI 傷害、foe 敵方 AI 傷害（red 是玩家選紅方時的這兩個數）、hurt 玩家受傷、hunt 同時追玩家的敵機、mc 敵機飛彈間隔、cm 敵機躲飛彈。兵力三級都一樣；主線不傳 wl，照原本數值
+// 聯合戰場難度：me 我方 AI 傷害、foe 敵方 AI 傷害（red 是玩家選紅軍時的這兩個數）、hurt 玩家受傷、hunt 同時追玩家的敵機、mc 敵機飛彈間隔、cm 敵機躲飛彈。兵力三級都一樣；主線不傳 wl，照原本數值
 export const WLV = {
   std: { me: 1, foe: 1, hurt: 1, hunt: 1, mc: 1, cm: 1 },
   easy: { me: .92, foe: 1.1, red: [1.45, .8], hurt: .85, hunt: 1, mc: 1.15, cm: .8 },
@@ -47,6 +47,7 @@ export const TLV = {
 if (globalThis.process?.env?.TLV) for (const [l, o] of Object.entries(JSON.parse(process.env.TLV))) Object.assign(TLV[l], o);
 // 玩家的戰車：砲塔待發架打完才要停下來補彈（mag 發），中間只隔裝一發的時間
 export const REARM = 8, reload = (u, D) => { if (!(u.rd > 0)) u.rd = Math.min(D.mag, u.msl + 1); u.rd = Math.min(u.rd - 1, u.msl); return u.rd > 0 || u.msl <= 0 ? D.cdm / 2 : REARM; };
+const GA = !globalThis.process?.env?.NOGA;
 export class FieldSim {
   // mode：介入程度；world：戰略層數值（可省略），影響飛彈存量、補彈、防空網與盟軍抵達時間
   constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, gap = 230, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false } = {}) {
@@ -151,7 +152,7 @@ export class FieldSim {
     this.shotsStep(dt); for (const P of Object.values(this.players)) { if (P.unit) this.locks(P, dt); else if ((P.dead -= dt) <= 0) { let r = this.dispatch({ playerId: P.id, type: 'TAKE', payload: { mode: P.mode } }); for (const m of this.modes) if (!r.ok) r = this.dispatch({ playerId: P.id, type: 'TAKE', payload: { mode: m, any: 1 } }); if (!r.ok) P.dead = .3; } }
     this.units = this.units.filter(u => !u.dead || this.t - u.deadT < .1);
     if (this.team) { const L = this.left, h = f => this.units.reduce((s, u) => s + (u.faction === f && !u.dead ? u.hp : 0), 0), out = L.BLUE <= 0 || L.RED <= 0; if (out || this.t >= this.time) { const n = this.team.n, a = L.BLUE / n.BLUE, b = L.RED / n.RED, w = a === b ? h('RED') > h('BLUE') ? 'RED' : 'BLUE' : a > b ? 'BLUE' : 'RED'; this.end(w, out ? `${w === 'BLUE' ? '紅軍' : '藍軍'} ${this.team.n[enemyOf(w)]} 架全部擊落` : `時間到，剩下藍軍 ${L.BLUE} 架、紅軍 ${L.RED} 架`); } return; }
-    if (this.dog) { if (!this.nextR && this.units.some(u => u.dead)) { const L = this.units.filter(u => !u.dead)[0]; if (L) this.wins[L.faction]++; this.nextR = this.t + 4; this.emit('round', { w: L?.faction }); if (L && this.wins[L.faction] >= 2) this.end(L.faction, `${L.country === 'CN' || L.country === 'RU' ? '紅方' : '藍方'} ${L.model} 贏得纏鬥`); } if (!this.over && this.t >= 180) { const W = this.wins, q = f => W[f] * 1000 + (this.units.find(u => u.faction === f && !u.dead)?.hp || 0), w = q('BLUE') === q('RED') ? enemyOf(Object.values(this.players)[0]?.faction || 'RED') : q('BLUE') > q('RED') ? 'BLUE' : 'RED'; this.end(w, `時間到，${w === 'BLUE' ? '藍方' : '紅方'}以比分或剩餘耐久取勝`); } return; }
+    if (this.dog) { if (!this.nextR && this.units.some(u => u.dead)) { const L = this.units.filter(u => !u.dead)[0]; if (L) this.wins[L.faction]++; this.nextR = this.t + 4; this.emit('round', { w: L?.faction }); if (L && this.wins[L.faction] >= 2) this.end(L.faction, `${L.country === 'CN' || L.country === 'RU' ? '紅軍' : '藍方'} ${L.model} 贏得纏鬥`); } if (!this.over && this.t >= 180) { const W = this.wins, q = f => W[f] * 1000 + (this.units.find(u => u.faction === f && !u.dead)?.hp || 0), w = q('BLUE') === q('RED') ? enemyOf(Object.values(this.players)[0]?.faction || 'RED') : q('BLUE') > q('RED') ? 'BLUE' : 'RED'; this.end(w, `時間到，${w === 'BLUE' ? '藍方' : '紅軍'}以比分或剩餘耐久取勝`); } return; }
     if (this.J) return this.judge();
     const red = this.units.some(u => u.faction === 'RED' && (u.type === 'tank' || u.type === 'ifv') && !u.dead); if (this.breach >= this.need) this.end('RED', '紅軍地面部隊突破防線'); else if (this.t >= this.time) this.end('BLUE', '防線守住，紅軍登陸失敗'); else if (!red && this.pool.z05 <= 0 && this.pool.t99a <= 0) this.end('BLUE', '紅軍登陸部隊全數被殲');
   }
@@ -208,7 +209,8 @@ export class FieldSim {
     const D = this.D(u); let yr, pr, spT, rl; u.g ??= 1; const lo = this.floor(u, 22);
     if (u.ctl) { const I = this.players[u.ctl].inp, ab = I.boost && (u.abf ?? 100) > 0; u.abf = clamp((u.abf ?? 100) + (ab && !on(u, 'dash') ? -9 : 6) * dt, 0, 100); u.ab = ab; const vs1 = this.dog || this.J, foe = vs1 ? this.mark(u) : this.U(I.tg), tr = vs1 || foe, snap = foe && I.snap && !(u.sc > 0); if (tr) { const X = this.X; if (u.sc > 0) { if ((u.sc -= dt) <= 0) u.sf = X.as; } else if (snap || foe && I.hard) { if ((u.sf = (u.sf ?? X.as) - dt) <= 0) u.sc = X.ac; } else u.sf = Math.min(X.as, (u.sf ?? X.as) + dt * this.X.rc); } let G = ((I.hard && !(tr && u.sc > 0)) || snap) && u.spd > 115 ? 1.85 : 1; let X = I.x, Y = I.y;
       // 纏鬥：追敵（點一下或按住）自動轉向對手；自己往對手那側推也轉得更快
-      if (foe) { const b = this.bear(u, foe); if (snap || (I.hard && !(u.sc > 0) && !X && !Y)) { X = -clamp(b.yaw * 2.5, -1, 1); Y = clamp(b.pitch * 2.5, -1, 1); } else if (G === 1 && Math.abs(b.yaw) > .5 && X * b.yaw < 0) G = 1.4; }
+      if (foe) { const b = this.bear(u, foe); if (snap || (I.hard && !(u.sc > 0) && !X && !Y)) { X = -clamp(b.yaw * 2.5, -1, 1); Y = clamp(b.pitch * 2.5, -1, 1); } else if (GA && I.gun && D.gun && b.d < (vs1 ? 560 : 1500) && Math.hypot(b.yaw, b.pitch) < .5) { const x = -clamp(b.yaw * 4, -1, 1), y = clamp(b.pitch * 4, -1, 1), k = Math.hypot(X, Y) > .5 && X * x + Y * y < -.12 ? .25 : .8; X += (x - X) * k; Y += (y - Y) * k; } // 按住機砲：機頭自己往目標轉
+        else if (G === 1 && Math.abs(b.yaw) > .5 && X * b.yaw < 0) G = 1.4; }
       yr = -X * .84 * D.turn * G; pr = Y ? Y * .82 * D.turn * G : -u.pitch * .35; rl = -X * (G > 1 ? 1.5 : 1.2); spT = (ab ? 325 : I.brake ? 110 : 205) * D.speed - Math.sin(u.pitch) * 45 - (G > 1.5 ? (Math.abs(X) + Math.abs(Y)) * 85 : 0); u.cd.gun = Math.max(0, (u.cd.gun || 0) - dt); if (I.gun && D.gun && u.cd.gun <= 0) { u.cd.gun = .055; this.gun(u, dirOf(u.yaw, u.pitch), { range: vs1 ? 420 : 1400, dmg: vs1 ? 3.6 * this.X.pd : 5, assist: .994, ap: .25 }); } }
     else { // AI 纏鬥：咬尾、被咬就急轉，不刻意拉開
       let t = this.U(u.tg); if (!t || (u.rt = (u.rt || 0) - dt) < 0) { u.rt = this.rnd(3, 6); const n = this.prey(u); u.tg = n?.e.id; t = n?.e; } const inb = this.inbound(u); if (inb && inb.d < 1100 && u.cm > 0 && u.cd.c <= 0 && this.rnd(0, 1) < dt * (this.dog ? this.X.cm : .9 * (u.faction === this.pf ? 1 : this.L.cm))) this.counter(u);

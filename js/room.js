@@ -44,7 +44,7 @@ export class Room {
   startStrategy() { const s = this.s; s.interventionMode = DUEL; s.stage = 'STRATEGY_ROOM'; s.revealed = false; s.combos = []; s.timeLeft = this.turnSeconds; for (const f of FACTIONS) { const a = s.slots[f]; a.isReady = false; a.lockedChoice = null; if (a.isAI) this.autoPick(f); } }
   autoPick(f) { const c = this.choices(f), a = this.s.slots[f]; a.lockedChoice = c[Math.min(c.length - 1, this.rnd() * c.length | 0)].id; a.isReady = true; }
   tryResolve() { const s = this.s; if (!FACTIONS.every(f => s.slots[f].isReady)) return; const r = resolveStrategyTurn(this.def, Object.fromEntries(FACTIONS.map(f => [f, s.slots[f].lockedChoice]))); Object.assign(s, r, { revealed: true, timeLeft: null, stage: 'BATTLEFIELD' }); }
-  // 三方共用的戰術沙盤：呼叫一次就依紅方方案開戰
+  // 三方共用的戰術沙盤：呼叫一次就依紅軍方案開戰
   enterBattlefield(branch) { const s = this.s; this.sim = new Phase1(this.battleDef, branch, s.world, s.mods, Object.fromEntries(FACTIONS.map(f => [f, s.slots[f].isAI])), this.rnd); s.battle = this.sim.s; this.sim.standby = !active(s.interventionMode, 'US'); this.syncT = 0; }
   endSandbox() { const s = this.s, o = this.sim.outcome(), D = this.battleDef[s.world.Selected_Branch]; this.sim = null; let w = applyEffects(this.def, s.world, { Global_Alert: o.alert, Blue_Energy_Level: '-' + o.energy, Coalition_Response_Hours: '*0.5' }); w = this.settle(w, D.result[o.winner]); s.world = w; for (const f of FACTIONS) s.nodes[f] = after(f); this.summarize(o.winner, o.why, o.lines); }
   // 結算共用：能源消耗倍率、航母受擊風險、各國每回合效果

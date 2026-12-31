@@ -42,7 +42,7 @@ class Blue extends Base {
       Object.assign(this.x.missile(p, s.p.clone().sub(p), true, t, true, name), { max: 1000, s: 850, life: 16, hy: 1, hitCb: () => this.hitSite(s, 26, name) }); });
   }
   dd16() { this.salvo(3, 'DF-16'); } df17() { this.salvo(3, 'DF-17'); }
-  // 陣地反制：防空陣地打空中目標，雄風打紅方艦艇
+  // 陣地反制：防空陣地打空中目標，雄風打紅軍艦艇
   fire(dt) {
     this.ac = Math.max(0, this.ac - dt); if (this.x.G().won) return; for (const s of this.sites) {
       const B = BATTERY[s.type]; if (s.hp <= 0) { if (Math.random() < dt * 12) this.x.fx.add(s.p.x, s.p.y + 10, s.p.z, 3, 24, 3, 3, 10, 55, .05, .05, .055, .7, 0, .5); continue; } if (s.m.dish) s.m.dish.rotation.y += dt * 1.3; if (!B || (s.cd -= dt) > 0) continue;
@@ -94,7 +94,7 @@ class Sortie extends Blue {
   hoursRow() { return null; } arrive() { }
   update(dt) { super.update(dt); if (this.done && (this.end_ += dt) > 3.2 && !this.out) { this.out = 1; this.x.finish(true); } }
   rows() { return [['敵機', `${Math.max(0, this.need - this.kills)} 架`], ['我方 ' + this.q.tx.jet, `${this.left} 架`, this.left < 2], ...(this.vs.length ? [[this.q.tx.nav, this.nav + ' 枚']] : [])]; }
-  won() { if (!this.done) { this.done = 1; this.x.G().won = 1; this.x.G().emCd = 999; this.x.banner('紅方機群撤退', true); this.x.tip('', 0); } return false; }
+  won() { if (!this.done) { this.done = 1; this.x.G().won = 1; this.x.G().emCd = 999; this.x.banner('紅軍機群撤退', true); this.x.tip('', 0); } return false; }
   result() { return { lost: this.lost, kills: this.kills, sam: this.usedSam, nav: this.usedNav }; }
 }
 

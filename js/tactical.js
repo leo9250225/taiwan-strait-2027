@@ -11,11 +11,11 @@ export class Tactical {
   cmd(c, x) {
     const s = this.sim; if (c === 'ammo') { if (!s.resupply(+x)) this.msg(s.supply < this.d.supply.resupplyCost ? '補給點數不夠，稍等一下。' : '這個陣地已經滿彈或失去戰力。'); else { this.msg('補給送到，飛彈已補上。'); this.snd.tone(660, .1, .06, 'sine'); } }
     if (c === 'fix' && !s.repair()) this.msg('補給點數不夠，或防禦完整度已滿。'); if (c === 'kz') { s.killzoneAuto = !s.killzoneAuto; this.msg(s.killzoneAuto ? '反艦殺傷區恢復自動齊射。' : '反艦殺傷區隱蔽待命，不會開火。'); }
-    if (c === 'cv') { this.sel = this.sel === +x ? null : +x; if (this.sel) this.msg('點選沙盤上的紅方登陸艦或護衛艦。'); } if (c === 'mis') { if (s.setMission(x)) this.snd.tone(520, .1, .06, 'sine'); } this.ui = 0;
+    if (c === 'cv') { this.sel = this.sel === +x ? null : +x; if (this.sel) this.msg('點選沙盤上的紅軍登陸艦或護衛艦。'); } if (c === 'mis') { if (s.setMission(x)) this.snd.tone(520, .1, .06, 'sine'); } this.ui = 0;
   }
   tap(e) {
     if (!this.sim || this.sim.over) return; const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, near = (l, R) => l.map(o => ({ o, d: Math.hypot(this.X(o.x) - x, this.Y(o.y) - y) })).filter(o => o.d < R).sort((a, b) => a.d - b.d)[0]?.o;
-    const cv = near(this.sim.blue.filter(b => b.k === 'corvette' && b.hp > 0), 26); if (cv && this.sel !== cv.id) { this.sel = cv.id; return this.msg('點選沙盤上的紅方登陸艦或護衛艦。'); }
+    const cv = near(this.sim.blue.filter(b => b.k === 'corvette' && b.hp > 0), 26); if (cv && this.sel !== cv.id) { this.sel = cv.id; return this.msg('點選沙盤上的紅軍登陸艦或護衛艦。'); }
     if (this.sel) { const t = near(this.sim.red.filter(o => o.k === 'landing' || o.k === 'escort'), 34); if (t && this.sim.order(this.sel, t.id)) { this.msg(this.sim.blue.find(b => b.id === this.sel).cd > 0 ? '沱江級裝填後出擊。' : '沱江級出擊。'); this.sel = null; this.snd.tone(720, .1, .06, 'sine'); } return; }
     const b = near(this.sim.blue.filter(b => b.k === 'shield'), 30); if (b) this.cmd('ammo', b.id);
   }

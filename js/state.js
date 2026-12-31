@@ -14,7 +14,7 @@ export class Machine {
 // 戰役數值如何影響飛行任務。drop = 每波少幾架敵機
 export function missionMods(s, node, blue) {
   const clash = node === 'clash';
-  // 藍方看的是自己的能源，還有紅方的制空與彈藥
+  // 藍方看的是自己的能源，還有紅軍的制空與彈藥
   if (blue) return { fewer: 0, drop: s.Red_Ammo_Stockpile < 60 ? 1 : 0, extra: s.Initial_Air_Control > 65 ? 1 : 0, missileRate: 1, ammo: s.Blue_Energy_Level < 50 ? .75 : 1, fuel: Math.round(70 + s.Blue_Energy_Level * .3), coalition: clash ? 0 : s.Coalition_Response_Hours * 12, yj: 5 };
   const drop = (s.Korea_US_Forces === 'LOCKED_ON_PENINSULA' ? 1 : 0) + (s.Blue_Energy_Level < 60 ? 1 : 0);
   return { fewer: Math.max(0, Math.round((s.Initial_Air_Control - 50) / 17)), drop: clash ? drop : 0, missileRate: +(1.5 - s.Global_Alert / 100).toFixed(2), ammo: +(1 - Math.max(0, s.Resource_Strain - 20) / 130).toFixed(2), fuel: Math.round(100 - Math.max(0, s.Resource_Strain - 20) * .75), coalition: clash ? 0 : s.Coalition_Response_Hours * 12, yj: Math.floor(s.Red_Ammo_Stockpile / 20) };

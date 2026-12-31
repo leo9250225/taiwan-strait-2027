@@ -14,7 +14,7 @@ export function batteryModel(type) { const g = new THREE.Group(), n = type === '
 export class Base {
   constructor(x, m) { this.x = x; this.m = m; this.t = 0; this.ev = (m.key_events || []).map(e => ({ ...e })); this.objs = []; this.hours = m.mods.coalition / 12; this.setup?.(); if (!m.blue) this.arm(); }
   top(x, z, r) { const h = this.x.world().h; let b = [x, -99, z]; for (let i = 0; i < 80; i++) { const a = i * 2.4, q = r * Math.sqrt(i / 80), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, y = h(X, Z); if (y > b[1]) b = [X, y, Z]; } return v(b[0], b[1] + 2, b[2]); }
-  // 紅方視角：陣地是可以攻擊的目標，也會開火
+  // 紅軍視角：陣地是可以攻擊的目標，也會開火
   arm() { this.bat = (this.m.batteries || []).map(([t, x, z, r, n], i) => { const e = this.ground(batteryModel(t), this.top(x, z, r), { n: n || BATTERY[t][0], hp: 70, r: 34, pt: 110 }, 8); return Object.assign(e, { bt: t, bc: 9 + i * 5 }); }); }
   live(l) { return l.filter(e => !e.dead); }
   fire(dt) {

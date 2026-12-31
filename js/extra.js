@@ -1,4 +1,4 @@
-// 台灣、美國的玩家座機與基地，以及藍方任務會遇到的紅方機艦。外形依公開照片簡化。
+// 台灣、美國的玩家座機與基地，以及藍方任務會遇到的紅軍機艦。外形依公開照片簡化。
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import * as FL from './fleet.js';
@@ -28,7 +28,7 @@ Object.assign(A.JETS, {
   f35c: { name: 'F-35C', en: 'F-35C 閃電 II', side: 'US', role: '匿蹤突防', hp: 95, speed: 1.02, turn: 1.08, aam: 6, asm: 2, w: ['AIM-120', 'AGM-154', 'AGM-154', 'AGM-154'], sk: 'stealth', skill: '匿蹤', skillInfo: '7 秒內敵機無法鎖定你', build: f35c }
 });
 
-/* ---------- 紅方戰機與艦艇 ---------- */
+/* ---------- 紅軍戰機與艦艇 ---------- */
 const once = {}, copy = (k, f) => () => { if (!once[k]) { const j = f(); for (const o of [j.gear, j.hook]) if (o) o.visible = false; once[k] = j.root; } return once[k].clone(); };
 // 殲-20：長機身、鴨翼、DSI 進氣道、全動外傾垂尾、腹鰭
 function j20() {

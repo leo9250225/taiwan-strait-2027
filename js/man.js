@@ -20,9 +20,9 @@ const DIM = {};
 // 槍和手臂可以跟著準心轉：gp 肩膀（轉軸）、gw 手臂從哪裡開始轉、gh 只轉腰以上、ga 轉多少（往上為正）
 export const GUN = { gp: { value: new THREE.Vector2() }, gw: { value: new THREE.Vector2(9, 10) }, gh: { value: new THREE.Vector2(9, 10) }, ga: { value: 0 } };
 // 照片裡的位置（像素）：肩、槍口、手臂起點與全轉、腰上緣與下緣
-const GPX = { 2: [1250, 138, 909, 138, 1197, 1135, 246, 300], 3: [1690, 335, 1483, 337, 1636, 1600, 425, 500] }, SHORT = .74;
+const GPX = { 2: [1250, 138, 909, 138, 1197, 1135, 246, 300], 3: [1690, 335, 1483, 337, 1636, 1600, 425, 500], 5: [942, 85, 764, 70, 915, 872, 150, 235] }, SHORT = .74;
 export function gunAt(k, n, a, set) {
-  const o = MEN[k], g = GPX[n], hh = Math.max(...o.u.map(u => u[2])), K = o.m / hh, u = o.u[n], X = x => (x - u[0] - u[3]) * K, Y = y => (o.h - 2 - y) * K, px = X(g[0]), py = Y(g[1]);
+  const o = MEN[k], g = GPX[n], hh = Math.max(...o.u.map(u => u[2])), K = o.m / hh, u = o.u[n === 5 ? 1 : n], X = x => (x - u[0] - u[3]) * K, Y = y => (o.h - 2 - y) * K, px = X(g[0]), py = Y(g[1]);
   if (set) { GUN.gp.value.set(px, py); GUN.gw.value.set(X(g[4]), X(g[5])); GUN.gh.value.set(Y(g[7]), Y(g[6])); GUN.ga.value = a; } const mx = (X(g[2]) - px) * SHORT, my = Y(g[3]) - py; return [px, py, px + mx * Math.cos(a) + my * Math.sin(a), py - mx * Math.sin(a) + my * Math.cos(a)];
 }
 const rimOf = m => { const c = m.clone(); c.alphaTest = 0; c.onBeforeCompile = q => { m.onBeforeCompile(q); Object.assign(q.uniforms, GUN); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 gp,gw,gh;uniform float ga;').replace('#include <begin_vertex>', `#include <begin_vertex>

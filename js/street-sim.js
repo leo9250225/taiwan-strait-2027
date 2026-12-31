@@ -11,6 +11,7 @@ if (globalThis.process?.env?.LVX) for (const [k, v] of Object.entries(JSON.parse
 export const HC = { easy: [10, 7, 5], mid: [15, 11, 4], hard: [20, 16, 3] }, TEAM = 6;
 export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 3.2, CHAIN = 4;
 // 每一名玩家士兵自己的狀態。規則裡的 this.hp、this.px…… 都是「現在這一位」（this.A）的
+const PRO = +(globalThis.process?.env?.PRO || .4); // 趴著開槍時露出多少
 const ACT = ['hp', 'mag', 'rl', 'cd', 'heat', 'duck', 'w', 'lock', 'yaw', 'pit', 'inv', 'px', 'p', 'mv', 'stay', 'was', 'sw', 'mel', 'pz', 'tier', 'fw', 'ro', 'roc', 'rn', 'rd', 'ox', 'lie', 'pe', 'dg', 'hid', 'flat'];
 export const DOWN = 10;
 // 分頭防守：兩個路口同時打。LF 是每個路口各自一份的狀態，換到另一個路口時整組換掉；倒下、打倒的人數兩邊一起算
@@ -102,11 +103,11 @@ export class StreetSim {
   get canRoll() { return this.ph === 'play' && (this.roc <= 0 || this.chain) && !(this.ro > 0) && !this.mv && !this.fw && !this.near(); }
   roll(d = 0) { if (!this.canRoll) return false; const c = this.chain; d = Math.sign(d) || (c ? this.rd : this.ox > 0 ? -1 : 1); const go = e => { const q = this.side(e); return q && !this.ox && Math.abs(q.x - this.px) < 3.2 ? q : null; }; if (d === this.ox) d = -d; const q = go(d); this.rn = c ? this.rn + 1 : 1; this.ro = ROLL; this.roc = REST; this.rd = d; if (q) { this.p = q; this.px = q.x; } else this.ox = this.ox ? 0 : d; this.stay = 0; this.say({ t: 'roll', d }); return true; }
   // 這一發對你還有幾成機會：趴下、蹲著打不到；探頭射擊、翻滾只露出一點
-  get open() { return this.ro > 0 ? .1 : this.lie > .6 ? 0 : this.duck > .6 ? this.pe > 0 ? .35 : 0 : 1; }
+  get open() { return this.ro > 0 ? .1 : this.lie > .6 ? this.pe > 0 ? PRO : 0 : this.duck > .6 ? this.pe > 0 ? .35 : 0 : 1; }
   // 衝到面前的敵兵
   near() { const i = this.A.i, m = f => (f.a || 0) === i; return this.foes.find(f => f.st === 'mel' && m(f)) || this.foes.find(f => f.st === 'run' && f.r > 2 && m(f) && f.z > this.pz - 8.5); }
   // 準星對著某個敵兵時的命中率
-  pk(f) { const [a, b, d] = this.dir(f.x, this.chest(f), f.z), Z = this.S, e = hyp((a - this.yaw) * d, (b - this.pit) * d * .75); return Math.min(.97, clamp(1.04 - d * (Z.roof ? .0025 : .0045), .45, .96) * Math.exp(-((e / (Z.tol || .62)) ** 2)) * this.shown(f) * this.p.hit * (1 - this.heat * .45) * [1, 1.2, 1.4][this.tier || 0] * (this.duck > .6 ? .8 : 1)); }
+  pk(f) { const [a, b, d] = this.dir(f.x, this.chest(f), f.z), Z = this.S, e = hyp((a - this.yaw) * d, (b - this.pit) * d * .75); return Math.min(.97, clamp(1.04 - d * (Z.roof ? .0025 : .0045), .45, .96) * Math.exp(-((e / (Z.tol || .62)) ** 2) - (this.au || 0)) * this.shown(f) * this.p.hit * (1 - this.heat * .45) * [1, 1.2, 1.4][this.tier || 0] * (this.lie > .6 ? .9 : this.duck > .6 ? .8 : 1)); }
   // 連線時由玩家的畫面決定瞄著誰、準星偏多少，網路慢一點也打得到
   best1(I) { if (I.g === undefined) return this.best(); const f = this.foes[I.g]; if (!f || !['run', 'cov', 'aim', 'fire'].includes(f.st)) return [null, 0]; const [a, b, d] = this.dir(f.x, this.chest(f), f.z), y = this.yaw, p = this.pit; this.yaw = a + I.e / d; this.pit = b; const q = this.pk(f); this.yaw = y; this.pit = p; return [f, q]; }
   best() { let b = null, p = 0; for (const f of this.up) { const q = this.pk(f); if (q > p) { p = q; b = f; } } return [b, p]; }
@@ -122,9 +123,9 @@ export class StreetSim {
     if (this.mv) { const e = this.mv.x - this.px, v = (this.S.cd ? 3.2 : 1.4) * dt; this.duck = 0; if (Math.abs(e) <= v) { this.px = this.mv.x; this.p = this.mv; this.mv = null; lose1(.7, 1, () => 0); } else this.px += Math.sign(e) * v; } else if (this.fw) { this.duck = 0; const z = -this.leg * this.tier; this.pz = Math.max(z, this.pz - 3.1 * dt); if (this.pz <= z) { this.fw = 0; lose1(.8, 1, f => f.rkt || f.st === 'fire'); this.say({ t: 'there', n: this.tier }); } } else this.stay += dt;
     const flat = this.flat = this.lie > .6, hid = this.hid = flat || this.duck > .6, tap = I.fire && !this.was, close = this.near(); this.was = I.fire; this.sw -= dt; if (close && tap && this.sw <= 0) { this.sw = .55; this.mel++; this.kill(close, 'mel'); this.say({ t: 'mel', id: close.id }); } this.w = I.jav && this.jav > 0 ? 'jav' : 'gun'; this.cd -= dt; this.heat = Math.max(0, this.heat - dt * 1.1);
     if (this.rl > 0) { this.rl -= dt; if (this.rl <= 0) { this.mag = MAG; this.say({ t: 'ready' }); } } else if (this.mag <= 0 || hid && this.mag < 18 && !I.fire || I.load && this.mag < MAG) { this.rl = 1.7; this.say({ t: 'reload' }); }
-    if (hid) this.hp = Math.min(100, this.hp + (flat ? 14 : this.pe > 0 ? 0 : 9) * dt);
+    if (hid) this.hp = Math.min(100, this.hp + (this.pe > 0 ? 0 : flat ? 14 : 9) * dt);
     if (this.w === 'jav') { const b = this.boatAt(); this.lock = b && !hid ? Math.min(1, this.lock + dt / .9) : Math.max(0, this.lock - dt * 2); if (I.fire && this.lock >= 1 && b && this.cd <= 0 && !this.vw) { this.jav--; this.cd = 1.6; this.lock = 0; b.st = 'sunk'; const G = this.foes.filter(f => f.b === b.id); this.say({ t: 'jav', x: b.x, z: b.z, n: G.length }); for (const f of G) this.kill(f, 'jav'); } }
-    else if (I.fire && !close && !this.mv && !this.fw && !flat && this.ro <= 0 && !dragging && this.rl <= 0 && this.mag > 0 && this.cd <= 0) { this.cd = ROF; this.mag--; if (hid) this.pe = .45; const [f, p] = this.best1(I); this.heat = Math.min(1, this.heat + .075); let hit = 0; if (f && R() < p) { hit = 1; if (!this.vw) { if (--f.hp <= 0) this.kill(f, 'me'); else { if (f.st !== 'mel' && !(f.hs > 0)) f.hs = STUN; f.dv = 0; this.say({ t: 'ouch', id: f.id, n: f.hp }); } } } else if (f && p > .15) this.dodge(f); this.say({ t: 'shot', hit, id: f?.id }); }
+    else if (I.fire && !close && !this.mv && !this.fw && this.ro <= 0 && !dragging && this.rl <= 0 && this.mag > 0 && this.cd <= 0) { this.cd = ROF; this.mag--; if (hid) this.pe = .45; const [f, p] = this.best1(I); this.heat = Math.min(1, this.heat + .075); let hit = 0; if (f && R() < p) { hit = 1; if (!this.vw) { if (--f.hp <= 0) this.kill(f, 'me'); else { if (f.st !== 'mel' && !(f.hs > 0)) f.hs = STUN; f.dv = 0; this.say({ t: 'ouch', id: f.id, n: f.hp }); } } } else if (f && p > .15) this.dodge(f); this.say({ t: 'shot', hit, id: f?.id }); }
   }
   world(dt) {
     const L = this.duo ? this.LD : this.L, R = this.rnd, dragging = this.P.some(a => this.up1(a) && a.dg);

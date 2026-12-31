@@ -40,7 +40,7 @@ const LIMIT = { fleet: 3, drone: 2, bm: 2, fish: 5, shore: 3 };
 export const CLUES = ['船位訊號關閉', '編隊直線前進', '甲板多支天線', '跟著軍艦走', '沒有漁具', '正在下網', '甲板有漁獲', '單獨作業', '返航中'];
 // 三種戰術對命中率的影響：[武器, 目標, 倍率]。台灣之盾強在防空，刺蝟反擊強在打軍艦
 const DOCPK = { shield: (w, k) => k === 'fleet' ? .85 : { tk3: 1.22, tk2: 1.15, pac3: 1.12 }[w] || 1, porcupine: (w, k) => k === 'fleet' ? ARMS[w].mob || ARMS[w].uav || /^hf/.test(w) ? 1.2 : 1 : /^(tk|pac)/.test(w) ? .85 : 1 };
-// 六次事件的組合：選什麼戰術，紅方就從你的弱點和你要守的地方下手
+// 六次事件的組合：選什麼戰術，紅軍就從你的弱點和你要守的地方下手
 const BAG = { shield: ['drone', 'bm', 'bm', 'solo', 'drone', 'fleet'], porcupine: ['fleet', 'fleet', 'fish', 'fleet', 'solo', 'drone'] }, FIRST = { shield: 'drone' };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 export const Hog = {
