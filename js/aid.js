@@ -25,7 +25,7 @@ export const AidMix = {
     a.done[k] = 1; a.fail[k] = 0; if (AID[k].eta) a.q.push({ k, t: s.turn + AID[k].eta }); else this.aidIn(k); const soon = s.doc === 'resilience' && k !== 'base' ? this.usSoon(2) : 0; return { k, ok, p, soon };
   },
   aidIn(k) {
-    const s = this.s; if (k === 'air') { for (const [w, W] of Object.entries(ARMS)) if (W.us && W.src === 'ar') s.ar[w] = Math.max(s.ar[w], Math.min(W.cap, s.ar[w] + Math.ceil(W.cap * .3))); s.aid.got = s.turn; }
+    const s = this.s; if (k === 'air') { for (const [w, W] of Object.entries(ARMS)) if (W.us && W.re && W.src === 'ar') s.ar[w] = Math.max(s.ar[w], Math.min(W.cap, s.ar[w] + Math.ceil(W.cap * .3))); s.aid.got = s.turn; }
     else if (k === 'base') s.hours = Math.max(6, s.hours - 6); else if (k === 'sub') s.aid.sub = 1; else if (k === 'jets') { s.red.f = Math.max(0, s.red.f - 14); for (const z in s.zones) s.zones[z] = Math.min(100, s.zones[z] + 5); }
   },
   // 每回合結束：貨到了就入庫，制裁持續生效

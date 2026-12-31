@@ -12,6 +12,8 @@ export const ARMS = {
   hf2: { n: '雄風二型', src: 'ar', st: 34, cap: 38, re: 6, img: 'img/u_hf2.webp', fix: [4, 8, 12], dmg: 1, pk: { fleet: .42 } },
   // 機動載具：射完就轉移陣地。lo 只打得到登陸艦
   hms: { n: '海馬士', us: 1, src: 'ar', st: 12, cap: 18, re: 6, img: 'img/u_himars.webp', fix: [3, 6, 12], dmg: 1, pk: { fleet: .5, shore: .42 }, mob: 1, lo: 1, note: '只打登陸艦' },
+  // 海馬士也能裝戰術飛彈：只打對岸集結區，用完不補
+  atac: { n: 'ATACMS 飛彈', us: 1, src: 'ar', st: 6, cap: 6, re: 0, img: 'img/u_himars.webp', fix: [2, 2, 2], dmg: 1, pk: {}, note: '只打對岸集結區' },
   harp: { n: '岸置魚叉', us: 1, src: 'ar', st: 20, cap: 20, re: 4, img: 'img/u_harp.webp', fix: [4, 6, 10], dmg: 1, pk: { fleet: .46 }, mob: 1 },
   lt2: { n: '雷霆 2000', src: 'ar', st: 48, cap: 60, re: 24, img: 'img/u_lt2000.webp', fix: [12, 24, 36], dmg: .3, pk: { fleet: .26, shore: .16 }, mob: 1, lo: 1, note: '只打登陸艦' },
   ave: { n: '復仇者', us: 1, src: 'ar', st: 24, cap: 32, re: 8, img: 'img/u_avenger.webp', per: [.6, 1, 2], pk: { drone: .46 }, mob: 1 },
@@ -134,5 +136,5 @@ export const Hog = {
   // 部署建議：一支主力去最可能被打的空域，其餘照顧掌握度低的地方
   advise() { const s = this.s, C = this.C, J = Object.keys(C.units).filter(k => !C.units[k].sea && s.units[k].n > 0).sort((a, b) => s.units[a].fat - s.units[b].fat || s.units[b].n - s.units[a].n), T = [...s.plan].sort((a, b) => b.hi - a.hi); J.forEach((k, i) => this.order(k, s.units[k].fat > 2 && J.length > 1 || !T.length ? C.units[k].b : T[i === 1 && T[1] ? 1 : 0].z)); if (T[0]) for (const k of ['tuo', 'kee', 'burke']) if (s.units[k]?.n > 0) this.order(k, s.units[k].am > 5 ? T[0].z : C.units[k].b); if (s.units.kh6?.n > 0) this.order('kh6', s.evp?.k === 'fleet' ? s.evp.z : C.units.kh6.b); },
   bare() { const s = this.s; return s.plan.filter(p => !Object.entries(s.units).some(([k, u]) => !this.C.units[k].sea && u.n > 0 && (u.to || u.at) === p.z)); },
-  himars() { const s = this.s; if (s.phase !== 'land' || s.ar.hms < 2) return false; s.ar.hms -= 2; s.fl.hm++; return true; }
+  himars() { const s = this.s; if (s.phase !== 'land' || s.ar.atac < 2) return false; s.ar.atac -= 2; s.fl.hm++; return true; }
 };

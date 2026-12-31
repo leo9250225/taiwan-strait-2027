@@ -195,9 +195,8 @@ export function radarCar(k, w, h, y) {
   const tw = k === 'pac3' || k === 'tk3', rim = tw ? '#4c5438' : '#444c36', r = assemble('rad' + k, RIG[k].mat, () => { const nx = LO ? 0 : Math.round(w / .16), ny = Math.round(h / .16), g = []; for (let i = 0; i < nx; i++) g.push(box(.02, h * .84, .02, '#59625a', at(-w * .42 + i * w * .84 / (nx - 1), 0, -.215))); for (let i = 0; i < (LO ? 0 : ny); i++) g.push(box(w * .84, .02, .02, '#59625a', at(0, -h * .42 + i * h * .84 / (ny - 1), -.215)));
     return pack([...cab(-4.4), ...frame(-3.2, 4.2), ...axle([-3, 1.3, 2.7], rim), ...chest(0, 1.3, 2.7, 2.4, 1.7, 2.4), ...chest(0, 1.3, -.9, 2.3, .8, 1.4), cyl(.5, .6, 1, S1, at(0, 1.8, .7), 18), ...both(s => [...jack(1.75 * s, -1.8), ...jack(1.75 * s, 4)])], [cyl(.22, .3, y - 1.5, S1, at(0, -(y - 1.5) / 2 - h * .2, .25), 12)], [box(w, h, .3, W, at(0, 0, 0)), box(w * .9, h * .9, .04, '#363d3b', at(0, 0, -.18)), ...g, box(w * .7, h * .5, .3, S1, at(0, 0, .28)), ...both(s => rod([s * w * .3, h * .2, .2], [s * .15, -h / 2 - .4, .4], .05, S1))], { ty: y, tz: .7, gy: 0, gz: 0 }); }); r.gun.rotation.x = .18; r.dish = r.turret; return r;
 }
-// 近迫砲：台灣 35 公厘雙管快砲（拖曳式）；陸盾-2000 30 公厘七管砲塔（車載）
+// 近迫砲：台灣 35 公厘雙管快砲（拖曳式）
 export function gunMount(k) {
-  if (k === 'cn') return picUnit('ld2000');
   const tw = k === 'tw', tor = (r, t, c, m) => prim(new THREE.TorusGeometry(r, t, LO ? 5 : 8, LO ? 12 : 26), c, m);
   const r = assemble('aaa' + k, tw ? 'greenTW' : 'cn2', () => tw
     // 35 公厘快砲：四輪拖車、A 形拖桿、伸縮支腳；雙管併列、兩側斜護板、彈鏈環與射手座

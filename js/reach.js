@@ -2,7 +2,7 @@
 // REAL：每款武器的射程（公里），lo~k 是不同型號，guess 是查不到、推測的；near 是真的要等敵人靠近的短程武器
 export const REAL = {
   tk3: { k: 200 }, tk2: { k: 150 }, pac3: { k: 30 }, sm2: { k: 170, lo: 74 }, hs2: { k: 30 }, tc2: { k: 15 }, stg: { k: 4.8, near: 1 }, ave: { k: 4.8, near: 1 }, gun: { k: 4, near: 1 },
-  tuoS: { k: 400, lo: 160 }, hf3: { k: 400 }, hf2: { k: 250, lo: 160 }, kh6S: { k: 250, lo: 160 }, keeS: { k: 148 }, harp: { k: 148 }, hms: { k: 300 }, lt2: { k: 45 }, jf1: { k: 10, guess: 1 }, ch: { k: 1000, guess: 1 }, kq: { k: 100, guess: 1 }, m1: { k: 4, lo: 3, near: 1 }, m60: { k: 3, lo: 2, near: 1 }, cm: { k: 3, lo: 2, near: 1 }
+  tuoS: { k: 400, lo: 160 }, hf3: { k: 400 }, hf2: { k: 250, lo: 160 }, kh6S: { k: 250, lo: 160 }, keeS: { k: 148 }, harp: { k: 148 }, hms: { k: 70 }, atac: { k: 300 }, lt2: { k: 45 }, jf1: { k: 10, guess: 1 }, ch: { k: 1000, guess: 1 }, kq: { k: 100, guess: 1 }, m1: { k: 4, lo: 3, near: 1 }, m60: { k: 3, lo: 2, near: 1 }, cm: { k: 3, lo: 2, near: 1 }
 };
 export const reach = w => { const r = REAL[w]; return r ? `${r.guess ? '推測 ' : ''}${r.lo ? r.lo + '～' : ''}${r.k} 公里` : ''; };
 // 查不到公開數字的空對空飛彈用推測值
@@ -11,6 +11,6 @@ export const kmText = k => k < 1 ? `${Math.max(10, Math.round(k * 100) * 10)} �
 // 目前操作的裝備：g 以內是砲（gk 公里），g 到 r 拉到飛彈射程 k 公里
 let Z = null;
 export const zoom = z => { Z = z; };
-export const zoomUnit = (key, D) => { const T = D.type; Z = T === 'tank' || T === 'ifv' ? { g: 2200, gk: GUNK[key] || 3, r: 2200, k: GUNK[key] || 3 } : T === 'jet' ? { g: 420, gk: .8, r: D.range, k: AIRW[D.w] || 100 } : T === 'sam' ? { g: Math.min(1300, D.range * .6), gk: D.range < 2000 ? 2.5 : 4, r: D.range, k: key === 'ls2' ? 15 : AIRW[D.w] || 100 } : T === 'ship' ? { g: 2200, gk: 16, r: 3200, k: 120 } : null; };
+export const zoomUnit = (key, D) => { const T = D.type; Z = T === 'tank' || T === 'ifv' ? { g: 2200, gk: GUNK[key] || 3, r: 2200, k: GUNK[key] || 3 } : T === 'jet' ? { g: 420, gk: .8, r: D.range, k: AIRW[D.w] || 100 } : T === 'sam' ? { g: Math.min(1300, D.range * .6), gk: D.range < 2000 ? 2.5 : /09 式/.test(D.gunN) ? 5 : 4, r: D.range, k: key === 'ls2' ? 15 : AIRW[D.w] || 100 } : T === 'ship' ? { g: 2200, gk: 16, r: 3200, k: 120 } : null; };
 export const toKm = d => !Z ? d / 1000 : d <= Z.g ? d / Z.g * Z.gk : Z.gk + (d - Z.g) * (Z.k > Z.gk ? (Z.k - Z.gk) / (Z.r - Z.g) : Z.gk / Z.g);
 export const dkm = d => kmText(toKm(d));

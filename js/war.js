@@ -16,12 +16,12 @@ export const SIDES = {
     zones: { penghu: { n: '澎湖空域', x: 119.45, y: 23.62, r: .5, w: .46, k: 1.3, sam: 'c' }, north: { n: '北部海空域', x: 120.95, y: 25.62, r: .46, w: .28, k: 1, sam: 'n' }, south: { n: '西南空域', x: 119.22, y: 22.25, r: .46, w: .26, k: .9, sam: 's' } }, z0: { penghu: 58, north: 76, south: 62 },
     units: {
       f16v: { n: 'F-16V', b: 'hualien', c: 8, q: 1, w: 'AIM-120', img: 'img/j_f16v.webp' }, m2000: { n: '幻象 2000-5', b: 'hsinchu', c: 6, q: .86, w: 'MICA', img: 'img/j_m2000.webp' },
-      idf: { n: '經國號', b: 'taichung', c: 6, q: .78, w: '天劍二型', img: 'img/j_idf.webp' }, tuo: { n: '沱江級', b: 'zuoying', on: 'penghu', c: 2, sea: 1, q: 0, w: '海劍二', am: 24, as: 16, img: 'img/u_tuo.webp' },
+      idf: { n: '經國號', b: 'taichung', c: 6, q: .78, w: '天劍二型', img: 'img/j_idf.webp' }, tuo: { n: '沱江級', b: 'zuoying', on: 'penghu', c: 2, sea: 1, q: 0, w: '海劍二', am: 32, as: 24, img: 'img/u_tuo.webp' },
       kh6: { n: '光華六號', b: 'zuoying', c: 4, sea: 1, q: 0, w: '雄風二型', as: 16, img: 'img/u_kh6.webp' }, kee: { n: '基隆級', b: 'suao', c: 2, sea: 1, q: 0, w: '標準二型', am: 20, as: 8, img: 'img/u_kee.webp' }
     }, sea: 'tuo', hog: 1, luck: .5, lead: ['f16v', 'm2000', 'idf'],
     sn: '天弓三型', ss: '天弓', sams: { n: ['北部天弓三型', 121.42, 25.02], c: ['中部天弓三型', 120.5, 24.1], s: ['南部天弓三型', 120.33, 22.78] },
     red: { j16: { k: 'j16', n: '殲-16', q: 1 }, j20: { k: 'j20', n: '殲-20', q: 1.3 } }, fields: { north: ['龍田', 119.45, 25.58], penghu: ['惠安', 118.8, 25.03], south: ['漳州', 117.75, 24.45] }, ace: { me: 'f16v', foe: 'j20' }, rf: 90, size: 9.8,
-    plans: { shield: { n: '台灣之盾', t: '守機場和城市', g: '敵機、飛彈很難進來。桃園機場守住，美軍戰機較肯來', b: '陣地固定，會被鎖定攻擊' }, porcupine: { n: '刺蝟反擊', t: '開飛彈車打登陸艦', g: '每擊沉一艘登陸艦，美軍早到 1 小時', b: '防空較弱，城市會受損' }, resilience: { n: '韌性動員', t: '疏散、搶修、求援', g: '部隊自動打，美軍最早到，約 60～66 小時', b: '損失較多，灘頭失守要自己打巷戰' } },
+    plans: { shield: { n: '台灣之盾', t: '守機場和城市', g: '敵機、飛彈很難進來', b: '陣地固定，會被鎖定', u: '守住桃園機場就較肯來', im: 'tk3_fire' }, porcupine: { n: '刺蝟反擊', t: '開飛彈車打登陸艦', g: '敵軍還沒上岸就先打', b: '防空較弱，城市會受損', u: '每擊沉一艘，早 1 小時', im: 'u_harp' }, resilience: { n: '韌性動員', t: '疏散、搶修、求援', g: '部隊自動打，較省事', b: '損失多，失守要打巷戰', u: '最早到，約 60～66 小時', im: 'rhbx' } },
     steps: [['決策', 'm_camp'], ['部署', 'm_cmd'], ['出擊', 'm_fly'], ['纏鬥', 'm_dog'], ['守灘', 'm_field']], final: 'beach', frAt: 4,
     down: { penghu: '紅方掌握澎湖上空，海峽的門戶被打開。', north: '台北上空失去掩護，聯軍的北側航線被切斷。', south: '左營與南部機場暴露在紅方火力下。' }, end: { time: ['聯軍抵達', '你守住了海峽的天空，聯軍艦隊從東側進場。'], red: ['紅方停止出擊', '紅方戰機損失過重，暫停空中攻勢。'] }
   },

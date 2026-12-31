@@ -122,13 +122,13 @@ export const UNITS = {
   shoup: { nat: '美國', k: 's', n: '伯克級「舒普號」', aa: '標準二型', gun: 1, build: () => vessel('burke', '86') },
   mccampbell: { nat: '美國', k: 's', n: '伯克級「麥坎貝爾號」', aa: '標準二型', gun: 1, build: () => vessel('burke', '85') },
   maya: { nat: '日本', k: 's', n: '摩耶級「摩耶號」', aa: '標準二型', gun: 1, build: () => vessel('maya', '179') },
-  tuo618: { nat: '台灣', k: 's', n: '沱江級「沱江艦」', aa: '海劍二', gun: 1, hp: 90, spd: 24, r: 24, small: 1, build: () => vessel('tuo', '618') },
+  tuo620: { nat: '台灣', k: 's', n: '沱江級「富江艦」', aa: '海劍二', gun: 1, hp: 90, spd: 24, r: 24, small: 1, build: () => vessel('tuo', '620') },
   tuo619: { nat: '台灣', k: 's', n: '沱江級「塔江艦」', aa: '海劍二', gun: 1, hp: 90, spd: 24, r: 24, small: 1, build: () => vessel('tuo', '619') },
 };
 // 各戰場的敵軍編成，出場時輪流取用
 export const FORCES = {
   us: { f: ['f35c', 'fa18e'], h: ['mh60r'], s: ['shoup', 'mccampbell'], b: ['e2d'] },
-  tw: { f: ['f16v'], h: ['s70c'], s: ['tuo618', 'tuo619'], b: ['e2k'] },
+  tw: { f: ['f16v'], h: ['s70c'], s: ['tuo619', 'tuo620'], b: ['e2k'] },
   mix: { f: ['f16v', 'f35c'], h: ['mh60r'], s: ['shoup'], b: ['e2d'] },
   clash: { f: ['f35c', 'fa18e', 'f35b'], h: ['mh60r'], s: ['shoup', 'maya', 'mccampbell'], b: ['e2d'] },
 };

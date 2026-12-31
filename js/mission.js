@@ -48,7 +48,7 @@ class Strike extends Base {
   }
   salvo() { const T = [...this.rad, ...this.run]; T.forEach((e, i) => this.x.later(i * .35, () => { const p = v(e.m.position.x * .5 + i * 60, 1500, 1500), m = this.x.missile(p, e.m.position.clone().sub(p), true, e, true, i < 4 ? 'DF-17' : 'DF-16'); Object.assign(m, { max: 1100, s: 900, dmg: 26, hy: 1, life: 14 }); })); }
   tower() { this.sam = 1; this.noFire = 0; this.x.world().trim?.emissive.setRGB(1.6, .6, .15); this.x.tip('摧毀雷達，就能讓防空網失去導引。', 6); }
-  counter() { for (let i = 0; i < 2; i++) { const e = this.x.spawn('s', i, i ? 'tuo619' : 'tuo618'); e.m.position.set(i ? 1500 : -500, 0, -2700); } /* 雄風三型是反艦飛彈，只打護衛艦 */ this.hf(v(-2300, 130, -2900), 3); }
+  counter() { for (let i = 0; i < 2; i++) { const e = this.x.spawn('s', i, i ? 'tuo620' : 'tuo619'); e.m.position.set(i ? 1500 : -500, 0, -2700); } /* 雄風三型是反艦飛彈，只打護衛艦 */ this.hf(v(-2300, 130, -2900), 3); }
   tick() { if (!this.live(this.rad).length && !this.off) { this.off = this.noFire = 1; this.x.banner('防空網失去導引', true); this.x.world().trim?.emissive.setRGB(0, 0, 0); } }
   rows() { const A_ = this.rad.length, B_ = this.run.length, a = A_ - this.live(this.rad).length, b = B_ - this.live(this.run).length; return [this.hoursRow(), ['預警雷達', `${a}/${A_}`], ...(B_ ? [['機場跑道', `${b}/${B_}`]] : []), ...this.batRow(), ...(this.sam ? [['101 防空網', this.off ? '失去導引' : '運作中', !this.off]] : [])]; }
   won() { return !this.live(this.rad).length && !this.live(this.run).length; } marks() { return []; }
