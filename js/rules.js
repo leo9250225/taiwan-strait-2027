@@ -4,7 +4,7 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 14, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const VER = 15, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
 export const PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' };
 // 自由開房可以選的戰鬥
 export const BATTLE = { land: { n: '地對空' }, sea: { n: '艦對空', m: { w: 'hs2', kind: 'air', j16: 6, j20: 1, ammo: 48, sea: 'ocean_d', where: '台灣海峽' } }, ship: { n: '艦對艦', m: { w: 'tuoS', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), ammo: 24, sea: 'ocean_d', where: '台灣海峽' } }, tank: { n: '戰車對戰' }, air: { n: '空對空' }, all: { n: '海陸空' }, street: { n: '巷戰' }, tri: { n: '三方戰略' } };
@@ -19,6 +19,8 @@ export const fieldCfg = (bt, lv, p, map) => bt === 'all' ? { mode: 'DUEL_ONLY', 
 export const seatsOf = (bt, map) => bt === 'tri' ? T3 : bt === 'street' ? SK : bt === 'all' ? Object.hasOwn(JMAP, map) && map !== 'west' ? T10 : T8 : isVs(bt) ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
 // 巷戰可以選的地方；主線帶進來的還有上岸人數、幾點
 export const TOWN = Object.fromEntries(['raohe', 'dadao', 'tyst', 'tyap', 'nahast', 'nahalane'].map(k => [k, CITY[k].n]));
+// 守住一個地方，下一場換下一個
+export const nextTown = k => { const L = Object.keys(TOWN); return L[(L.indexOf(k) + 1) % L.length]; };
 export const isTown = k => typeof k === 'string' && Object.hasOwn(CITY, k);
 // 這一場能不能多人：空字串是可以，其他是原因
 export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' || !K ? '戰車請用「多人連線」開房間' : c.kind === 'bm' ? '彈道飛彈這一段只能自己打' : K.sup ? '劍翔這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };

@@ -6,7 +6,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), hyp = Math.hypot;
 export const LV = { easy: { hp: 9, sh: 4, aim: 1.1, eh: .55, dm: 28, go: 1.27, mk: .06, dg: .14, dn: .06, ml: 1.35, rk: [6, 13, 2.8, 30] }, mid: { hp: 8, sh: 5, aim: .95, eh: .36, dm: 21, go: 1.18, mk: .057, dg: .22, dn: .08, ml: 1.1, rk: [5, 10, 2.3, 36] }, hard: { hp: 7, sh: 5, aim: .85, eh: .32, dm: 23, go: 1.2, mk: .067, dg: .3, dn: .1, ml: .9, rk: [4, 8, 1.9, 42] } };
 // 人數定勝敗：[敵兵人數, 打倒幾人守住, 我方倒幾人失守]；我方一班 6 人，你倒下由隊友接手
 export const HC = { easy: [10, 7, 5], mid: [15, 11, 4], hard: [20, 16, 3] }, TEAM = 6;
-export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .55, REST = 3.2;
+export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 3.2;
 // 每一名玩家士兵自己的狀態。規則裡的 this.hp、this.px…… 都是「現在這一位」（this.A）的
 const ACT = ['hp', 'mag', 'rl', 'cd', 'heat', 'duck', 'w', 'lock', 'yaw', 'pit', 'inv', 'px', 'p', 'mv', 'stay', 'was', 'sw', 'mel', 'pz', 'tier', 'fw', 'ro', 'roc', 'rd', 'ox', 'lie', 'pe', 'dg', 'hid', 'flat'];
 export const DOWN = 10;
