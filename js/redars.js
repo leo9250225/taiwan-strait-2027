@@ -41,9 +41,12 @@ export const RedMix = {
   redPay(e, win) {
     const s = this.s, r = s.rs; if (!r) return ''; if (e.k === 'bm') this.redTake('df16', e.n0); if (e.k === 'drone') this.redTake(e.cj ? 'cj10' : 'dr', e.n0); if (e.k === 'shore') this.redTake('phl', e.ph); if (e.k !== 'fleet') return '';
     const sk = e.v.filter(v => v.t === 'l' && !v.hp).length + (e.usl || 0); if (e.usn && !e.fe) r.s075 = Math.max(0, r.s075 - 1);
-    if (e.fe) { this.redTake('ferry', sk); if (win && e.po) { delete s.rp[e.po]; return `${PORTS[e.po][0]}奪回。`; } if (win && e.br && r.bridge) { r.bridge--; return `水橋毀掉一組，剩 ${r.bridge} 組。`; } return ''; }
-    this.redTake('s071', sk); return !sk ? '' : r.s071 ? `紅軍登陸艦剩 ${r.s071} 艘。` : '紅軍登陸艦沉光，改用渡輪搶港口。';
+    if (e.fe) { this.redTake('ferry', sk); if (win && e.po) { delete s.rp[e.po]; return `${PORTS[e.po][0]}奪回。`; } if (win && e.br && r.bridge) { r.bridge--; return '水橋毀掉一組。'; } return ''; }
+    this.redTake('s071', sk); return '';
   },
+  // 庫存數字只有紅軍玩家看得到；台灣這回合選了偵察，才有這四類的粗略情報：full 充足、low 不足、out 用盡
+  get redSee() { return this.s.side === 'CN'; },
+  redIntel() { const r = this.s.rs; if (!r || !this.has('rec')) return null; return [['飛彈火箭', ['df16', 'cj10', 'phl'], 'df16'], ['無人機', ['dr'], 'dr'], ['登陸艦', ['s071', 's075'], 's071'], ['渡輪與水橋', ['ferry', 'bridge'], 'ferry']].map(([n, K, im]) => { const f = K.reduce((a, k) => a + r[k] / this.redCap(k), 0) / K.length; return { n, img: RED[im].img, st: f <= 0 ? 'out' : f < .5 ? 'low' : 'full' }; }); },
   /* ---------- 城市攻擊波 ---------- */
   // st：這一波所有小戰場的 [種類, 數量]。庫存不夠分，每一處就按比例少
   redWave(L) { const r = this.s.rs, o = {}; if (!r) return null; for (const [k, w] of Object.entries(OUT)) { const n = L.filter(q => q[0] === k).reduce((a, q) => a + q[1], 0); o[k] = n ? Math.min(1, r[w] / n) : 1; } o.heli = Math.round(3 * (1 - r.s075 / this.redCap('s075'))); o.fe = +this.redFerry; return o; },
