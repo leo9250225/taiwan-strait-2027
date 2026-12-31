@@ -1005,3 +1005,6 @@ body.subwin #tres{top:max(24px,8vh)!important;bottom:auto!important}
 #st.t #stw{display:none}#stj{left:max(16px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:104px;height:104px;border:0;background:radial-gradient(circle,rgba(10,24,35,.18) 40%,rgba(120,170,198,.24));box-shadow:inset 0 0 0 1.5px rgba(214,232,242,.45)}#stj span{top:auto;bottom:calc(100% + 5px);font-size:12px}#stj i{left:27px;top:27px;width:50px;height:50px;background:radial-gradient(circle at 50% 28%,#fff,#b9c9d2 78%);box-shadow:0 3px 9px rgba(0,0,0,.45)}#stj u{position:absolute;width:16px;height:16px;font-size:11px;line-height:16px;text-align:center;text-decoration:none;color:#ffd98a}#stj u:nth-of-type(1){left:44px;top:4px}#stj u:nth-of-type(2){right:4px;top:44px}#stj u:nth-of-type(3){left:44px;bottom:4px}#stj u:nth-of-type(4){left:4px;top:44px}#stj u.no{opacity:.22}#stj.go{box-shadow:inset 0 0 0 2px #7df0a4,0 0 18px 4px rgba(110,240,150,.55)}
 #st.t #stb :is([data-a=tl],[data-a=tr]){bottom:calc(var(--b) + 192px)}
 @media(max-height:520px) and (orientation:landscape){#st.t #stb :is([data-a=tl],[data-a=tr]){bottom:calc(var(--b) + 6px)}#st.t #stb [data-a=tr]{right:calc(var(--r) + 212px)}}
+
+/* 換街改用移動鈕：最邊再推就跑進旁邊那條街 */
+#st.t [data-a=tl], #st.t [data-a=tr] { display: none !important; }
