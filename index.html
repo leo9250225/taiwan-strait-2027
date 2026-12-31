@@ -20,52 +20,7 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
 #tpost{background:#33485a url(data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAAAwBQCdASogABIAPtFepEyoJaOiMBgIAQAaCWcAw6wNsdKhG1WfJdPVv6/MkMJn6dulnAD+jTCf0Wr4fzzgxUjjIfvzZZrwq/hdpUaWh+dIm3KARxW/fbCGXLK7HuAb/aLIySx+44a7rBs5wfr4/oxmlPZUlcLDhIbHiT4nvQe0UIMnRveD+/dWB9Z76Ohs2+59DiGCFWCJhAAA) 50% 50%/cover}</style>
 <link rel="preload" as="style" href="style.css">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<link rel="modulepreload" href="js/game.js">
-<link rel="modulepreload" href="vendor/three.module.min.js">
-<link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="modulepreload" href="vendor/postprocessing/EffectComposer.js">
-<link rel="modulepreload" href="vendor/shaders/CopyShader.js">
-<link rel="modulepreload" href="vendor/postprocessing/ShaderPass.js">
-<link rel="modulepreload" href="vendor/postprocessing/Pass.js">
-<link rel="modulepreload" href="vendor/postprocessing/MaskPass.js">
-<link rel="modulepreload" href="vendor/postprocessing/RenderPass.js">
-<link rel="modulepreload" href="vendor/postprocessing/UnrealBloomPass.js">
-<link rel="modulepreload" href="vendor/shaders/LuminosityHighPassShader.js">
-<link rel="modulepreload" href="vendor/postprocessing/OutputPass.js">
-<link rel="modulepreload" href="vendor/shaders/OutputShader.js">
-<link rel="modulepreload" href="vendor/loaders/GLTFLoader.js">
-<link rel="modulepreload" href="vendor/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="js/aircraft.js">
-<link rel="modulepreload" href="js/fleet.js">
-<link rel="modulepreload" href="js/navy.js">
-<link rel="modulepreload" href="js/armor.js">
-<link rel="modulepreload" href="js/air.js">
-<link rel="modulepreload" href="js/fx.js">
-<link rel="modulepreload" href="js/world.js">
-<link rel="modulepreload" href="js/crash.js">
-<link rel="modulepreload" href="js/hunt.js">
-<link rel="modulepreload" href="js/mirror.js">
-<link rel="modulepreload" href="js/lobby.js">
-<link rel="modulepreload" href="js/tags.js">
-<link rel="modulepreload" href="js/arsenal.js">
-<link rel="modulepreload" href="js/field-sim.js">
-<link rel="modulepreload" href="js/intervention.js">
-<link rel="modulepreload" href="js/field.js">
-<link rel="modulepreload" href="js/aa.js">
-<link rel="modulepreload" href="js/aa-sim.js">
-<link rel="modulepreload" href="js/coop.js">
-<link rel="modulepreload" href="js/coop-sim.js">
-<link rel="modulepreload" href="js/net.js">
-<link rel="modulepreload" href="js/field-models.js">
-<link rel="modulepreload" href="js/extra.js">
-<link rel="modulepreload" href="js/campaign.js">
-<link rel="modulepreload" href="js/command.js">
-<link rel="modulepreload" href="js/war.js">
-<link rel="modulepreload" href="js/front.js">
-<link rel="modulepreload" href="js/sites.js">
-<link rel="modulepreload" href="js/heli.js">
-<link rel="modulepreload" href="js/inset.js">
+<link rel="modulepreload" href="js/app.js">
 <link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="海峽72小時">
@@ -73,29 +28,10 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="app.json">
-<link rel="modulepreload" href="js/icons.js">
-<link rel="modulepreload" href="js/pause.js">
-<link rel="modulepreload" href="js/media.js">
-<link rel="modulepreload" href="js/state.js">
-<link rel="modulepreload" href="js/room.js">
-<link rel="modulepreload" href="js/live.js">
-<link rel="modulepreload" href="js/ambient.js">
-<link rel="modulepreload" href="js/phase1.js">
-<link rel="modulepreload" href="js/nations.js">
-<link rel="modulepreload" href="js/prologue.js">
-<link rel="modulepreload" href="js/geo.js">
-<link rel="modulepreload" href="js/tactical.js">
-<link rel="modulepreload" href="js/sim.js">
-<link rel="modulepreload" href="js/sandbox.js">
-<link rel="modulepreload" href="js/songshan.js">
-<link rel="modulepreload" href="js/blue.js">
-<link rel="modulepreload" href="js/mission.js">
 </head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div id="title" class="wait"><picture id="tpost"><source media="(orientation:portrait)" srcset="img/t_port.webp"><img src="img/t_land.webp" alt="" fetchpriority="high"></picture><div><h1>海峽72小時</h1><p class="ten" lang="en">STRAIT 72 HOURS</p><p class="lead">72 小時，不是台灣的極限，<wbr>是第一支船團抵達的時間。</p><p class="tpl">台北松山機場　F-16V（台灣）</p><button id="tgo" class="go">載入中</button><small>本作為架空虛構的策略遊戲，人物、事件與數值皆非真實。</small></div></div>
 <link rel="stylesheet" href="style.css">
-<script>(() => { const L = [...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.href), t = document.getElementById('title'), b = document.getElementById('tgo'), k = setInterval(() => { if (!t.classList.contains('wait')) return clearInterval(k); const R = new Set(performance.getEntriesByType('resource').map(r => r.name)), n = L.filter(u => R.has(u)).length; b.textContent = n < L.length ? `載入中 ${Math.round(n / L.length * 95)}%` : '準備畫面中'; }, 150); })();</script>
-
 <main id="menu" hidden data-mode="fly">
   <div id="mbg"></div>
   <header id="mtop"><h1>海峽72小時</h1><nav><button id="bfull" hidden>全螢幕</button><button id="bprac">單場練習</button><button id="bhelp">操作說明</button></nav></header><button id="msnd" aria-label="聲音" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path class="wv" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg><span>聲音開</span></button>
@@ -163,5 +99,5 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln)
   <section id="fpause" class="pz" hidden></section>
   <section id="fend" class="fbox" hidden><div><h2 id="fendt"></h2><p id="fends"></p><dl id="fendd"></dl><div class="row"><button id="fnext" class="go" hidden>回到戰役</button><button id="fagain" class="go">再打一場</button><button id="fswap" class="btn">換陣營</button><button id="fmenu" class="btn">回到機庫</button></div></div></section>
 </div>
-<script type="module" src="js/game.js"></script>
+<script type="module" src="js/app.js"></script>
 </body></html>
