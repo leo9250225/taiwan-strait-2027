@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { photoTex } from './photo.js';
 import { CUT } from './photo-cut.js';
 // L：全長（公尺）；W：正後那張的寬，沒寫就跟側面等高；wl：水線在原圖的高度 [斜前, 側面, 正後]；air：以中心為準；sl：斜前那張的水線每一像素往上斜多少（wl 是 x=0 的高度），拉平才會浮在海面上
-const D = { tk2: { L: 14 }, pac3: { L: 14 }, tk3: { L: 15 }, hq9b: { L: 14.5 }, hq16: { L: 13 }, ld2000: { L: 14.5 }, jf1: { L: 3, W: 3.4, air: 1 }, ch: { L: 3.6, W: 3.2, air: 1 }, kq: { L: 9, wl: [438, 383, 412] }, kee: { L: 171, wl: [420, 370, 449] }, kh6: { L: 34, wl: [415, 378, 416] },
+const D = { tk2: { L: 14 }, pac3: { L: 14 }, tk3: { L: 15 }, hq9b: { L: 14.5 }, hq16: { L: 13 }, pgz09: { L: 8.6 }, jf1: { L: 3, W: 3.4, air: 1 }, ch: { L: 3.6, W: 3.2, air: 1 }, kq: { L: 9, wl: [438, 383, 412] }, kee: { L: 171, wl: [420, 370, 449] }, kh6: { L: 34, wl: [415, 378, 416] },
   s052: { L: 157, wl: [476, 369, 453], sl: .165 }, s055: { L: 180, wl: [466, 369, 436], sl: .158 }, s071: { L: 210, wl: [470, 384, 455], sl: .15 }, ccg: { L: 165, wl: [466, 384, 444], sl: .155 }, lng: { L: 290, wl: [440, 358, 413], sl: .12 }, tanker: { L: 183, wl: [432, 350, 400], sl: .14 } };
 export const PIC3 = k => !!D[k];
 const GC = {}, MC = {}, NO = () => { }, P = new THREE.Vector3(), C = new THREE.Vector3(), Z = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
