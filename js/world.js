@@ -51,7 +51,7 @@ export const MAPS = {
   beach_hl: { name: '花蓮', hidden: 1, open: 1, zen: [.05, .2, .5], hor: [.56, .7, .84], sunC: [3.8, 3.2, 2.4], sun: [.5, .55, -.4], fog: .00006, deep: [.004, .05, .12], cloud: .5, amb: 1.3, sunI: 3.6, exp: .82, dark: 0, shoal: .55 },
   beach_oki: { name: '沖繩', hidden: 1, open: 1, zen: [.05, .22, .54], hor: [.62, .78, .88], sunC: [3.9, 3.4, 2.7], sun: [-.45, .62, -.35], fog: .000055, deep: [.004, .055, .115], cloud: .52, amb: 1.35, sunI: 3.7, exp: .8, dark: 0, shoal: 1 },
   city: { name: '台北', sub: '第三戰場', zen: [.13, .17, .22], hor: [.56, .52, .47], sunC: [4.2, 2.6, 1.25], sun: [-.78, .16, -.6], fog: .000115, deep: [.014, .024, .032], cloud: .82, amb: .8, sunI: 2.7, exp: .86, dark: 1 },
-  sea: { name: '火山群島', sub: '虛構場景', zen: [.05, .17, .42], hor: [.52, .66, .8], sunC: [3.4, 2.9, 2.2], sun: [-.55, .42, -.62], fog: .00007, deep: [.004, .032, .066], cloud: .5, amb: 1, sunI: 3.4, exp: .82, dark: 0 }
+  sea: { name: '火山群島', hidden: 1, sub: '虛構場景', zen: [.05, .17, .42], hor: [.52, .66, .8], sunC: [3.4, 2.9, 2.2], sun: [-.55, .42, -.62], fog: .00007, deep: [.004, .032, .066], cloud: .5, amb: 1, sunI: 3.4, exp: .82, dark: 0 }
 };
 
 const SKY = `uniform vec3 zen,hor,sunC,sun;uniform float cloud,dark,time;uniform sampler2D nz;

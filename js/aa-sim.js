@@ -11,6 +11,8 @@ export const KIT = {
   gun: { own: 'gdf', n: '35 快砲', gunN: '35 快砲', range: 900, cd: 1, lock: 1, pk: { drone: 0, heli: 0 }, only: 1 },
   hs2: { own: 'tuo', n: '海劍二', gunN: '方陣砲', sea: 1, ship: '沱江級', range: 3000, spd: 560, cd: 1.3, lock: 1, pk: { air: .84, msl: .72, drone: .92 } },
   sm2: { own: 'kee', n: '標準二型', gunN: '方陣砲', sea: 1, ship: '基隆級', range: 3400, spd: 620, cd: 1.4, lock: 1.1, pk: { air: .86, msl: .74, drone: .94 } },
+  sm2u: { own: 'burke', n: '標準二型', gunN: '方陣砲', sea: 1, ship: '伯克級', range: 3400, spd: 620, cd: 1.4, lock: 1.1, pk: { air: .86, msl: .74, drone: .94 } },
+  sm6u: { own: 'burke', n: '標準六型', m: '標準六型', gunN: '方陣砲', sea: 1, ship: '伯克級', range: 3900, spd: 620, cd: 1.5, lock: 1, dmg: 1.3, pk: { fleet: .94 } },
   // 機動載具：hms、lt2 是火箭，只打登陸艦；岸置魚叉全部都能打
   hms: { own: 'himars', n: '海馬士', m: '導引火箭', gunN: '35 快砲', range: 3900, spd: 620, cd: .9, lock: .9, dmg: 1, lo: 1, mob: 1, pk: { fleet: .95 } },
   lt2: { own: 'lt2000', n: '雷霆 2000', m: '火箭', gunN: '35 快砲', range: 3700, spd: 600, cd: .28, lock: .7, dmg: .65, lo: 1, mob: 1, pk: { fleet: .78 } },

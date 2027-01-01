@@ -12,6 +12,8 @@ export class TriUI {
   }
   get on() { return !this.e.hidden; }
   get me() { return this.co.role; }
+  // 灘頭戰用台灣的戰車，美國玩家只看戰果
+  get sit() { return this.me === 'US' && this.d?.pend?.k === 'land'; }
   get blue() { return campOf(this.me) === 'BLUE'; }
   zn(z) { return ZONE[z]?.n || ''; }
   open() { if (this.live) return; this.live = 1; this.d = null; this.sel = this.co.role === 'US' ? 'east' : 'north'; this.n = this.t0 = 0; this.log = []; this.bye = 0; this.e.hidden = false; if (!this.img.src) this.img.src = MAP.src; this.size(); }
@@ -19,7 +21,7 @@ export class TriUI {
   // 伺服器的資料
   take(d) {
     if (!this.live || !d) return; const o = this.d; this.d = d; this.end = Date.now() + d.left; if (!o || o.turn !== d.turn || d.ph === 'plan' && o.ph !== 'plan') { this.n = 0; this.log = []; this.moved = 0; this.f.innerHTML = ''; clearTimeout(this.tm); this.tl = null; if (d.ph === 'plan' && o) this.co.o.snd.tone(520, .2, .08, 'sine'); }
-    if (d.ph === 'fight') { this.skip(1); if (!this.co.view && this.co.done !== d.gid) return this.co.fight3(d); } if (d.ph !== 'plan' && this.on && !this.co.view) this.play(); this.draw();
+    if (d.ph === 'fight' && !this.sit) { this.skip(1); if (!this.co.view && this.co.done !== d.gid) return this.co.fight3(d); } if (d.ph !== 'plan' && this.on && !this.co.view) this.play(); this.draw();
   }
   // 從 3D 戰場回來
   back() { if (!this.live) return; this.e.hidden = false; this.size(); if (this.d?.ph !== 'plan') this.play(); this.draw(); }
@@ -29,7 +31,7 @@ export class TriUI {
     if (a === 'zone') { if (d.ph === 'plan') { this.sel = v; s.tone(480, .06, .05, 'sine'); this.draw(); } else this.skip(); } if (a === 'put' && !d.ok.includes(this.me)) { const o = d.o[this.me], q = o[this.sel] ||= {}, k = clamp(+n, -(q[v] || 0), this.free(v)); if (!k) return; q[v] = (q[v] || 0) + k; if (!q[v]) delete q[v]; s.tone(k > 0 ? 760 : 420, .06, .05, 'sine'); send({ a: 'put', u: v, z: this.sel, n: k }); this.draw(); }
     if (a === 'staff') send(d.ph === 'vote' ? { a: 'v', v: 0 } : { a: 'staff' }); if (a === 'go') { if (d.ph === 'plan') { if (d.ok.includes(this.me)) return; d.ok.push(this.me); send({ a: 'ok', v: 1 }); } else { d.v[this.me] = 1; send({ a: 'v', v: 1 }); } this.draw(); } if (a === 'undo') { d.ok = d.ok.filter(q => q !== this.me); send({ a: 'ok', v: 0 }); this.draw(); }
   }
-  leave() { this.close(); this.co.leave(); this.co.show(); }
+  leave() { const me = this.co.loc; this.close(); this.co.leave(); if (me) this.co.again(); else this.co.show(); }
   free(k) { const d = this.d; return d.st[this.me][k] - Object.values(d.o[this.me]).reduce((a, q) => a + (q[k] || 0), 0); }
   /* ---------- 播放結果 ---------- */
   // 先飛過去，再一件一件報
@@ -68,9 +70,9 @@ export class TriUI {
     return `<h3>${this.zn(z)}<small>${down ? '已失守，選別的地方' : d.turn === 1 && !any ? '點地圖換地點，按＋派兵' : z === 'east' ? me === 'CN' ? '擋住補給' : '守住，補給才到得了' : z === 'oki' ? me === 'CN' ? '打掉基地也算拿下一處' : '基地全毀就算失守' : ''}</small></h3><div class="tg">${Object.entries(S.units).map(row).join('')}</div>${dock({ a: 'staff', t: '自動安排', on: 1 }, { a: 'go', t: any ? '三方一起揭曉' : '先派兵', on: +any })}`;
   }
   showUI(d) {
-    const p = d.pend, me = this.me, v = d.ph === 'vote' && p && (!this.busy || this.end - Date.now() < 14e3), T = this.log.map((l, i) => `<li class="${l.c}${i === this.log.length - 1 ? ' nw' : ''}"><i>${l.z}</i><span>${l.t}</span></li>`).join('') || '<li class="nw"><span>三方同時行動</span></li>';
+    const p = d.pend, me = this.me, v = d.ph === 'vote' && p && !this.sit && (!this.busy || this.end - Date.now() < 14e3), T = this.log.map((l, i) => `<li class="${l.c}${i === this.log.length - 1 ? ' nw' : ''}"><i>${l.z}</i><span>${l.t}</span></li>`).join('') || '<li class="nw"><span>三方同時行動</span></li>';
     if (v) return `<h3 class="big">${this.zn(p.z)}${p.k === 'all' ? '登陸戰' : p.k === 'air' ? '空戰' : '灘頭戰'}<small>${p.k === 'all' ? this.blue ? `敵機 <em>${p.r}</em>　登陸艦 <em>${p.ship}</em>` : `敵機 <em>${p.b}</em>　守軍 <em>${p.g}</em>` : p.k === 'air' ? `聯軍 ${p.b} 架　${p.n > p.r ? '第一批' : ''}殲-16 <em>${p.r}</em> 架` : `紅軍登陸車 <em>${p.r}</em> 輛`}</small></h3><p class="tq">${d.v[me] === 0 ? '等其他人決定' : p.k === 'all' ? `海陸空一起打，約 4 分半。你先坐${POSTN[TRI_POST[me]]}，可以換` : '有人按「親自打」，大家一起進戰場'}</p>${dock({ a: 'staff', t: '電腦算結果', on: +(d.v[me] === undefined) }, { a: 'go', t: '親自打', on: 1 })}`;
-    return `<h3>${d.ph === 'fight' ? '戰鬥進行中' : '揭曉'}<small>大陸已拿下 ${d.took}／${WIN} 處</small></h3><ol class="tl">${T}</ol>${d.ph === 'show' && !this.busy ? `<button class="go" data-a="go"${d.v[me] ? ' disabled' : ''}>${d.v[me] ? '等其他人' : '下一回合'}</button>` : ''}`;
+    return `<h3>${d.ph === 'fight' ? this.sit ? '台灣正在打灘頭戰' : '戰鬥進行中' : '揭曉'}<small>大陸已拿下 ${d.took}／${WIN} 處</small></h3><ol class="tl">${T}</ol>${d.ph === 'show' && !this.busy ? `<button class="go" data-a="go"${d.v[me] ? ' disabled' : ''}>${d.v[me] ? '等其他人' : '下一回合'}</button>` : ''}`;
   }
   overUI(d) { const w = d.over.w === campOf(this.me); return `<h3 class="big ${w ? 'w' : 'l'}">${w ? '你這一方獲勝' : '對方獲勝'}<small>${d.over.why}</small></h3><p class="tq">守住 ${LK.filter(z => !d.z[z].f).map(z => this.zn(z)).join('、') || '無'}　沖繩基地 ${d.oki}%　補給送到 ${d.sup} 次</p><button class="go" data-a="home">回到房間</button>`; }
 }

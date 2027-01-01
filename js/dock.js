@@ -1,8 +1,14 @@
-// 底部視窗共用的零件，全站順序都一樣：敵情一行、參謀一句話、武器卡、難度桿、紅色主按鈕、兩顆小按鈕
-// 敵情：名稱、數量、單位，後面接在哪裡或幾分鐘後到
-export const foeLine = (n, c, u, t = '') => `<div class="sn"><b>${n}</b><strong>${c}</strong><b>${u}</b>${t ? `<i>${t}</i>` : ''}</div>`;
-// 武器卡。q：{ a 動作, v 值, im 圖, n 名稱, d 一行說明, x 展開才看得到的字, on 選中, no 不能選, k 分類 }。平常只留選中的那張
-export const cards = L => `<div class="wc" data-n="${L.length}">${L.map(q => `<button data-a="${q.a}" data-v="${q.v}" ${q.no ? 'disabled' : ''} aria-pressed="${!!q.on}">${q.im ? `<img src="${q.im}" alt="">` : ''}<b>${q.n}</b><span>${q.d}${q.x ? `<em>　${q.x}</em>` : ''}</span></button>`).join('')}</div>`;
+// 底部視窗共用的零件，全站順序都一樣：對陣、參謀一句話、橫排圖卡、難度桿、紅色主按鈕、小按鈕
+// 對陣：左邊敵人、右邊我方，各是 [名稱, 數量, 單位, 一行小字]
+const half = ([n, c, u, t = ''], k) => `<div class="${k}"><span>${n}</span><p><strong>${c}</strong><em>${u}</em></p>${t ? `<small>${t}</small>` : ''}</div>`;
+export const versus = (foe, us) => `<div class="vsb">${half(foe, 'fo')}<i>對</i>${half(us, 'us')}</div>`;
+// 巷戰的對陣：打倒幾人守住、倒幾人失守
+export const menVs = (n, go, m, lim, t = '') => versus(['敵兵', n, '人', t || `打倒 <u class="g">${go}</u> 人守住`], ['我方', m, '人', `倒 <u>${lim}</u> 人失守`]);
+// 分段選一個。L：[屬性, 字, 選中, 不能選]
+export const seg = (L, c = '') => `<div class="sgm ${c}" role="group">${L.map(([a, t, on, no]) => `<button ${a} aria-pressed="${!!on}"${no ? ' disabled' : ''}>${t}</button>`).join('')}</div>`;
+// 橫排圖卡，左右滑。q：{ a 動作, v 值, im 圖, n 名稱, d 一行說明, on 選中, no 不能選, rec 建議, me 你在這裡, at 自訂屬性 }
+const fit = s => /\/[ujs]_/.test(s) ? ' ct' : '';
+export const cards = (L, c = '') => `<div class="wcr n${Math.min(L.length, 4)} ${c}">${L.map(q => `<button class="wcd${q.no ? ' no' : ''}" ${q.at || `data-a="${q.a}" data-v="${q.v}"`} ${q.no ? 'disabled' : ''} aria-pressed="${!!q.on}">${q.im ? `<img src="${q.im}" alt="" class="${fit(q.im)}" draggable="false">` : ''}${q.rec ? '<i class="rc">建議</i>' : ''}${q.me ? `<i class="yu">${q.me}</i>` : ''}<span><b>${q.n}</b><small>${q.d}</small></span></button>`).join('')}</div>`;
 // staff、run：{ a 動作, v 值, t 字, on 可不可以按, p 勝算, id }。more：第二排的其他小按鈕
 export function dock(staff, run, more = '') {
   const p = staff.p; return `<div class="dkb"><button class="k e" ${run.id ? `id="${run.id}"` : ''} data-a="${run.a}" ${run.v ? `data-v="${run.v}"` : ''} ${run.on === 0 ? 'disabled' : ''}><small>${run.t}</small></button><button class="k s" data-a="${staff.a}" ${staff.on === 0 ? 'disabled' : ''}><b>${p === undefined ? staff.t : '交給參謀'}</b>${p === undefined ? '' : `<small>勝算 ${p > 98 ? '98%+' : p + '%'}</small>`}</button>${more}</div>`;

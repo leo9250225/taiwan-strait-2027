@@ -14,6 +14,8 @@ export const JM = {
   hl: { sea: 1, crew: { BLUE: { AIR: ['f16v', 'fa18e'], SEA: ['burke'], SAM: ['tk3', 'pac3'], ARMOR: ['m1a2t', 'cm34'], SUB: ['ssn774'] }, RED: RSEA }, jet: [['f16v', 'fa18e', 'f16v'], ['j15t', 'j16']], ship: ['burke', 'burke'], sam: ['tk3', 'pac3'], veh: ['m1a2t', 'm1a2t', 'm1a2t', 'cm34'] },
   oki: { sea: 1, crew: { BLUE: { AIR: ['f15j', 'f15ex', 'f35b'], SEA: ['maya', 'burke'], SAM: ['pac3j', 'pac3u'], ARMOR: ['type10'], SUB: ['ssn774'] }, RED: RSEA }, jet: [['f15j', 'f15ex', 'f35b'], ['j15t', 'j16']], ship: ['maya', 'burke'], sam: ['pac3j', 'pac3u'], veh: ['type10', 'type10', 'type10', 'type10'] }
 };
+// 玩家選美國時，美軍裝備先排
+const JMU = { hl: { jet: [['fa18e', 'f16v', 'fa18e'], ['j15t', 'j16']] }, oki: { jet: [['f15ex', 'f15j', 'f15ex'], ['j15t', 'j16']], ship: ['burke', 'burke'], sam: ['pac3u', 'pac3u'] } };
 // 三個階段：搶制空、海上攔截（登陸艦隊出發）、灘頭決戰（登陸艦靠岸）
 export const PH = [0, 80, 190], PHN = ['', '搶制空', '海上攔截', '灘頭決戰'], NEED4 = 6, TIME4 = 360, LAND = 4, LOAD = 5;
 // 反艦飛彈與空對地武器：名稱、威力
@@ -24,13 +26,13 @@ const ASW = { burke: '垂直發射反潛火箭', maya: '07 式反潛火箭', s05
 // 潛艦下潛幾秒、發射後曝光幾秒、多近會被軍艦聽到
 export const DIVE = 9, SHOW = 8, HEAR = 750;
 // 這一場的兵力。沒有 p 就是自由開房；p 是三方戰略派到那裡的兵力：聯軍 b 架（其中美軍 us 架）、紅軍 r 架、登陸艦 ship 艘、防空飛彈 sam、反艦飛彈 asm、守軍 g、已上岸 t
-export const TRI_POST = { TW: 'SEA', US: 'AIR', CN: 'AIR' }, plan4 = p => p?.k ? { b: p.b, us: p.us, r: p.r, tuo: 1 + Math.min(3, Math.ceil(p.asm / 3)), s052: 3, sam: p.sam >= 4 ? 2 : 1, veh: Math.min(12, Math.max(5, p.g * 2)), van: Math.min(8, 2 + p.t * 2), land: p.ship, load: 4, need: 5, time: 270, ph: [0, 40, 110], jw: 14 } : { b: 14, us: 0, r: 14, tuo: 4, s052: 3, sam: 2, veh: 12, van: 6, land: LAND, load: LOAD, need: NEED4, time: TIME4, ph: PH, jw: 5 };
+export const TRI_POST = { TW: 'SEA', US: 'AIR', CN: 'AIR' }, plan4 = p => p?.k ? { b: p.b, us: p.us, r: p.r, tuo: 1 + Math.min(3, Math.ceil(p.asm / 3)), s052: 3, sam: p.sam >= 4 ? 2 : 1, veh: Math.min(12, Math.max(5, p.g * 2)), van: Math.min(8, 2 + p.t * 2), land: p.ship, load: 4, need: 5, time: 270, ph: [0, 40, 110], jw: 14 } : { b: 14 + (p?.up?.f === 'BLUE' ? p.up.rd * 2 : 0), us: 0, r: 14 + (p?.up?.f === 'RED' ? p.up.rd * 2 : 0), tuo: 4, s052: 3, sam: 2, veh: 12, van: 6, land: LAND, load: LOAD, need: NEED4, time: TIME4, ph: PH, jw: 5 };
 const SPD = { tuo: 27, s052: 24, s055: 22, burke: 25, maya: 25, s071: 35, ssn774: 25, sub093: 25 }, GUN = 2300;
 export const postOf = u => u.type === 'jet' ? 'AIR' : u.type === 'sub' ? 'SUB' : u.key === 's055' ? 'SAM' : u.type === 'ship' ? 'SEA' : u.type === 'sam' ? 'SAM' : 'ARMOR';
 
 const mix = B => class extends B {
   setup() {
-    const C = this.C = plan4(this.J); const M = this.M = JM[this.J.map] || JM.west; this.modes = POSTS.filter(m => M.crew.BLUE[m]); this.need = C.need; this.time = C.time; this.sunk = 0; this.ph = 1; const v = this.vs || 1; this.bias = { BLUE: .62 / v, RED: .62 * v }; this.fixed = true; this.allied = true; this.fxT = {}; this.raidT = 26; this.vanT = 22;
+    const C = this.C = plan4(this.J); const M = this.M = { ...(JM[this.J.map] || JM.west), ...(this.own === 'US' && JMU[this.J.map]) }; this.modes = POSTS.filter(m => M.crew.BLUE[m]); this.need = C.need; this.time = C.time; this.sunk = 0; this.ph = 1; const v = this.vs || 1; this.bias = { BLUE: .62 / v, RED: .62 * v }; this.fixed = true; this.allied = true; this.fxT = {}; this.raidT = 26; this.vanT = 22;
     // stock：還沒上場的；back：等著補上的
     const nb = Math.min(3, C.b), nr = Math.min(3, C.r), nt = Math.min(2, C.tuo), nv = Math.min(4, C.veh), nz = Math.min(3, C.van); this.stock = { BLUE: { jet: C.b - nb, ship: C.tuo - nt, veh: C.veh - nv }, RED: { jet: C.r - nr, ship: C.s052 - 2, veh: C.van - nz, land: C.land } }; this.back = [];
     // jk：聯軍戰機的機種順序，美軍有派就輪流上
@@ -42,7 +44,7 @@ const mix = B => class extends B {
     [[-160, 640], [380, 700], [-620, 760], [120, 540]].slice(0, nv).forEach(([x, z], i) => this.put(M.veh[i], x, z)); for (let i = 0; i < nz; i++) this.put('z05', (i - 1) * 330, -330 - i * 50);
   }
   put(k, x, z, y) { const u = this.spawn(k, x, z, y); if (u.type === 'sub') { u.cx = u.cm; u.v = 0; u.seen = 0; u.dive = 0; } if (u.type === 'ship') { u.cm = u.cx = k === 's071' ? 3 : 6; u.asm = u.ax = ASM[k] ? 4 : 0; u.v = 0; if (k === 's071') u.load = this.C.load; } if (u.type === 'jet') u.inv = 2; return u; }
-  crew(f, mode) { const K = this.M.crew[f][mode] || []; return this.units.filter(u => !u.dead && u.faction === f && K.includes(u.key)).sort((a, b) => K.indexOf(a.key) - K.indexOf(b.key) || a.id - b.id); }
+  crew(f, mode) { const K = this.M.crew[f][mode] || []; return this.units.filter(u => !u.dead && u.faction === f && K.includes(u.key) && this.mine(u)).sort((a, b) => K.indexOf(a.key) - K.indexOf(b.key) || a.id - b.id); }
   // 同一方的真人已經坐了哪些崗位
   held(f, me) { return new Set(this.units.filter(u => !u.dead && u.ctl && u.ctl !== me && u.faction === f).map(postOf)); }
   // 各方剩下的飛機、軍艦、車輛：還沒上場、還在船上的都算

@@ -10,18 +10,18 @@ export const RK = Object.keys(ROLES), GR = 1100;
 // 指揮手的三個支援；冷卻秒數
 export const AID = { jam: { n: '干擾', cd: 20 }, fix: { n: '搶修', cd: 22 }, sup: { n: '補彈', cd: 26 } };
 // 真人越多，敵機越多：殲-16、殲-20、無人機
-const TOT = [, [6, 1, 8], [8, 2, 10], [9, 3, 13]], MORE = {
+const TOT3 = [, [6, 1, 8], [8, 2, 10], [9, 3, 13]], TOT = (n, rd = 0) => { const [a, b, d] = TOT3[n] || TOT3[1]; return [a + rd, b + (rd >> 1), d + rd]; }, MORE = {
   easy: { cap: 4, inb: 3, dmg: 1, sp: 1, hk: .8, bot: .48, tm: 1.22 }, mid: { cap: 5, inb: 4, dmg: 1.12, sp: 1.12, hk: .73, bot: .44, tm: 1.15 }, hard: { cap: 6, inb: 5, dmg: 1.2, sp: 1.2, hk: .67, bot: .42, tm: 1.07 }
 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), len = p => Math.hypot(p.x, p.y, p.z), r1 = x => Math.round(x * 10) / 10, r3 = x => Math.round((x || 0) * 1e3) / 1e3;
 // 主線帶進來的戰鬥 m：武器、敵人種類、數量、庫存飛彈都照主線。每多一位朋友，敵人多 MATE 個
-export const MATE = 3, COKIND = ['air', 'drone', 'heli', 'fleet'], coTotal = (m, n) => m ? m.kind === 'fleet' ? m.v.filter(q => q.hp > 0).length + n - 1 : (m.kind === 'air' ? m.j16 + m.j20 : m.n) + (n - 1) * MATE : TOT[n][0] + TOT[n][1] + TOT[n][2];
+export const MATE = 3, COKIND = ['air', 'drone', 'heli', 'fleet'], coTotal = (m, n, rd = 0) => m ? m.kind === 'fleet' ? m.v.filter(q => q.hp > 0).length + n - 1 : (m.kind === 'air' ? m.j16 + m.j20 : m.n) + (n - 1) * MATE : TOT(n, rd).reduce((a, b) => a + b);
 export class CoopSim extends AASim {
   get allow() { return Math.floor(this.n0 * .25); }
-  constructor({ lv = 'mid', n = 1, rnd = Math.random, m = null }) {
+  constructor({ lv = 'mid', n = 1, rnd = Math.random, m = null, rd = 0 }) { // rd：連續打的第幾場，敵機越來越多
     if (m?.kind === 'fleet') { super({ ...m, v: [...m.v, ...Array.from({ length: n - 1 }, () => ({ t: 'e', hp: 2 }))], ammo: 999, lv, rnd }); return void this.armada(m, lv, n); }
     if (m) { super({ ...m, n: m.n + (n - 1) * MATE, ammo: 999, lv, rnd }); return void this.story(m, lv, n); }
-    const [a, b, d] = TOT[n] || TOT[1], M = MORE[lv] || MORE.mid; super({ w: 'tk3', kind: 'air', j16: a, j20: b, ammo: 99, lv, rnd }); this.L = { ...LV[lv] || LV.mid, ...M, cap: M.cap + n - 1, dmg: M.dmg * [1, .9, .82, .52][n], gun: 0 }; this.n = n; this.bot = M.bot;
+    const [a, b, d] = TOT(n, rd), M = MORE[lv] || MORE.mid; super({ w: 'tk3', kind: 'air', j16: a, j20: b, ammo: 99, lv, rnd }); this.L = { ...LV[lv] || LV.mid, ...M, cap: M.cap + n - 1, dmg: M.dmg * [1, .9, .82, .52][n] * .82 ** rd, gun: 0 }; this.n = n; this.bot = M.bot;
     this.dur = Math.round((62 + (a + b) * 9) * M.tm); this.fs = { easy: 1, mid: 1.15, hard: 1.3 }[lv] || 1;
     for (let i = 0; i < d; i++) { const g = Math.floor(i / 2), q = (i % 2 ? 1 : -1) * (.1 + rnd() * .55), s = 1650 + rnd() * 200, e = { id: this.id++, k: 'drone', F: FOE.drone, hp: 1, at: 6 + g * (this.dur * .62 / Math.ceil(d / 2)) + (i % 2) * 1.6, x: Math.sin(q) * s, z: -Math.cos(q) * s, y: 110 + rnd() * 90, ph: rnd() * 6, roll: 0, pitch: 0, st: 'in', cd: 0 }; e.yaw = Math.atan2(e.x, e.z); e.alt = e.y; this.foes.push(e); }
     this.n0 = this.foes.length; this.need = Math.ceil(this.n0 * .75); this.ammo = this.am0 = Math.ceil((a + b) * 1.8); this.kills.drone = 0; this.posts(); }

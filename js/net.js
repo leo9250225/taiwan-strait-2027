@@ -1,4 +1,5 @@
 // 房間連線：每個房號接到遊戲伺服器上的一個房間（server/）。戰況由伺服器計算
+import { Room } from './host.js';
 const HOST = 'wss://strait72.9taiwan.com', DEV = 'ws://localhost:8787';
 export class Net {
   // on(訊息)；state('on' | 'off') 連上與斷線
@@ -14,4 +15,14 @@ export class Net {
   again() { clearTimeout(this.tm); this.tm = setTimeout(() => this.open(), Math.min(6e3, 500 * 2 ** this.try++)); }
   send(k, d) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ ...d, k })); }
   close() { this.dead = 1; clearInterval(this.hb); clearTimeout(this.tm); document.removeEventListener('visibilitychange', this.vis); this.ws?.close(); }
+}
+
+// 自己打：房間直接開在這支手機上，和伺服器跑同一份規則，不用網路。hold()：暫停中
+export class LocalNet {
+  constructor(id, on, state, hold) {
+    this.id = id; this.dead = 0; const R = this.R = new Room((q, m) => { const s = JSON.stringify(m); setTimeout(() => this.dead || on(JSON.parse(s))); }); R.dev = !!window.__dev; setTimeout(() => { if (this.dead) return; this.ok = true; state('on'); });
+    let at = Date.now(), sw = at; this.tm = setInterval(() => { const t = Date.now(); if (!R.run || document.hidden || hold()) at = t; else { let k = 0; while (t - at >= 50 && k++ < 4) { at += 50; R.tick(.05); } if (k > 4) at = t; } if (t - sw > 1000) { sw = t; if (R.ps.has(id)) R.ps.set(id, t); R.use = t; R.sweep(); } }, 25);
+  }
+  send(k, d) { if (this.ok && !this.dead) this.R.msg(this.id, JSON.parse(JSON.stringify({ ...d, k }))); }
+  close() { this.dead = 1; this.ok = false; clearInterval(this.tm); }
 }

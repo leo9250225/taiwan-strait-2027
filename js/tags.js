@@ -51,9 +51,17 @@ export function drawKill(c, x, y, u, dist, age, size = 11, box) {
 const AIR = ['jet', 'heavy', 'uav', 'heli', 'loiter', 'missile'];
 export const wordOf = u => AIR.includes(u.type) ? 'KILLED' : 'DESTROYED';
 
-// 玩家自己的飛機：機身下方的藍底「你」標，和敵機的紅框標籤形狀不同，一眼就能分辨
-export function drawOwn(c, x, y, name, k, touch, fuel) {
-  c.save(); c.font = font(touch ? 11 : 12); c.textBaseline = 'middle'; const lo = fuel < .3, t = `${name}　耐久 ${Math.ceil(k * 100)}%${lo ? `　燃油 ${Math.ceil(fuel * 100)}%` : ''}`, a = c.measureText(t).width, w = 24 + a + 8, h = 18, X = Math.max(4, Math.min(innerWidth - w - 4, x - w / 2)); c.fillStyle = 'rgba(6,14,21,.78)'; c.fillRect(X, y, w, h); c.fillStyle = '#4db4ff'; c.fillRect(X, y, 19, h); c.fillStyle = '#04121d'; c.textAlign = 'center'; c.fillText('你', X + 9.500, y + h / 2 + 1); c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(t, X + 24, y + h / 2 + 1); c.fillStyle = 'rgba(6,13,19,.78)'; c.fillRect(X, y + h, w, 5); c.fillStyle = k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a'; c.fillRect(X, y + h, w * k, 4); if (fuel != null) { c.fillStyle = 'rgba(6,13,19,.78)'; c.fillRect(X, y + h + 5, w, 4); c.fillStyle = lo ? '#ff4b33' : '#f0a93a'; c.fillRect(X, y + h + 5, w * fuel, 3); } c.restore();
+// 我軍裝備的血條：和巷戰士兵頭上那條同一個樣子。(x, y) 是血條上緣正中；me 自己（大）、隊友（小）
+export const hpCol = k => k < .35 ? '#ff4b33' : k < .65 ? '#ffc23e' : '#5fe08a';
+export function hpBar(c, x, y, k, me, w = me ? 76 : 44) { const h = me ? 9 : 6, X = x - w / 2; k = Math.max(0, Math.min(1, k)); c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 4; c.fillStyle = 'rgba(0,0,0,.72)'; c.beginPath(); c.roundRect(X, y, w, h, h / 2); c.fill(); c.shadowBlur = 0; if (k > 0 && (k >= .35 || performance.now() % 700 < 480)) { c.save(); c.clip(); c.fillStyle = hpCol(k); c.fillRect(X, y, w * k, h); c.restore(); } c.strokeStyle = '#fff'; c.lineWidth = me ? 1.5 : 1; c.beginPath(); c.roundRect(X, y, w, h, h / 2); c.stroke(); c.restore(); }
+// 我軍其他裝備：血條一定畫，名字不擋到別人才寫
+export function drawAlly(c, x, y, u, o = {}) {
+  const s = o.size || 11, w = o.far ? 30 : 44, k = u.hp / u.maxHp, X = Math.max(w / 2 + 3, Math.min(innerWidth - w / 2 - 3, x)); hpBar(c, X, y - 8, k, 0, w); if (o.far) return true; const t = `${o.lab ? o.lab + '　' : ''}${u.model}`; c.save(); c.font = font(s); const a = c.measureText(t).width / 2 + 3, Y = y - 11 - s, b = [X - a, Y, X + a, y]; if (o.box?.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) { c.restore(); return true; }
+  o.box?.push(b); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, X, y - 12); c.fillStyle = o.lab ? '#8fe3ff' : '#cfe9fb'; c.fillText(t, X, y - 12); c.restore(); return true;
+}
+// 玩家自己的飛機：機身上方，藍底「你」接血條（橫式矮螢幕放機身下方，不碰準星）；油快沒了才在上面寫燃油。(x, y) 是機身中心，z 是機身在畫面上的半高
+export function drawOwn(c, x, y, z, k, touch, fuel) {
+  const low = innerHeight < 520 || fuel !== undefined; y = low ? Math.min(innerHeight - 20, y + Math.max(24, Math.min(40, z * .6)) + 8) : Math.max(90, y - Math.max(34, Math.min(74, z)) - 14); x = Math.max(62, Math.min(innerWidth - 44, x)); hpBar(c, x, y, k, 1); c.save(); c.font = font(12); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4db4ff'; c.beginPath(); c.roundRect(x - 58, y - 4, 17, 17, 4); c.fill(); c.fillStyle = '#04121d'; c.fillText('你', x - 49.5, y + 5); if (fuel < .3) { const t = `燃油 ${Math.ceil(fuel * 100)}%`; c.font = font(13); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, x, y - 9); c.fillStyle = '#ff8a76'; c.fillText(t, x, y - 9); } c.restore();
 }
 
 // 雷達共用畫法（空戰、聯合戰場、纏鬥）：自己＝藍色箭頭加「你」；敵機＝純紅箭頭；鎖定的加紅圈；其他敵機寫編號，和畫面邊緣的箭頭一致
