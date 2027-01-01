@@ -33,6 +33,8 @@ export const ARSENAL = {
 ARSENAL.stingTW = { ...ARSENAL.sting, country: 'TW', branch: 'ROCA' };
 // 金門守軍的戰車。連線資料用順序編號，新的裝備一定要加在最後面
 ARSENAL.m60a3 = { type: 'tank', country: 'TW', branch: 'ROCA', model: 'M60A3', name: 'M60A3 戰車', w: '105 公厘主砲', gunN: '同軸機槍', hp: 185, speed: 14, range: 1600, dmg: 68, cdm: 4.8, mag: 15, shells: 63, cm: 4, r: 5 };
+// 美國陸軍從海上預置船卸下來的戰車，在沖繩用
+ARSENAL.m1a2 = { ...ARSENAL.m1a2t, country: 'US', branch: 'USA', model: 'M1A2', name: 'M1A2 戰車（美軍）', as: 'm1a2t' };
 for (const [k, u] of Object.entries(ARSENAL)) { u.id = k; u.faction = COUNTRY[u.country][1]; }
 // 不直接出現在戰場上的國家支援。at 首次生效秒數，every 間隔
 export const SUPPORT = [
@@ -43,7 +45,7 @@ export const SUPPORT = [
   { country: 'RU', name: '遠程偵察支援', text: '每 50 秒標出全部藍軍 12 秒；日本海牽制讓日軍增援變慢', at: 35, every: 50, do: 'scanR', side: 'RED' }, { country: 'KP', name: '火砲牽制、無人機', text: '每 38 秒放出 2 架自殺式無人機', at: 28, every: 38, do: 'kp', side: 'RED' }, { country: 'PK', name: '印度洋牽制', text: '印度封鎖效果減半', side: 'RED' },
 ];
 // F1／F2／F3 可以操控的載具
-export const CREW = { BLUE: { AIR: ['f16v', 'f35c', 'idf', 'm2000'], SAM: ['pac3', 'tk3'], ARMOR: ['m1a2t', 'm60a3', 'cm34', 'altius'] }, RED: { AIR: ['j20', 'j16d'], SAM: ['hq9b', 'hq16'], ARMOR: ['t99a', 'z05', 'loiterCN'] } };
+export const CREW = { BLUE: { AIR: ['f16v', 'f35c', 'idf', 'm2000', 'fa18e', 'f15ex'], SAM: ['pac3', 'tk3', 'pac3u'], ARMOR: ['m1a2t', 'm60a3', 'cm34', 'm1a2', 'altius'] }, RED: { AIR: ['j20', 'j16d'], SAM: ['hq9b', 'hq16'], ARMOR: ['t99a', 'z05', 'loiterCN'] } };
 
 // 有核對過外形的裝備照片（img/u_代號.webp）。外形有誤或還沒做的不列，圖鑑會標「圖片待補」
 export const PHOTO = new Set('f16v idf m2000 pac3 tk3 m1a2t cm34 teng tuo s052 s055 s071 f15j f15ex f35c fa18e p8a burke mq9b type10 maya typhoon patrol j20 j15t h6n wz7 gj11 hq9b hq16 t99a z05 loiterCN df16 cj10 su35 loiterKP gdf pgz09 phl16 s075 wbr p3c mk46 mk54 tlam sub093 ssn774 mh60r s70c e2k kj600 kc46 fujian cvn73 tk2 jf1 ch kq kee kh6 hf2 hf3 harpm tk3m pac3m sm2m amraam pl15 hq9m ccg lng tanker'.split(' '));

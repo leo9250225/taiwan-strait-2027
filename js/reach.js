@@ -2,11 +2,11 @@
 // REAL：每款武器的射程（公里），lo~k 是不同型號，guess 是查不到、推測的；near 是真的要等敵人靠近的短程武器
 export const REAL = {
   tk3: { k: 200 }, tk2: { k: 150 }, pac3: { k: 30 }, sm2: { k: 170, lo: 74 }, hs2: { k: 30 }, tc2: { k: 15 }, stg: { k: 4.8, near: 1 }, ave: { k: 4.8, near: 1 }, gun: { k: 4, near: 1 },
-  tuoS: { k: 400, lo: 160 }, hf3: { k: 400 }, hf2: { k: 250, lo: 160 }, kh6S: { k: 250, lo: 160 }, keeS: { k: 148 }, harp: { k: 148 }, hms: { k: 70 }, atac: { k: 300 }, lt2: { k: 45 }, jf1: { k: 10, guess: 1 }, ch: { k: 1000, guess: 1 }, kq: { k: 100, guess: 1 }, m1: { k: 4, lo: 3, near: 1 }, m60: { k: 3, lo: 2, near: 1 }, cm: { k: 3, lo: 2, near: 1 }
+  tuoS: { k: 400, lo: 160 }, hf3: { k: 400 }, hf2: { k: 250, lo: 160 }, kh6S: { k: 250, lo: 160 }, keeS: { k: 148 }, harp: { k: 148 }, hms: { k: 70 }, atac: { k: 300 }, lt2: { k: 45 }, jf1: { k: 10, guess: 1 }, ch: { k: 1000, guess: 1 }, kq: { k: 100, guess: 1 }, pac3u: { k: 30 }, sm2u: { k: 170, lo: 74 }, sm6u: { k: 240 }, hq9b: { k: 200 }, hq9s: { k: 200 }, yj18s: { k: 540, lo: 220, guess: 1 }, m1: { k: 4, lo: 3, near: 1 }, m60: { k: 3, lo: 2, near: 1 }, cm: { k: 3, lo: 2, near: 1 }
 };
 export const reach = w => { const r = REAL[w]; return r ? `${r.guess ? '推測 ' : ''}${r.lo ? r.lo + '～' : ''}${r.k} 公里` : ''; };
 // 查不到公開數字的空對空飛彈用推測值
-const AIRW = { 'AIM-120': 100, 'AIM-120D': 160, 'AAM-4B': 100, 'MICA': 60, '天劍二型': 60, 'AAM-4': 100, 'Meteor': 200, '霹靂-15': 200, '海劍二': 30, '紅旗-9B': 200, '紅旗-16': 40, '天弓三型': 200, 'PAC-3 MSE': 30, '刺針': 4.8 }, GUNK = { m1a2t: 4, t99a: 4, type10: 4, m60a3: 3, cm34: 3, z05: 3 };
+const AIRW = { 'AIM-120': 100, 'AIM-120D': 160, 'AAM-4B': 100, 'MICA': 60, '天劍二型': 60, 'AAM-4': 100, 'Meteor': 200, '霹靂-15': 200, '海劍二': 30, '紅旗-9B': 200, '紅旗-16': 40, '天弓三型': 200, 'PAC-3 MSE': 30, '刺針': 4.8 }, GUNK = { m1a2t: 4, m1a2: 4, t99a: 4, type10: 4, m60a3: 3, cm34: 3, z05: 3 };
 export const kmText = k => k < 1 ? `${Math.max(10, Math.round(k * 100) * 10)} 公尺` : `${k < 10 ? k.toFixed(1) : Math.round(k)} 公里`;
 // 目前操作的裝備：g 以內是砲（gk 公里），g 到 r 拉到飛彈射程 k 公里
 let Z = null;

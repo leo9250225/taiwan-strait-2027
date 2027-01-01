@@ -4,16 +4,16 @@ import { pill } from './guide.js';
 import { Net, LocalNet } from './net.js';
 import { versus, menVs, cards, seg } from './dock.js';
 import { tankN } from './host.js';
-import { CoopView, ROLES, RK, AID, coTotal } from './coop-sim.js';
+import { CoopView, ROLES, RK, AID, coTotal, loadOf } from './coop-sim.js';
 import { FieldView } from './field-net.js';
-import { DECOY, KIT, LV } from './aa-sim.js';
+import { DECOY, KIT, LV, gunS } from './aa-sim.js';
 import { JointView, POSTS, POSTN, LAND, NEED4 } from './joint.js';
 import { StreetView, SK } from './street-co.js';
 import { HC } from './street-sim.js';
 import { CITY } from './street-map.js';
-import { TOWN, isTown, nextTown, VER, PLACE, BATTLE, T6, T10, JMAP, PLANES, JETS, ROUNDS, TOP, FAR, MANY, grow, more, fieldCfg, NATS, PLAYS, MAPS, blueOf, seatOk, hostOk, jetsOf, isVs, seatsOf, sideOf, can, mission as check } from './rules.js';
+import { TOWN, isTown, nextTown, VER, PLACE, PLACES, LANDW, BATTLE, T6, T10, JMAP, PLANES, JETS, ROUNDS, TOP, FAR, MANY, grow, more, fieldCfg, NATS, PLAYS, MAPS, blueOf, seatOk, hostOk, jetsOf, isVs, seatsOf, sideOf, can, mission as check } from './rules.js';
 import { lever, bindLever, getLevel, setLevel } from './lever.js';
-import { PIC } from './aa.js';
+import { PIC, gunPic } from './aa.js';
 import { T3, SIDE3, campOf } from './tri.js';
 import { TriUI } from './triui.js';
 import { LAY } from './sites.js';
@@ -25,8 +25,10 @@ const PLAY = [['air', 'dogfight', '戰機對戰機'], ['land', 'u_tk3', '飛彈�
 // 巷戰的城市照地區分；還沒做好的列出來，變灰不能選
 const REG = { n: ['北部', ['tyst', 'typz', 'tyap', 'raohe', 'dadao'], ['台北車站', '台北港', '淡水', '板橋']], c: ['中部'], s: ['南部'], o: ['離島'], j: ['日本', ['nahast', 'nahalane'], []] }, regOf = k => REG.j[1].includes(k) ? 'j' : 'n', CIM = { typz: 'ty_hos', tyst: 'ty_br', tyap: 'ap_dep', raohe: 'rhg', dadao: 'dd_gate' };
 // 其他玩法的地點：圖、放大倍率和位置（同一張地圖切不同的地方）
-const SPOT = { taoyuan: ['ap_dep'], penghu: ['bg_penghu'], taichung: ['map_tw', 4.2, '53% 44%'], kaohsiung: ['map_tw', 4.2, '49% 78%'], west: ['bg_landing'], hl: ['map_east', 4, '37% 80%'], oki: ['nh_air'] }, ONE = { sea: ['台灣海峽', 'bg_penghu'], ship: ['台灣海峽', 'bg_penghu'], tank: ['西部海岸', 'bg_landing'], air: ['台灣海峽', 'dogfight'], tri: ['台灣、沖繩', 'map_east'] };
+const SPOT = { taoyuan: ['ap_dep'], penghu: ['bg_penghu'], taichung: ['map_tw', 4.2, '53% 44%'], kaohsiung: ['map_tw', 4.2, '49% 78%'], west: ['bg_landing'], hl: ['map_east', 4, '37% 80%'], oki: ['nh_air'], naha: ['nh_air'], kadena: ['sp_kadena'], longtian: ['sp_longtian'], huian: ['sp_huian'], zhangzhou: ['sp_zhangzhou'] }, ONE = { sea: ['台灣海峽', 'bg_penghu'], ship: ['台灣海峽', 'bg_penghu'], tank: ['西部海岸', 'bg_landing'], air: ['台灣海峽', 'dogfight'], tri: ['台灣、沖繩', 'map_east'] };
 const big = (at, im, n, d, c = '', no = 0) => `<button class="big ${c}" ${at}${no ? ' disabled' : ''}><img src="img/${im}.webp" alt="" class="${/^[ujs]_/.test(im) ? 'ct' : ''}" draggable="false"><b>${n}</b><small>${d}</small></button>`;
+// 有些玩法，換一方就換戰場
+const ONEN = { US: { tank: ['沖繩海岸', 'nh_air'] }, CN: { ship: ['花蓮外海', 'map_east'] } };
 // 海陸空聯合作戰的崗位：載具、任務、圖
 const RSEA = [['殲-15T', '打敵機，搶制空', 'j15t'], ['052D', '護送登陸艦', 's052'], ['055', '打飛機、攔飛彈', 's055'], ['05 兩棲車、99A', '搶下灘頭', 't99a'], ['093 核潛艦', '躲在水下打軍艦', 'sub093']];
 const JP = {
@@ -37,7 +39,7 @@ const JP = {
 // 選美國時，美軍的崗位
 const JPU = { hl: { 0: ['美國 F/A-18E', '打敵機，搶制空', 'fa18e'] }, oki: { 0: ['美國 F-15EX', '打敵機，搶制空', 'f15ex'], 1: ['美國 伯克級', '擊沉登陸艦', 'burke'], 2: ['美國 愛國者', '打飛機、攔飛彈', 'pac3u'] } }, jpOf = R => { const P = JP[R.map], U = blueOf(R) === 'US' && JPU[R.map]; return U ? { ...P, BLUE: P.BLUE.map((q, i) => U[i] || q) } : P; };
 // 你選的是哪一方；那一方還沒有的玩法變灰，寫出原因
-const PLIM = { US: { ship: 'us_burke' }, TW: { sea: 'u_tuo' }, CN: { tank: 'u_t99a' } }, NN = { TW: '台灣', US: '美國', CN: '紅軍' }, NOPE = { US: '美軍版製作中', CN: '紅軍版製作中' };
+const PLIM = { US: { ship: 'us_burke', land: 'u_pac3' }, TW: { sea: 'u_tuo' }, CN: { tank: 'u_t99a', land: 'u_hq9b', sea: 'u_s055', ship: 'u_lng' } }, NN = { TW: '台灣', US: '美國', CN: '紅軍' }, NOPE = { US: '美軍版製作中', CN: '紅軍版製作中' };
 const JN = { fa18e: 'F/A-18E', f35c: 'F-35C', f15ex: 'F-15EX', f16v: 'F-16V', idf: 'IDF 經國號', m2000: '幻象 2000', j16: '殲-16', j15t: '殲-15T', j20: '殲-20' };
 const len = e => Math.hypot(e.x, e.y, e.z);
 export class Coop {
@@ -113,9 +115,9 @@ export class Coop {
   fight() {
     this.w0 = this.R.rd;
     const R = this.R, role = this.vr = this.role; this.vg = R.gid; this.w1 = this.wt = 0; this.lw = ''; this.e.hidden = true; this.say = '';
-    const up = this.up = grow(R); if (this.tank) { const side = sideOf(role); const air = this.air, ST = seatsOf(R.bt, R.map), lv = ST.some(r => r[0] === 'b' && R.seats[r]) && ST.some(r => r[0] === 'r' && R.seats[r]) ? 'mid' : R.lv; this.view = new (this.all4 ? JointView : FieldView)(fieldCfg(R.bt, lv, null, R.map, up), this.id, side, (k, d) => this.net?.send(k, d)); return this.o.play({ where: air ? '台灣海峽' : this.all4 && R.map !== 'west' ? JMAP[R.map] : '西部海岸', ...(air && { dog: [jetsOf(up.nat).BLUE[0], JETS.RED[0]] }), co: this, side, view: this.view, done: win => win === null ? this.quit() : this.end({ win }) }); }
+    const up = this.up = grow(R); if (this.tank) { const side = sideOf(role); const air = this.air, ST = seatsOf(R.bt, R.map), lv = ST.some(r => r[0] === 'b' && R.seats[r]) && ST.some(r => r[0] === 'r' && R.seats[r]) ? 'mid' : R.lv; this.view = new (this.all4 ? JointView : FieldView)(fieldCfg(R.bt, lv, null, R.map, up), this.id, side, (k, d) => this.net?.send(k, d)); return this.o.play({ where: air ? '台灣海峽' : this.all4 && R.map !== 'west' ? JMAP[R.map] : this.one[0], ...(air && { dog: [jetsOf(up.nat).BLUE[0], JETS.RED[0]] }), co: this, side, view: this.view, done: win => win === null ? this.quit() : this.end({ win }) }); }
     if (this.str) { this.vc = R.city; const c = { city: R.city, lv: R.lv, n: 15 + up.rd * MANY, jav: R.m ? R.m.jav : +(R.city === 'dadao') }; this.view = new StreetView({ ...c, seats: SK.filter(r => R.seats[r]) }, role, (k, d) => this.net?.send(k, d)); return this.o.play({ ...c, street: 1, where: CITY[R.city].n, co: this, view: this.view, map: this.pl ? 1 : 0, h: this.pl?.c.h, done: r => { if (!r) return this.quit(); this.end(r); } }, !!this.pl); }
-    const V = this.view = new CoopView({ lv: R.lv, n: R.n, m: more(R.m, up.rd), rd: up.rd }, role); V.old = 9; this.o.play({ ...(more(R.m, up.rd) || { w: 'tk3', kind: 'air', site: R.site, where: PLACE[R.site] }), co: this, done: r => this.end(r) }, !!this.pl);
+    const V = this.view = new CoopView({ lv: R.lv, n: R.n, m: more(R.m, up.rd), rd: up.rd, w: LANDW[R.nat] }, role); V.old = 9; this.o.play({ ...(more(R.m, up.rd) || { w: LANDW[R.nat], kind: 'air', site: R.site, where: PLACE[R.site] }), co: this, done: r => this.end(r) }, !!this.pl);
   }
   // 三方戰略中親自打的那一戰，打完回到地圖
   fight3(d) {
@@ -134,14 +136,14 @@ export class Coop {
   act(a, i) { const V = this.view, v = a === 'cm' ? V.role === 'cmd' ? '' : V.cmWhy() || 'ok' : a === 'sk' ? V.role !== 'msl' ? '' : V.xc > 0 ? 'cool' : V.KS?.k === 'salvo' && V.ammo < 1 ? 'empty' : V.KS?.k === 'salvo' && V.lk < 1 ? 'lock' : 'ok' : V.role === 'msl' && a === 'fire' ? V.ammo < 1 ? 'empty' : V.cd > 0 ? 'reload' : !V.U(i) ? 'none' : V.lk < 1 ? len(V.U(i)) > V.range(V.U(i)) ? 'far' : 'lock' : 'ok' : AID[a] && V.ac[a] > 0 ? 'cd' : a === 'fix' && V.hp >= 100 ? 'full' : a === 'sup' && V.rs === 0 ? 'dry' : a === 'mark' && !V.U(i) ? 'none' : 'ok'; if (v === 'ok') { this.net.send('do', { a, i }); if (a === 'fire') V.cd = V.K.cd; if (a === 'sk') V.xc = V.KS.cd; if (a === 'cm') { V.dc--; V.dcd = DECOY.cd; } if (AID[a]) V.ac[a] = AID[a].cd; } return v; }
   who(r) { const s = this.R?.seats[r]; return s === this.id ? '你' : s ? '隊友' : '電腦'; }
   // 在軍艦上，快砲手操作的是方陣砲
-  nm(r, w = this.view?.m?.w || this.R?.m?.w) { return this.str && SK.includes(r) ? `${r[1]} 號士兵` : T3.includes(r) ? SIDE3[r].n : this.all4 && T10.includes(r) ? `${TEAM[sideOf(r)][0]}${POSTN[POSTS[r[1] - 1]]}` : T6.includes(r) ? `${TEAM[sideOf(r)][0]} ${r[1]} 號` : r === 'gun' && KIT[w]?.sea ? '方陣砲手' : ROLES[r]?.n || ''; }
+  nm(r, w = this.view?.w || this.R?.m?.w || this.R && LANDW[this.R.nat]) { return this.str && SK.includes(r) ? `${r[1]} 號士兵` : T3.includes(r) ? SIDE3[r].n : this.all4 && T10.includes(r) ? `${TEAM[sideOf(r)][0]}${POSTN[POSTS[r[1] - 1]]}` : T6.includes(r) ? `${TEAM[sideOf(r)][0]} ${r[1]} 號` : r === 'gun' && KIT[w] && (KIT[w].sea || KIT[w].gunN !== '35 快砲') ? gunS(KIT[w]) + '手' : ROLES[r]?.n || ''; }
   chips() { return RK.map(r => `<i class="${r === this.vr ? 'me' : ''}">${this.nm(r)} <b>${this.who(r)}</b></i>`).join(''); }
   hint() {
     const V = this.view, T = V.U(V.tgt); if (this.toast) { const t = this.toast; this.toast = ''; return t; } if (V.last === undefined) return '等隊友載入'; if (!this.net?.ok) return '連線中斷，正在重連'; if (V.old > 1.5) return '等伺服器回應';
     if (V.role === 'msl') return null; if (V.role === 'gun') return V.hot ? '過熱，放開等它降溫' : V.ag ? '' : V.kind === 'fleet' && !T ? '等來襲飛彈靠近' : T && len(T) < 1100 ? `按住 ${this.aa.K.gunN}` : '等它再近一點';
     const c = V.ac, n = V.inb.length; return V.hp < 70 && c.fix <= 0 ? '按「搶修」' : V.ammo < 4 && c.sup <= 0 && V.rs !== 0 ? '飛彈快用完，按「補彈」' : n > 1 && c.jam <= 0 ? '敵彈來襲，按「干擾」' : T && T.id !== V.mk.a && T.id !== V.mk.g ? '按「標記」，隊友會先打它' : '換目標，再標記下一個';
   }
-  tag(e, on) { const V = this.view, m = e.id === V.mk.a || e.id === V.mk.g, km = (len(e) / 1000).toFixed(1); if (V.role === 'msl' || !on) return null; return `<b>${e.F.n}</b> ${km} km<br>${V.role === 'gun' ? on === 2 ? len(e) > 1100 ? '太遠' : V.lk < 1 ? '沒瞄準' : V.ag && !V.hot ? '射擊中' : '可以開砲' : '' : m ? '已標記' : V.kind === 'fleet' ? e.F.msl ? '標記給方陣砲' : '標記給飛彈手' : V.kind !== 'air' ? '標記給隊友' : e.F.msl || e.k === 'drone' ? '標記給快砲手' : '標記給飛彈手'}`; }
+  tag(e, on) { const V = this.view, m = e.id === V.mk.a || e.id === V.mk.g, km = (len(e) / 1000).toFixed(1); if (V.role === 'msl' || !on) return null; return `<b>${e.F.n}</b> ${km} km<br>${V.role === 'gun' ? on === 2 ? len(e) > 1100 ? '太遠' : V.lk < 1 ? '沒瞄準' : V.ag && !V.hot ? '射擊中' : '可以開砲' : '' : m ? '已標記' : V.kind === 'fleet' ? e.F.msl ? `標記給${gunS(V.K)}` : '標記給飛彈手' : V.kind !== 'air' ? '標記給隊友' : e.F.msl || e.k === 'drone' ? '標記給快砲手' : '標記給飛彈手'}`; }
   // 主線的房主撤出：結束這一場；其他人撤出：離開房間
   quit() { if (this.pl && this.view && this.str && this.net?.ok) { const V = this.view, p = this.pl; this.pl = this.m = null; this.view = null; this.leave(); return p.c.done(null); } if (this.pl && this.view && this.net?.ok) return this.net.send('quit'); if (this.pl && this.view) return this.shut('連線中斷'); const me = this.loc; this.o.stop(); this.leave(); if (me) this.again(); else this.show(); }
   // 結束卡上的成績：你和其他位子各打下多少
@@ -168,23 +170,24 @@ export class Coop {
     if (this.war3) return cards(T3.map(r => ({ a: 'seat', v: r, im: SIDE3[r].im, n: SIDE3[r].n, d: SIDE3[r].job.split('，')[0], on: R.seats[r] === this.id, no: off(r), me: this.who2(r) })), 'st3');
     if (this.all4) { const me = this.role, J = jpOf(R), [n, t] = J[sideOf(me)][me[1] - 1]; return Object.entries(J).filter(([f]) => my(f)).map(([f, L]) => T(f, L.map((q, i) => { const r = (f === 'RED' ? 'r' : 'b') + (i + 1), s = this.sb(r, POSTN[POSTS[i]]); if (!seatOk(R, r)) s[1] = `${POSTN[POSTS[i]]}<small>${q[0].slice(0, 2)}軍隊</small>`; return s; }))).join('') + `<p class="xj">你操作 <b>${n}</b>，${t}</p>`; }
     if (this.tank) return ['BLUE', 'RED'].filter(my).map(f => T(f, T6.filter(r => sideOf(r) === f).map(r => this.sb(r, this.air ? JN[jetsOf(blueOf(R))[f][r[1] - 1]] : r[1] + ' 號車', `aria-label="${this.nm(r)}"`)))).join('');
-    const M = R.m, im = r => r === 'gun' && M && KIT[M.w].sea ? `img/u_${R.nat === 'US' ? 'burke' : 'tuo'}.webp` : r === 'msl' && M ? `img/u_${PIC[M.w]}.webp` : ROLES[r].im, job = { msl: '鎖定後發射', gun: M && M.kind !== 'air' ? `打近的${M.kind === 'fleet' ? '飛彈' : UNIT[M.kind]}` : '打下近的敵人', cmd: '搶修、補彈' }; return cards(RK.map(r => ({ a: 'seat', v: r, im: im(r), n: this.nm(r), d: job[r], on: R.seats[r] === this.id, no: off(r), me: this.who2(r) })), 'st3');
+    const M = R.m, W = M?.w || LANDW[R.nat], im = r => r === 'gun' ? `img/u_${gunPic(KIT[W], W)}.webp` : r === 'msl' ? `img/u_${PIC[W]}.webp` : R.nat === 'US' ? 'img/room_us.webp' : R.nat === 'CN' ? 'img/room_cn.webp' : ROLES[r].im, job = { msl: '鎖定後發射', gun: M && M.kind !== 'air' ? `打近的${M.kind === 'fleet' ? '飛彈' : UNIT[M.kind]}` : '打下近的敵人', cmd: '搶修、補彈' }; return cards(RK.map(r => ({ a: 'seat', v: r, im: im(r), n: this.nm(r), d: job[r], on: R.seats[r] === this.id, no: off(r), me: this.who2(r) })), 'st3');
   }
   // 第幾場有多少敵人
-  foeN(rd, n = this.count) { const R = this.R, L = Object.entries(R.seats).filter(([, id]) => id).map(q => sideOf(q[0])), b = L.filter(f => f === 'BLUE').length, r = L.length - b; return this.str ? Math.round(HC[R.lv][0] * (15 + Math.min(rd, TOP) * MANY) / 15) : this.air ? PLANES + rd : this.all4 ? 14 + rd * 2 : R.bt === 'tank' ? r && !b ? 16 + rd : tankN(b, r, R.lv, rd) : coTotal(more(R.m, rd), n, rd); }
+  foeN(rd, n = this.count) { const R = this.R, L = Object.entries(R.seats).filter(([, id]) => id).map(q => sideOf(q[0])), b = L.filter(f => f === 'BLUE').length, r = L.length - b; return this.str ? Math.round(HC[R.lv][0] * (15 + Math.min(rd, TOP) * MANY) / 15) : this.air ? PLANES + rd : this.all4 ? 14 + rd * 2 : R.bt === 'tank' ? r && !b ? 16 + rd : tankN(b, r, R.lv, rd, R.nat) : coTotal(more(R.m, rd), n, rd); }
   foes() {
     const R = this.R, M = R.m, n = this.count, rd = grow(R).rd, red = this.tank && sideOf(this.role) === 'RED', N = this.foeN(rd), V = (a, b) => red ? versus(['藍軍', ...b.slice(1)], ['紅軍', ...a.slice(1)]) : versus(a, b);
     if (this.str) return menVs(N, Math.round(HC[R.lv][1] * (15 + rd * MANY) / 15), 6, HC[R.lv][2]); if (this.war3) return this.role === 'CN' ? versus(['台灣、美國', 2, '方', '聯手防守'], ['紅軍', 1, '方', '你指揮']) : versus(['紅軍', 1, '方', '渡海進攻'], ['台灣、美國', 2, '方', '聯手防守']);
     if (this.air) return V(['紅軍戰機', red ? PLANES : N, '架', '先打光對方就贏'], ['我方戰機', red ? N : PLANES, '架', '同時 3 架升空']); if (this.all4) return V(['敵機', red ? 14 : N, '架', `登陸艦 ${LAND} 艘`], ['我方戰機', red ? N : 14, '架', `擋下登陸 6 分鐘`]);
     if (R.bt === 'tank') return red ? versus(['藍軍戰車', 16 + rd, '輛', '含後續增援'], ['紅軍', tankN(...['BLUE', 'RED'].map(f => T6.filter(r => sideOf(r) === f && R.seats[r]).length), R.lv), '輛', '衝過 <u class="g">5</u> 輛就贏']) : versus(['登陸車', N, '輛', '分批上岸'], ['我方戰車', 16, '輛', '衝過 <u>5</u> 輛就失守']);
-    const m = more(M, rd); return versus([UNIT[M?.kind || 'air'], N, un(M?.kind), M ? M.where || '主線戰場' : PLACE[R.site]], [M ? KIT[M.w].n : '天弓三型', m ? m.ammo : 13, '枚', `${n} 人上場${n < 3 ? '，電腦補滿' : ''}`]);
+    const m = more(M, rd), [am, rs] = loadOf(R.lv, n, m, rd, LANDW[R.nat]); return versus([UNIT[M?.kind || 'air'], N, un(M?.kind), M ? M.where || '主線戰場' : PLACE[R.site]], [KIT[M?.w || LANDW[R.nat]].n, am, '枚', rs ? `還能補 ${rs} 枚` : `${n} 人上場${n < 3 ? '，電腦補滿' : ''}`]);
   }
   // 地點
   spots() {
     const R = this.R, H = this.host && R.st !== 'play'; if (R.story) return ''; const c = (a, k, n, on, d, [im, sc, pos] = []) => ({ at: `data-a="${a}" data-v="${k}"${sc ? ` style="--sc:${sc};--op:${pos}"` : ''}`, im: `img/${im}.webp`, n, d, on, no: !H && !on });
     if (this.str) { const g = this.rg || regOf(R.city), [, L, W] = REG[g]; return `<div class="rgt" role="group">${Object.entries(REG).map(([k, [n, q]]) => `<button data-a="rg" data-v="${k}" aria-pressed="${k === g}"${q && H ? '' : ' disabled'}>${n}${q ? '' : '<small>製作中</small>'}</button>`).join('')}</div>${cards(L.map(k => c('city', k, CITY[k].n.replace('周邊', ''), k === R.city, `${CITY[k].line.length} 關`, [CIM[k] || CITY[k].img.slice(4, -5)])), 'spl')}${W.length ? `<p class="wt">${W.map(t => `<span>${t}</span>`).join('')}<em>製作中</em></p>` : ''}`; }
-    if (R.bt === 'land') return cards(Object.entries(PLACE).map(([k, n]) => c('site', k, n, k === R.site, '守住陣地', SPOT[k])), 'spl'); if (this.all4) return cards(Object.entries(JMAP).map(([k, n]) => { const q = c('map', k, n, k === R.map, `每邊 ${seatsOf('all', k).length / 2} 個崗位`, SPOT[k]); if (!MAPS[R.nat].includes(k)) { q.no = 1; q.d = k === 'oki' ? '美國的戰場' : '台灣的戰場'; } else if (this.count > seatsOf('all', k).length) q.no = 1; return q; }), 'spl'); const [n, im] = ONE[R.bt]; return `<div class="one"><img src="img/${im}.webp" alt=""${R.bt === 'tri' ? ' style="object-position:50% 84%"' : ''}><b>${n}</b></div>`;
+    if (R.bt === 'land') return cards(Object.entries(PLACES[R.nat]).map(([k, n]) => c('site', k, n, k === R.site, '守住陣地', SPOT[k])), 'spl'); if (this.all4) return cards(Object.entries(JMAP).map(([k, n]) => { const q = c('map', k, n, k === R.map, `每邊 ${seatsOf('all', k).length / 2} 個崗位`, SPOT[k]); if (!MAPS[R.nat].includes(k)) { q.no = 1; q.d = k === 'oki' ? '美國的戰場' : '台灣的戰場'; } else if (this.count > seatsOf('all', k).length) q.no = 1; return q; }), 'spl'); const [n, im] = this.one; return `<div class="one"><img src="img/${im}.webp" alt=""${R.bt === 'tri' ? ' style="object-position:50% 84%"' : ''}><b>${n}</b></div>`;
   }
+  get one() { return ONEN[this.R.nat]?.[this.R.bt] || ONE[this.R.bt] || ONE.tank; }
   // 只打一場，或連續打五場，敵軍一場比一場多
   chain() {
     const R = this.R, H = this.host && R.st !== 'play'; if (R.story || this.war3) return ''; const two = this.tank && ['BLUE', 'RED'].every(f => seatsOf(R.bt, R.map).some(r => sideOf(r) === f && R.seats[r])); if (two) return ''; const u = this.str ? '人' : this.air || this.all4 ? '架' : R.bt === 'tank' ? '輛' : un(R.m?.kind);
@@ -201,7 +204,7 @@ export class Coop {
     const L = this.last, R = this.R; if (!L) return ''; const cut = L.st ? Math.max(0, L.st.msl + L.st.gun - L.kills) : 0, all = R.ch === 1 && L.win && L.rd === ROUNDS - 1 && !R.story ? `<b>${ROUNDS} 場全部守住</b><br>` : '';
     if (L.str) return `<p class="xl ${L.win ? 'w' : ''}">${all}${CITY[L.c].n}${L.win ? '守住了' : '失守'}<br>${this.loc ? `你打倒 ${L.k[0]}` : SK.map((q, i) => R.seats[q] || L.k[i] ? `${this.nm(q)} ${L.k[i]}` : '').filter(Boolean).join('，')}，電腦隊友 ${L.mk}</p>`;
     if (L.tank) return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '你這一方獲勝' : '對方獲勝'}　${L.why}<br>你${L.left ? '擊落' : '擊毀'} ${L.k}，${L.left ? `剩下藍軍 ${L.left.BLUE} 架，紅軍 ${L.left.RED} 架` : `藍軍擊毀 ${L.kills.BLUE}，紅軍擊毀 ${L.kills.RED}`}</p>`;
-    return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '守住了' : L.dead ? '陣地被毀' : L.why === 'leak' ? (L.kn === 'air' ? '放走太多敵機' : L.kn === 'drone' ? '漏掉太多無人機' : L.kn === 'fleet' ? '太多登陸艦靠岸' : '漏掉太多直升機') : L.kn === 'fleet' ? '飛彈打完了，登陸艦還在' : '敵機還在'}　${L.kn === 'fleet' ? '擊沉' : '擊落'} ${L.kills} ${un(L.kn)}${cut && !(R.story && L.leak !== undefined && L.kn !== 'air') ? `，攔下飛彈 ${cut} 枚` : ''}<br>飛彈手 ${L.st.msl}，${this.nm('gun', L.w)} ${L.st.gun}，指揮手支援 ${L.st.cmd} 次</p>`;
+    return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '守住了' : L.dead ? '陣地被毀' : L.why === 'leak' ? (L.kn === 'air' ? '放走太多敵機' : L.kn === 'drone' ? '漏掉太多無人機' : L.kn === 'fleet' ? `太多${KIT[L.w]?.cn ? '運補船' : '登陸艦'}靠岸` : '漏掉太多直升機') : L.kn === 'fleet' ? `飛彈打完了，${KIT[L.w]?.cn ? '運補船' : '登陸艦'}還在` : '敵機還在'}　${L.kn === 'fleet' ? '擊沉' : '擊落'} ${L.kills} ${un(L.kn)}${cut && !(R.story && L.leak !== undefined && L.kn !== 'air') ? `，攔下飛彈 ${cut} 枚` : ''}<br>飛彈手 ${L.st.msl}，${this.nm('gun', L.w)} ${L.st.gun}，指揮手支援 ${L.st.cmd} 次</p>`;
   }
   // 參謀一句話
   say1() {

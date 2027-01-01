@@ -4,8 +4,11 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 29, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
-export const PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' };
+export const VER = 30, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+// 地對空守的地方：選哪一方就守那一方的。美軍守沖繩的基地，紅軍守福建的軍用機場
+export const PLACES = { TW: { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, US: { kadena: '嘉手納基地', naha: '那霸機場' }, CN: { longtian: '龍田機場', huian: '惠安機場', zhangzhou: '漳州機場' } }, PLACE = { ...PLACES.TW, ...PLACES.US, ...PLACES.CN };
+// 地對空用的飛彈
+export const LANDW = { TW: 'tk3', US: 'pac3u', CN: 'hq9b' };
 // 自由開房可以選的戰鬥
 export const BATTLE = { land: { n: '地對空' }, sea: { n: '艦對空', m: { w: 'hs2', kind: 'air', j16: 6, j20: 1, ammo: 48, sea: 'ocean_d', where: '台灣海峽' } }, ship: { n: '艦對艦', m: { w: 'tuoS', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), ammo: 24, sea: 'ocean_d', where: '台灣海峽' } }, tank: { n: '戰車對戰' }, air: { n: '空對空' }, all: { n: '海陸空' }, street: { n: '巷戰' }, tri: { n: '三方戰略' } };
 // 海陸空可以選的戰場；花蓮、沖繩多一個潛艦崗位
@@ -15,12 +18,13 @@ export const isVs = bt => bt === 'tank' || bt === 'air' || bt === 'all';
 // 空對空：每方固定 WING 架在天上，全部 PLANES 架，座位順序就是機種
 export const WING = 3, PLANES = 8, JETS = { BLUE: ['f16v', 'idf', 'm2000'], RED: ['j16', 'j15t', 'j20'] }, JETU = ['fa18e', 'f35c', 'f15ex'];
 // 選哪一方，就只用那一方自己的裝備。nat：房主選的 TW 台灣、US 美國、CN 紅軍
-export const NATS = ['TW', 'US', 'CN'], PLAYS = { TW: Object.keys(BATTLE), US: ['sea', 'ship', 'air', 'all', 'tri'], CN: ['air', 'tank', 'all', 'tri'] }, MAPS = { TW: ['west', 'hl'], US: ['hl', 'oki'], CN: ['west', 'hl', 'oki'] };
+export const NATS = ['TW', 'US', 'CN'], PLAYS = { TW: Object.keys(BATTLE), US: ['land', 'sea', 'ship', 'tank', 'air', 'all', 'tri'], CN: ['land', 'sea', 'ship', 'tank', 'air', 'all', 'tri'] }, MAPS = { TW: ['west', 'hl'], US: ['hl', 'oki'], CN: ['west', 'hl', 'oki'] };
 // 藍軍這一場用哪一國的裝備；海陸空每個崗位由哪一國操作（不是自己的崗位由電腦打）
 const POSTNAT = { hl: { TW: '134', US: '125' }, oki: { US: '1235' } };
 export const blueOf = R => R.nat === 'US' || R.bt === 'all' && R.map === 'oki' ? 'US' : 'TW', seatOk = (R, r) => R.bt !== 'all' || sideOf(r) === 'RED' || (POSTNAT[R.map]?.[blueOf(R)] || '12345').includes(r[1]), hostOk = (R, r) => !!R.story || (R.bt === 'tri' ? r === R.nat : !isVs(R.bt) || sideOf(r) === (R.nat === 'CN' ? 'RED' : 'BLUE')), jetsOf = nat => ({ ...JETS, BLUE: nat === 'US' ? JETU : JETS.BLUE });
-// 軍艦的兩種戰鬥，美軍用伯克級
-export const natM = (bt, nat) => { const m = BATTLE[bt].m; return m && nat === 'US' ? { ...m, w: bt === 'sea' ? 'sm2u' : 'sm6u' } : m; };
+// 軍艦的兩種戰鬥：美軍用伯克級，紅軍用 055；055 打的是要開進花蓮的美軍運補船隊
+const SHIPW = { US: { sea: ['sm2u'], ship: ['sm6u'] }, CN: { sea: ['hq9s'], ship: ['yj18s', '花蓮外海'] } };
+export const natM = (bt, nat) => { const m = BATTLE[bt].m, q = m && SHIPW[nat]?.[bt]; return q ? { ...m, w: q[0], where: q[1] || m.where } : m; };
 // 連續打：共 ROUNDS 場，守住就進下一場，敵軍一場比一場多。rd 第幾場（0 開始）、f 哪一方加兵。兩邊都有真人就不加，人數要公平
 // ch：0 只打一場、1 連打 ROUNDS 場、2 巷戰一路打下去，加兵加到第 TOP 場為止
 export const TOP = 20, FAR = 99, chOf = (bt, v) => bt === 'street' ? v === 2 ? 2 : 1 : v ? 1 : 0;
@@ -30,7 +34,7 @@ export const EASE = { air: .86, all: .93 };
 // 軍艦的兩種戰鬥：每場多幾架、幾艘，飛彈也多補一些
 export const more = (m, rd) => !m || !rd ? m : m.kind === 'fleet' ? { ...m, v: [...m.v, ...Array.from({ length: rd }, (_, i) => ({ t: i % 2 ? 'e' : 'l', hp: 2 }))], ammo: m.ammo + rd * 4 } : { ...m, j16: m.j16 + rd, j20: m.j20 + (rd >> 1), ammo: m.ammo + rd * 6 };
 // 戰場設定：伺服器和網頁各建一份，要用同一組。up 是連續打的加兵。p 是三方戰略中親自打的那一戰 { k, b, r }
-export const fieldCfg = (bt, lv, p, map, up = { rd: 0 }) => bt === 'all' ? { mode: 'DUEL_ONLY', joint: p || { map: map || 'west', up }, lv } : p?.k === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: { BLUE: ['f16v', 'fa18e', 'f16v'], RED: ['j16', 'j16', 'j16'] }, wing: WING, n: { BLUE: p.b, RED: p.r }, time: 120 } } : p ? { mode: 'DUEL_ONLY', arm: true, raid: p.r, nd: p.nd || 0, tanks: { m1a2t: Math.min(3, 1 + p.b), cm34: Math.min(2, Math.ceil(p.b / 2)) } } : bt === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: jetsOf(up.nat), wing: WING, n: { BLUE: PLANES + (up.f === 'BLUE' ? up.rd : 0), RED: PLANES + (up.f === 'RED' ? up.rd : 0) }, time: 240 + up.rd * 15 } } : { mode: 'DUEL_ONLY', arm: true, up, own: 'TW' };
+export const fieldCfg = (bt, lv, p, map, up = { rd: 0 }) => bt === 'all' ? { mode: 'DUEL_ONLY', joint: p || { map: map || 'west', up }, lv } : p?.k === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: { BLUE: ['f16v', 'fa18e', 'f16v'], RED: ['j16', 'j16', 'j16'] }, wing: WING, n: { BLUE: p.b, RED: p.r }, time: 120 } } : p ? { mode: 'DUEL_ONLY', arm: true, raid: p.r, nd: p.nd || 0, tanks: { m1a2t: Math.min(3, 1 + p.b), cm34: Math.min(2, Math.ceil(p.b / 2)) } } : bt === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: jetsOf(up.nat), wing: WING, n: { BLUE: PLANES + (up.f === 'BLUE' ? up.rd : 0), RED: PLANES + (up.f === 'RED' ? up.rd : 0) }, time: 240 + up.rd * 15 } } : { mode: 'DUEL_ONLY', arm: true, up, ...(up.nat === 'US' ? { own: 'US', map: 'oki' } : { own: 'TW' }) };
 export const seatsOf = (bt, map) => bt === 'tri' ? T3 : bt === 'street' ? SK : bt === 'all' ? Object.hasOwn(JMAP, map) && map !== 'west' ? T10 : T8 : isVs(bt) ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
 // 巷戰可以選的地方；主線帶進來的還有上岸人數、幾點
 export const TOWN = Object.fromEntries(['raohe', 'dadao', 'tyst', 'typz', 'tyap', 'nahast', 'nahalane'].map(k => [k, CITY[k].n]));

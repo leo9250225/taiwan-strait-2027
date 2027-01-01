@@ -48,7 +48,7 @@ export class Lobby {
   duel(c) { const d = { ...this.dog, ...c }; if (side(d.me) === side(d.foe)) d.foe = side(d.me) === 'BLUE' ? 'j20' : 'f16v'; this.dog = d; this.o.store.set('dog', d); this.draw(); }
   // 選哪一方，練習也只開那一方的戰機
   own() {
-    const S = this.side, L = Object.entries(this.o.jets).filter(q => !q[1].only && q[1].side === S).map(q => q[0]), K = DOGS.filter(k => ARSENAL[k].country === S); if (this.mode === 'field' && S === 'US') this.mode = 'fly';
+    const S = this.side, L = Object.entries(this.o.jets).filter(q => !q[1].only && q[1].side === S).map(q => q[0]), K = DOGS.filter(k => ARSENAL[k].country === S);
     if (this.mode === 'fly' && L.length && !L.includes(this.jet)) { this.o.pickJet(L[0]); return true; } if (this.mode === 'dog' && !K.includes(this.dog.me)) { this.duel({ me: K[0] }); return true; }
   }
   set(k) { this.mode = k; if (!this.own()) this.draw(); }
@@ -59,7 +59,6 @@ export class Lobby {
     this.jet = jet; this.map = map; this.best = best; const m = this.mode === 'cmd' ? CMDS[this.side] : MODES[this.mode], fly = this.mode === 'fly', dog = this.mode === 'dog', D = this.dog, info = k => [k, ARSENAL[k].country, tidy(ARSENAL[k].name)], J = this.o.jets[jet], bar = (n, x) => `<div><dt>${n}</dt><dd><i><u style="width:${Math.max(8, Math.min(100, x))}%"></u></i></dd></div>`;
     $('menu').dataset.mode = this.mode; $('menu').dataset.side = this.side; this.check('fac', 's', this.side); if (this.side === 'US') preload(MEDIA_US.gate); if (m.bg) $('mbg').style.backgroundImage = `url(${m.bg})`; live($('mbg'), m.bg); if (fly) this.strip('jets', Object.entries(this.o.jets).filter(q => !q[1].only && q[1].side === this.side).map(([k, j]) => [k, j.side, j.name, j.role])); if (dog) { this.strip('jets', DOGS.filter(k => ARSENAL[k].country === this.side).map(info)); this.strip('foes', DOGS.filter(k => side(k) !== side(D.me)).map(info)); } $('jets').hidden = $('maps').hidden = !fly && !dog; $('foes').hidden = $('vs').hidden = $('mine').hidden = !dog;
     { const on = this.mode !== 'cmd'; if ($('dlv').hidden === on) { $('dlv').hidden = !on; if (on) $('dlv').innerHTML = lever(getLevel(), { h: 1 }); } }
-    for (const b of $('modes').children) b.disabled = b.dataset.o === 'field' && this.side === 'US';
     this.check('modes', 'o', this.mode); this.check('jets', 'j', dog ? D.me : jet); this.check('foes', 'j', D.foe); this.check('maps', 'm', dog ? D.map : map);
     $('mname').textContent = fly ? J.name : dog ? info(D.me)[2] : m.n; $('mrole').innerHTML = fly ? `<img src="${flagURL(J.side)}" alt="" width="24" height="16">${NAT[J.side]}　${J.role}` : dog ? `對決 <img src="${flagURL(ARSENAL[D.foe].country)}" alt="${NAT[ARSENAL[D.foe].country]}" width="24" height="16">${info(D.foe)[2]}<i class="sp"></i><br>180 秒內先擊落對手兩次獲勝` : m.t; $('spec').hidden = $('best').hidden = !fly;
     if (fly) $('spec').innerHTML = bar('速度', (J.speed - .7) * 240) + bar('機動', (J.turn - .7) * 215) + bar('耐久', J.hp / 1.3) + `<div class="w"><dt>掛載</dt><dd>${J.w[0]} ×${J.aam}、${J.w[1]} ×${J.asm}${J.guess ? '（鷹擊-15 為外界推測）' : ''}</dd></div><div class="w"><dt>${J.skill}</dt><dd>${J.skillInfo}</dd></div>`;
