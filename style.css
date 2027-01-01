@@ -669,7 +669,7 @@ body:not(:has(#hud:not([hidden]),#fhud:not([hidden]))) #now,body:has(#paused:not
 #cmp .okc.n3 img{width:33px!important;height:36px!important}#cmp .okc.n3 button{grid-template-columns:33px minmax(0,1fr)!important;padding:5px!important}#cmp .okc.n3 b{font-size:14px!important;white-space:nowrap}
 @media(max-width:1000px) and (orientation:portrait){#cmp:has(.frt)>h2{display:none}}
 /* 直式：無線電放在雷達下面，不壓到雷達和機體資料 */
-@media(orientation:portrait) and (max-width:700px){body:has(#fhud:not([hidden])) #now{top:calc(228px + env(safe-area-inset-top))}body:has(#field.dog) #now{top:calc(324px + env(safe-area-inset-top))}body:has(#field.dog) #turn{top:calc(368px + env(safe-area-inset-top))}}
+@media(orientation:portrait) and (max-width:700px){body:has(#fhud:not([hidden])) #now{top:calc(228px + env(safe-area-inset-top))}body:has(#field.dog) #now{top:calc(196px + env(safe-area-inset-top))}body:has(#field.dog) #turn{top:calc(368px + env(safe-area-inset-top))}}
 body:has(#frd:not([hidden]),.tres.on) #now{display:none}
 /* 橫式：一頁放完，不用捲 */
 @media(max-height:520px) and (orientation:landscape){

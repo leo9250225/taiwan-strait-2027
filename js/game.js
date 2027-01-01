@@ -1,4 +1,4 @@
-import { dkm, zoom } from './reach.js';
+import { dkm, zoom, airK } from './reach.js';
 import { card } from './guide.js';
 import { fastTap, pressFx, holder, toggles, HOLD } from './tap.js';
 import * as NOW from './now.js';
@@ -174,7 +174,7 @@ function damage(n, p) { if (P.inv > 0 || !P.alive || G.mode !== 'fly') return; i
 function updFoe(e, dt) {
   const m = e.m, p = m.position; e.hit = Math.max(0, (e.hit || 0) - dt); if (e.upd) { e.dist = p.distanceTo(P.pos); return e.upd(e, dt); }
   if (e.dead) { e.t += dt; if (e.k === 's') { m.rotation.z += dt * .06; m.rotation.x += dt * .02; p.y -= dt * 3.2; if (Math.random() < .6) fx.add(p.x + rnd(14), 14, p.z + rnd(40), rnd(3), 16, rnd(3), 3.5, 14, 60, .05, .05, .055, .8, 0, .5); if (e.t > 13) e.gone = 1; } else { e.vel.y -= 34 * dt; p.addScaledVector(e.vel, dt); m.rotation.z += dt * 4; m.rotation.x -= dt * .5; fx.add(p.x, p.y, p.z, rnd(4), rnd(4), rnd(4), 2.4, 7, 26, .06, .06, .065, .8, 0); fx.add(p.x, p.y, p.z, rnd(4), rnd(4), rnd(4), .4, 9, 14, 4, 1.4, .3, .9, .8); if (p.y < Math.max(0, world.h(p.x, p.z)) + 3 || e.t > 9) { if (p.y < 8) fx.splash(p, 2.2); else fx.boom(p, 1.2); e.gone = 1; } } return; }
-  const to = v(0, 0, 0).subVectors(P.pos, p), dist = to.length(), see = P.alive && G.mode === 'fly' && !(P.sk > 0 && A.JETS[jetId].sk === 'stealth'), jam = P.sk > 0 && A.JETS[jetId].sk === 'jam'; e.gcd -= dt; e.cd -= dt; e.dist = dist; if (touch && !e.T.sf) { e.sc ??= m.scale.x; m.scale.setScalar(e.sc * (1 + clamp((dist - 350) / 1800, 0, 1) * .9)); }
+  const to = v(0, 0, 0).subVectors(P.pos, p), dist = to.length(), see = P.alive && G.mode === 'fly' && !(P.sk > 0 && A.JETS[jetId].sk === 'stealth'), jam = P.sk > 0 && A.JETS[jetId].sk === 'jam'; e.gcd -= dt; e.cd -= dt; e.dist = dist; if (touch && !e.T.sf) { e.sc ??= m.scale.x; m.scale.setScalar(e.sc * airK(dist)); }
   if (e.k === 's') {
     const f = dirOf(e.yaw, 0); p.addScaledVector(f, e.T.spd * dt); e.yaw += Math.sin(G.clock * .05 + e.ph) * .012 * dt; if (world.h(p.x + f.x * 260, p.z + f.z * 260) > -8) e.yaw += .12 * dt; m.rotation.y = e.yaw; m.rotation.z = Math.sin(G.clock * .6 + e.ph) * .012;
     if (e.hp < e.max * .55 && Math.random() < .35) fx.add(p.x, 18, p.z, rnd(2), 14, rnd(2), 3, 9, 40, .05, .05, .055, .7, 0, .5);

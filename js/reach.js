@@ -13,4 +13,6 @@ let Z = null;
 export const zoom = z => { Z = z; };
 export const zoomUnit = (key, D) => { const T = D.type; Z = T === 'tank' || T === 'ifv' ? { g: 2200, gk: GUNK[key] || 3, r: 2200, k: GUNK[key] || 3 } : T === 'jet' ? { g: 420, gk: .8, r: D.range, k: AIRW[D.w] || 100 } : T === 'sam' ? { g: Math.min(1300, D.range * .6), gk: D.range < 2000 ? 2.5 : /09 式/.test(D.gunN) ? 5 : 4, r: D.range, k: key === 'ls2' ? 15 : AIRW[D.w] || 100 } : T === 'ship' ? { g: 2200, gk: 16, r: 3200, k: 120 } : null; };
 export const toKm = d => !Z ? d / 1000 : d <= Z.g ? d / Z.g * Z.gk : Z.gk + (d - Z.g) * (Z.k > Z.gk ? (Z.k - Z.gk) / (Z.r - Z.g) : Z.gk / Z.g);
+// 空戰的敵機：中、遠距離畫大一點，靠近時平順回到原本大小；整段都是越近越大。只影響畫面，不影響命中
+export const airK = d => 1 + Math.min(1, Math.max(0, (d - 150) / 450)) * .95;
 export const dkm = d => kmText(toKm(d));
