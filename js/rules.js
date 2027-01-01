@@ -38,7 +38,7 @@ export const TOWN = Object.fromEntries(['raohe', 'dadao', 'tyst', 'typz', 'tyap'
 export const nextTown = k => { const L = Object.keys(TOWN); return L[(L.indexOf(k) + 1) % L.length]; };
 export const isTown = k => typeof k === 'string' && Object.hasOwn(CITY, k);
 // 這一場能不能多人：空字串是可以，其他是原因
-export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' || !K ? '戰車請用「多人連線」開房間' : c.kind === 'bm' ? '彈道飛彈這一段只能自己打' : K.sup ? '劍翔這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };
+export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' || !K ? '到「選玩法」找朋友' : c.kind === 'bm' ? '彈道飛彈這一段只能自己打' : K.sup ? '劍翔這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };
 const num = (x, m = 99) => Math.min(m, Math.max(0, Math.floor(+x) || 0)), word = s => typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : '';
 // 主線戰鬥的內容：每一端都檢查。layOK(地點, 小戰場) 由網頁提供
 export const mission = (m, layOK) => {

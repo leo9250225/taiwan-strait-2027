@@ -70,19 +70,38 @@ export const EZ = {
   fleet: [0.52, 0.78, 1.19],
   heli: [0.46, 0.95, 1.8]
 };
+// 照真實時間縮短的節奏：鎖定、裝填三級一樣；差在預警幾秒、直升機多快、同一波隔幾秒來一架。分三波，中間有空檔。先用在金門莒光樓試玩
+// 真實的刺針：發射前冷卻約 3～5 秒、換彈約 10 秒內
+export const PACE = {
+  'heli stg': { lock: 2.5, cd: 4, pre: [10, 8, 5], rest: 7, v: [.74, .93, 1], gap: [4, 2.6, 2], hk: [.66, .58, .51], dmg: [.5, .6, .7], gun: .5, wv: [.25, .35, .4] }
+};
+export const WVN = ['前鋒', '主力', '最後一波'];
+export const sideOfFoe = e => { const a = Math.atan2(e.x, -e.z); return a < -.1 ? '左邊' : a > .1 ? '右邊' : '正前方'; };
 export const GUN = 850; const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), len = p => Math.hypot(p.x, p.y, p.z);
 // 登陸艦隊每艘船的型號：護衛艦有三艘時，由 055 帶隊
 export const hullOf = (v, i) => v[i].t !== 'e' ? 'l071' : v.filter(q => q.t === 'e').length > 2 && v.findIndex(q => q.t === 'e') === i ? 'd055' : 'd052';
 export class AASim {
   // w 武器、kind air|drone|bm、n0 開戰時總數、ammo 這次帶上陣的枚數
-  constructor({ w, kind, j16 = 0, j20 = 0, n = 0, n0, ammo, v = [], sup = 0, aim = null, lim, z8 = 0, lz = null, lv = 'mid', rnd = Math.random, ez }) {
+  constructor({ w, kind, j16 = 0, j20 = 0, n = 0, n0, ammo, v = [], sup = 0, aim = null, lim, pace, hk, z8 = 0, lz = null, lv = 'mid', rnd = Math.random, ez }) {
     this.L = LV[lv] || LV.mid; this.gap = this.L.gap[kind] || 1; this.fs = this.L.fs[kind] || 1;
-    if (Number.isFinite(lim)) this.lim = Math.max(0, lim); this.solo = new.target === AASim; if (new.target === AASim) { const x = ez ?? (EZ[`${kind} ${w}`] || EZ[kind] || EZ.air)[['easy', 'mid', 'hard'].indexOf(lv)] ?? 1, L = this.L, r = Math.sqrt(x); this.L = { ...L, hk: Math.min(1.05, L.hk * Math.max(.88, r)), sk: Math.min(1.1, L.sk * Math.max(.88, r)), dmg: L.dmg / (kind === 'air' ? x : r), tm: L.tm * Math.max(kind === 'air' ? .66 : .8, Math.min(1.6, r)) }; this.gap *= x; }
-    this.K = KIT[w]; this.w = w; this.kind = kind; this.rnd = rnd; this.ev = []; this.t = 0; this.id = 1; this.foes = []; this.inb = []; this.down = []; this.shots = []; this.hp = 100; this.cd = 0; this.lk = 0; this.tgt = 0; this.heat = 0; this.hot = 0; this.gun = 0; this.kills = { j16: 0, j20: 0, n: 0 }; this.leak = 0; this.used = 0; this.over = null; this.sk = this.xc = 0;
+    if (Number.isFinite(lim)) this.lim = Math.max(0, lim); this.solo = new.target === AASim; if (new.target === AASim) { const q = this.P = pace ? PACE[`${kind} ${w}`] : null, li = ['easy', 'mid', 'hard'].indexOf(lv); if (q) { this.li = li < 0 ? 1 : li; ez ??= 1; } const x = ez ?? (EZ[`${kind} ${w}`] || EZ[kind] || EZ.air)[['easy', 'mid', 'hard'].indexOf(lv)] ?? 1, L = this.L, r = Math.sqrt(x); this.L = { ...L, hk: Math.min(1.05, L.hk * Math.max(.88, r)), sk: Math.min(1.1, L.sk * Math.max(.88, r)), dmg: L.dmg / (kind === 'air' ? x : r), tm: L.tm * Math.max(kind === 'air' ? .66 : .8, Math.min(1.6, r)) }; this.gap *= x; }
+    if (this.P) { const P = this.P; this.L = { ...this.L, hk: P.hk[this.li] * (hk || 1), gun: this.L.gun * .8, dmg: P.dmg[this.li] }; }
+    this.K = this.P ? { ...KIT[w], lock: this.P.lock, cd: this.P.cd } : KIT[w]; this.w = w; this.kind = kind; this.rnd = rnd; this.ev = []; this.t = 0; this.id = 1; this.foes = []; this.inb = []; this.down = []; this.shots = []; this.hp = 100; this.cd = 0; this.lk = 0; this.tgt = 0; this.heat = 0; this.hot = 0; this.gun = 0; this.kills = { j16: 0, j20: 0, n: 0 }; this.leak = 0; this.used = 0; this.over = null; this.sk = this.xc = 0;
     if (kind === 'fleet') return this.fleet(v, sup, ammo); const T = kind === 'air' ? [...Array(j16).fill('j16'), ...Array(j20).fill('j20')] : kind === 'heli' ? [...Array(n - z8).fill('z20'), ...Array(z8).fill('z8')] : Array(n).fill(kind); this.lz = lz; this.n0 = T.length; this.need = kind === 'air' ? Math.max(1, T.length - Math.max(this.lim || 0, Math.floor((n0 || T.length) * .4))) : T.length; this.ammo = this.am0 = Math.min(ammo, AASim.load(kind, T.length, this.need)); this.dur = kind === 'air' ? clamp(38 + this.need * 9, 50, 95) : 90; this.dur *= this.L.tm;
     for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
     T.forEach((k, i) => { const a = kind === 'bm' ? (rnd() - .5) * .5 : (i % 2 ? 1 : -1) * (.08 + rnd() * .3), d = kind === 'drone' ? 1500 + rnd() * 250 : kind === 'bm' ? 3300 : 2900 + rnd() * 300, e = { id: this.id++, k, F: FOE[k], hp: 1, at: kind === 'air' ? 1e9 : kind === 'bm' ? 1 + i * 5.2 * this.gap : 1 + i * (22 / T.length) * this.gap + rnd() * 2, x: Math.sin(a) * d, z: -Math.cos(a) * d, y: kind === 'drone' ? 110 + rnd() * 90 : kind === 'bm' ? 1650 : 380 + rnd() * 320, ph: rnd() * 6, roll: 0, st: 'in', cd: 0, fd: 1050 + rnd() * 400 }; e.yaw = Math.atan2(e.x, e.z); e.pitch = 0; e.alt = e.y; if (kind === 'bm') e.to = { x: (rnd() < .5 ? -1 : 1) * (170 + rnd() * 190), z: 60 + rnd() * 190 }; if (kind === 'heli') { const p = (lz || [[-60, 0, -380], [0, 0, -420], [70, 0, -370], [140, 0, -410]])[i % (lz?.length || 4)], a = (i % 2 ? 1 : -1) * (.05 + rnd() * .32), d = 2150 + rnd() * 150; Object.assign(e, { at: 1 + (Math.floor(i / 2) * 6.5 + (i % 2) * 1.4) * this.gap, x: Math.sin(a) * d, z: -Math.cos(a) * d, y: 135 + rnd() * 45, to: { x: p[0], y: p[1], z: p[2] }, cd: 2 + rnd() * 3 }); e.yaw = Math.atan2(e.x, e.z); e.alt = e.y; } if (e.to && aim) e.to = { x: aim[0] + (rnd() - .5) * 150, y: aim[1], z: aim[2] + (rnd() - .5) * 60 }; this.foes.push(e); });
+    if (this.P) this.waves(T.length, ammo);
   }
+  // 分三波：前鋒、主力、最後一波。每架記住自己在第幾波，輪到那一波才進場
+  waves(n, ammo) { const P = this.P, a = Math.max(1, Math.round(n * P.wv[0])), b = Math.max(1, Math.round((n - a) / 2)); this.foes.forEach((e, i) => { e.wv = i < a ? 0 : i < a + b ? 1 : 2; e.at = 1e9; }); this.wv = 0; this.pre = P.pre[this.li]; this.dur = 600; this.log = []; this.ammo = this.am0 = Math.min(ammo, n * 2); }
+  get wave() { return this.foes.filter(e => e.wv === this.wv); }
+  flow(dt) {
+    if (this.pre > 0) { if ((this.pre -= dt) <= 0) { this.pre = 0; this.cd = 0; this.wave.forEach((e, i) => { e.at = this.t + i * this.P.gap[this.li]; }); this.ev.push({ t: 'wave', n: this.wv }); } }
+    else if (this.wv < 2 && this.wave.every(e => e.hp <= 0 || e.gone)) { this.wv++; this.pre = this.P.rest; this.ev.push({ t: 'rest', n: this.wv }); }
+  }
+  note(k, e, x) { if (this.log) this.log.push({ k, t: this.t, x: `${sideOfFoe(e)}${x}` }); }
+  // 為什麼漏掉這一架：照實際發生的事寫
+  missed(e) { return !e.fs ? this.foes.some(q => q !== e && q.fs && Math.abs((q.hunt || 0) - this.t) < 9) ? '你在打別架，沒有對它發射' : '沒有對它發射' : `打了 ${e.fs} 發都沒打中`; }
   // 登陸艦隊：v 是地圖上每艘船的類型與剩餘耐力，打完要對得回去
   fleet(v, sup, ammo) {
     const r = this.rnd, A = v.map((q, i) => ({ ...q, i })).filter(q => q.hp > 0), D = A.filter(q => q.t === 'e'), L = A.filter(q => q.t !== 'e'), put = (q, k, x, z, j) => this.foes.push({ id: this.id++, k, F: FOE[k], hp: q.hp, vi: q.i, x, y: 0, z, yaw: Math.PI + .95, pitch: 0, roll: 0, st: 'sail', at: 0, cd: 5 + j * 4 + r() * 3 });
@@ -95,7 +114,7 @@ export class AASim {
   static least(w, kind, n, need = n) { const K = KIT[w]; return !K || K.only ? 0 : kind === 'fleet' ? Math.ceil(n * 2 / (K.dmg || 1) * 1.4) : Math.min(AASim.load(kind, n, need), Math.ceil(need * 1.4) + 1); }
   static load(kind, n, need) { return kind === 'air' ? Math.ceil(need * 2.8) + 1 : kind === 'bm' ? Math.ceil(n * 2.2) : kind === 'heli' ? Math.ceil(n * 1.8) : Math.ceil(n * 1.4); }
   // 還打不到的那段路飛快一點，進到打得到的範圍就回到原本速度；長程飛彈一開始就打得到，不用加速
-  rush(e) { if (!this.nr) return 1; const R = this.K.only ? 950 : this.K.range * .72; return 1 + 2.2 * clamp((len(e) - R) / 220, 0, 1); }
+  rush(e) { if (!this.nr) return 1; const R = this.K.only ? 950 : this.K.range * .72; return 1 + (this.P ? .5 : 2.2) * clamp((len(e) - R) / 220, 0, 1); }
   live(e) { return e.hp > 0 && !e.gone && this.t >= (e.at || 0); }
   get left() { return this.foes.filter(e => e.hp > 0 && !e.gone).length; }
   get targets() { return [...this.foes, ...this.inb].filter(e => this.live(e)); }
@@ -135,16 +154,16 @@ export class AASim {
   // 現在按發射會怎樣：空字串＝打得出去；其他是打不出去的原因，直接寫在按鈕上
   why() { const e = this.U(this.tgt); if (this.K.only) return 'only'; if (this.ammo < 1) return 'empty'; if (!e) return 'none'; if (len(e) > this.range(e)) return 'far'; if (this.L.wait && !e.F.ship && this.shots.some(q => q.to === e.id)) return 'chase'; if (this.cd > 0) return 'reload'; if (this.lk < 1) return 'lock'; return this.L.wait && this.nr && this.pk(e) < .42 ? 'near' : ''; }
   fire() {
-    if (this.over) return ''; const w = this.why(); if (w) return w; const e = this.U(this.tgt), pk = this.pk(e), s = { id: this.id++, to: e.id, pk, x: 0, y: 6, z: 0, t: 0, v: 90, dx: 0, dy: 1, dz: -.12 }; this.ammo--; this.used++; this.cd = this.K.cd; this.shots.push(s); e.hunt = this.t; this.ev.push({ t: 'fire', s }); return 'ok';
+    if (this.over) return ''; const w = this.why(); if (w) return w; const e = this.U(this.tgt), pk = this.pk(e), s = { id: this.id++, to: e.id, pk, x: 0, y: 6, z: 0, t: 0, v: 90, dx: 0, dy: 1, dz: -.12 }; this.ammo--; this.used++; this.cd = this.K.cd; this.shots.push(s); e.fs = (e.fs || 0) + 1; e.hunt = this.t; this.ev.push({ t: 'fire', s }); return 'ok';
   }
-  kill(e, by) { if (e.hp <= 0) return; e.hp = 0; if (e.F.msl) this.ev.push({ t: 'cut', e, by }); else { if (this.kind === 'air') this.kills[e.k]++; this.kills.n++; this.ev.push({ t: 'kill', e, by }); } }
+  kill(e, by) { if (e.hp <= 0) return; e.hp = 0; if (e.F.msl) this.ev.push({ t: 'cut', e, by }); else { if (this.kind === 'air') this.kills[e.k]++; this.kills.n++; this.note('kill', e, `打下第 ${this.kills.n} 架`); this.ev.push({ t: 'kill', e, by }); } }
   hurt(d, e) { this.hp = Math.max(0, this.hp - d); this.ev.push({ t: 'hit', e, d }); }
   step(dt) {
-    if (this.over) return; this.t += dt; this.cd = Math.max(0, this.cd - dt); this.tick(dt); const r = this.rnd;
+    if (this.over) { if (this.P) for (const e of this.foes) if (this.live(e)) { const q = e.F.spd * .7 * dt; e.x -= Math.sin(e.yaw) * q; e.z -= Math.cos(e.yaw) * q; } return; } this.t += dt; if (this.P) this.flow(dt); this.cd = Math.max(0, this.cd - dt); this.tick(dt); const r = this.rnd;
     // 空中的敵機分批進場：場上少於上限才放下一架進來
     if (this.kind === 'air' && this.t >= (this.nx || 0)) { const q = this.foes.find(e => e.at === 1e9); if (q && this.foes.filter(e => this.live(e)).length < this.L.cap) { q.at = this.t; this.nx = this.t + 1.5; } }
     // 天上空了就讓下一批馬上進來，不讓玩家乾等
-    if (this.solo && (this.kind === 'heli' || this.kind === 'drone') && !this.foes.some(e => this.live(e))) { const q = this.foes.find(e => e.at > this.t + .6 && e.hp > 0); if (q) { const k = q.at - this.t - .6; for (const e of this.foes) if (e.at > this.t) e.at -= k; } }
+    if (this.solo && !this.P && (this.kind === 'heli' || this.kind === 'drone') && !this.foes.some(e => this.live(e))) { const q = this.foes.find(e => e.at > this.t + .6 && e.hp > 0); if (q) { const k = q.at - this.t - .6; for (const e of this.foes) if (e.at > this.t) e.at -= k; } }
     for (const e of this.foes) if (this.live(e)) this[this.kind === 'air' ? 'jet' : this.kind === 'fleet' ? 'ship' : this.kind](e, dt);
     if (this.late && this.t >= this.late[0]) { const e = this.late[1]; this.late = null; if (this.live(e)) this.launch(e); } // 敵機少的時候連發兩枚
     for (const m of this.inb) if (this.live(m)) this.missile(m, dt); this.inb = this.inb.filter(m => m.hp > 0 && !m.gone);
@@ -152,10 +171,10 @@ export class AASim {
     if (T) this.la = [Math.atan2(-T.x, -T.z), Math.atan2(T.y, Math.hypot(T.x, T.z))];
     for (const s of this.shots) this.shot(s, dt); this.shots = this.shots.filter(s => !s.gone);
     // 近迫火砲：按住才開火，自動瞄最近的威脅；連續射擊會過熱
-    this.aim = null; if (this.hot) { this.heat -= dt * .42; if (this.heat <= .25) this.hot = 0; } const GL = this.gunAt(); this.ag = this.gun ? !!GL : this.L.gun && !this.K.only && !!GL && (this.heat < .5 || this.agw && this.heat < .9); this.agw = this.ag; if (this.ag && !this.hot) { this.heat += dt * (this.K.only ? .17 : .3); if (this.heat >= 1) { this.hot = 1; this.ev.push({ t: 'hot' }); } const L = GL; if (L) { this.aim = L; const p = (L.F.msl ? .55 : L.k === 'drone' ? this.K.only ? .72 : .6 : L.F.heli ? this.K.only ? .6 : .34 : .22) * (1.25 - len(L) / GUN * .6) * (this.onK('cool') ? 1.5 : 1); if (r() < 1 - Math.exp(-p * (this.gun ? 1 : this.L.gun) * dt)) this.kill(L, 'gun'); } } else if (!this.hot) this.heat = Math.max(0, this.heat - dt * .3);
+    this.aim = null; if (this.hot) { this.heat -= dt * .42; if (this.heat <= .25) this.hot = 0; } const GL = this.gunAt(); this.ag = this.gun ? !!GL : this.L.gun && !this.K.only && !!GL && (this.heat < .5 || this.agw && this.heat < .9); this.agw = this.ag; if (this.ag && !this.hot) { this.heat += dt * (this.K.only ? .17 : .3); if (this.heat >= 1) { this.hot = 1; this.ev.push({ t: 'hot' }); } const L = GL; if (L) { this.aim = L; const p = (L.F.msl ? .55 : L.k === 'drone' ? this.K.only ? .72 : .6 : L.F.heli ? this.K.only ? .6 : .34 : .22) * (1.25 - len(L) / GUN * .6) * (this.onK('cool') ? 1.5 : 1); if (r() < 1 - Math.exp(-p * (this.P?.gun || 1) * (this.gun ? 1 : this.L.gun) * dt)) this.kill(L, 'gun'); } } else if (!this.hot) this.heat = Math.max(0, this.heat - dt * .3);
     // 打飛機時飛彈用完、天上也沒有自己的飛彈，就不可能再打下來：不讓玩家乾等
     if (this.solo && this.kind === 'air' && !this.ammo && !this.shots.length && this.kills.n < this.need) this.dry = (this.dry || 0) + dt; else this.dry = 0;
-    if (this.hp <= 0) this.end('dead'); else if (this.dry > 1.5) this.end('time'); else if (this.kind === 'air' ? this.kills.n >= this.need : !this.left || this.K.lo && !this.land || this.K.sup && !this.foes.some(e => this.live(e) && this.can(e))) this.end('clear'); else if (this.t >= this.dur || this.kind === 'fleet' && !this.ammo && !this.shots.length) this.end('time');
+    if (this.hp <= 0) this.end('dead'); else if (this.P && this.leak > this.allow) this.end('leak'); else if (this.dry > 1.5) this.end('time'); else if (this.kind === 'air' ? this.kills.n >= this.need : !this.left || this.K.lo && !this.land || this.K.sup && !this.foes.some(e => this.live(e) && this.can(e))) this.end('clear'); else if (this.t >= this.dur || this.kind === 'fleet' && !this.ammo && !this.shots.length) this.end('time');
   }
   // 最多可以放過幾個；小戰場由地點決定
   get allow() { return this.lim ?? (this.kind === 'bm' ? 1 : Math.floor(this.n0 * .25)); }
@@ -175,11 +194,11 @@ export class AASim {
   missile(m, dt) { const d = len(m), F = m.F, low = this.K.sea || m.k === 'cj10'; let y = low ? (d > 500 ? 26 : 8) : clamp(d * .24, 5, 420); m.y += clamp(y - m.y, -70 * dt - F.spd * .3 * dt, F.spd * .3 * dt); m.yaw = Math.atan2(m.x, m.z) + Math.sin(this.t * 2 + m.id) * (d > 400 ? .16 : 0); m.pitch = low ? 0 : -.2; const v = F.spd * this.L.sp * dt; m.x -= Math.sin(m.yaw) * v; m.z -= Math.cos(m.yaw) * v; if (d < 42) { m.gone = 1; this.hurt((F.dmg || (this.kind === 'fleet' ? 15 : this.K.sea ? 20 : 17)) * this.L.dmg, m); } }
   // 機降直升機：貼著海面進來，直-20 沿路發射火箭；到了跑道上方減速、垂直降落，落地就算突破
   heli(e, dt) {
-    const dx = e.to.x - e.x, dz = e.to.z - e.z, d = Math.hypot(dx, dz), F = e.F, near = d < 14, v = near ? 0 : F.spd * this.fs * clamp(d / 260, .22, 1) * this.rush(e), dodge = this.shots.some(s => s.to === e.id && Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z) < 500); if (dodge && !e.dg) this.ev.push({ t: 'flare', e }); e.dg = dodge;
+    const dx = e.to.x - e.x, dz = e.to.z - e.z, d = Math.hypot(dx, dz), F = e.F, near = d < 14, v = near ? 0 : F.spd * this.fs * (this.P ? this.P.v[this.li] : 1) * clamp(d / 260, .22, 1) * this.rush(e), dodge = this.shots.some(s => s.to === e.id && Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z) < 500); if (dodge && !e.dg) this.ev.push({ t: 'flare', e }); e.dg = dodge;
     const want = Math.atan2(-dx, -dz) + (d > 420 ? Math.sin(this.t * .7 + e.ph) * (dodge ? .5 : .22) : 0), dy = wrap(want - e.yaw); if (!near) e.yaw += clamp(dy * 1.8, -1, 1) * dt; e.roll += (clamp(dy * 1.4, -.5, .5) - e.roll) * Math.min(1, dt * 3); e.pitch += ((near ? 0 : d < 260 ? .16 : -.12) - e.pitch) * Math.min(1, dt * 2);
     if (near) { e.x += dx * dt; e.z += dz * dt; } else { e.x -= Math.sin(e.yaw) * v * dt; e.z -= Math.cos(e.yaw) * v * dt; } const y = near ? Math.max(e.to.y, e.y - 9 * dt) : e.to.y + 24 + (e.alt + Math.sin(this.t * .8 + e.ph) * 8 - e.to.y - 24) * clamp((d - 30) / 330, 0, 1); e.y += clamp(y - e.y, -24 * dt, 16 * dt);
     e.cd -= dt; const r = len(e); if (e.k === 'z20' && e.cd <= 0 && r < 1250 && r > 420 && this.inb.length <= this.L.inb) { e.cd = 7.5 + this.rnd() * 3; const m = { id: this.id++, k: 'hs70', F: FOE.hs70, hp: 1, x: e.x, y: e.y - 2, z: e.z, roll: 0, st: 'msl', yaw: Math.atan2(e.x, e.z), pitch: 0 }; this.shotsAt = (this.shotsAt || 0) + 1; this.inb.push(m); this.ev.push({ t: 'launch', e, m }); }
-    if (near && e.y <= e.to.y + .4) { e.gone = 1; e.y = e.to.y; e.roll = e.pitch = 0; this.leak++; this.down.push(e); this.ev.push({ t: 'down', e }); }
+    if (near && e.y <= e.to.y + .4) { e.gone = 1; e.y = e.to.y; e.roll = e.pitch = 0; this.leak++; this.note('leak', e, `漏掉第 ${this.leak} 架，${this.missed(e)}`); this.down.push(e); this.ev.push({ t: 'down', e }); }
   }
   drone(e, dt) { const d = Math.hypot(e.x, e.z), F = e.F; e.yaw = Math.atan2(e.x, e.z) + Math.sin(this.t * .7 + e.ph) * (d > 500 ? .35 : .1); e.roll = Math.cos(this.t * .7 + e.ph) * .3; const y = d < 420 ? 8 + d * .2 : e.alt + Math.sin(this.t + e.ph) * 14; e.y += clamp(y - e.y, -40 * dt, 40 * dt); e.pitch = d < 420 ? -.3 : 0; const v = F.spd * this.fs * (d < 500 ? 1.35 : 1) * this.rush(e); e.x -= Math.sin(e.yaw) * v * dt; e.z -= Math.cos(e.yaw) * v * dt; if (d < 34) { e.gone = 1; this.leak++; this.hurt(9 * this.L.dmg, e); } }
   bm(e, dt) { const dx = e.to.x - e.x, dy = (e.to.y || 0) - e.y, dz = e.to.z - e.z, d = Math.hypot(dx, dy, dz) || 1, v = e.F.spd * this.fs * dt; e.x += dx / d * v; e.y += dy / d * v; e.z += dz / d * v; e.yaw = Math.atan2(-dx, -dz); e.pitch = Math.asin(dy / d); if (d < 14) { e.gone = 1; this.leak++; this.ev.push({ t: 'land', e }); } }
