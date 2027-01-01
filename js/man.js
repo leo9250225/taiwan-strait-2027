@@ -28,6 +28,11 @@ export function gunAt(k, n, a, set) {
 const rimOf = m => { const c = m.clone(); c.alphaTest = 0; c.onBeforeCompile = q => { m.onBeforeCompile(q); Object.assign(q.uniforms, GUN); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 gp,gw,gh;uniform float ga,gs;').replace('#include <begin_vertex>', `#include <begin_vertex>
 float gk=smoothstep(0.,1.,(gw.x-position.x)/max(.001,gw.x-gw.y))*smoothstep(gh.x,gh.y,position.y);if(ga>-8.&&gk>0.){vec2 v=position.xy-gp;v.x*=mix(1.,gs,gk);float t=ga*gk;transformed.xy=gp+vec2(v.x*cos(t)+v.y*sin(t),-v.x*sin(t)+v.y*cos(t));}`); q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 vec2 px=1./vec2(textureSize(map,0));float a0=diffuseColor.a,a1=0.;for(int i=0;i<12;i++){float t=float(i)*.5236;a1=max(a1,texture2D(map,vMapUv+vec2(cos(t),sin(t))*px*8.).a);}if(a0<.5&&a1<.5)discard;float rim=a0<.5?1.:0.;diffuseColor.a=1.;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(rim>.5)gl_FragColor=vec4(.36,.8,1.,1.);'); }; c.customProgramCacheKey = () => 'manrim3'; return c; };
+// 敵兵的紅色外框：同一個人形往外撐開固定幾個像素、畫在人的後面，越遠越看得出來
+const EDGE = new THREE.ShaderMaterial({ side: 2, uniforms: { r: { value: new THREE.Vector2(390, 740) } }, vertexShader: `uniform vec2 r;varying float a;
+void main(){vec4 v=modelViewMatrix*vec4(position,1.),o=projectionMatrix*v;vec2 n=(projectionMatrix*modelViewMatrix*vec4(normal.x/normal.z,normal.y/normal.z-.45,0.,0.)).xy*r;float l=length(n),d=-v.z;a=smoothstep(7.,13.,d);o.xy+=(l>1e-4?n/l:vec2(0.))*1.2*o.w*2./r*a;v.z-=.3;vec4 s=projectionMatrix*v;o.z=s.z/s.w*o.w;gl_Position=o;}`, fragmentShader: 'varying float a;void main(){if(a<.15)discard;gl_FragColor=vec4(1.,.16,.1,1.);}' });
+export const farK = (d, lo) => 1 + Math.min(lo ? .15 : .5, Math.max(0, (d - 10) / 55));
+export const edgeSize = (w, h) => EDGE.uniforms.r.value.set(w, h);
 export function photoMan(k, x = 0, z = 0, a = 0, o = {}) {
   const r = new THREE.Group(), c = kit(k); r.position.set(x, 0, z); r.rotation.y = a; const f = new THREE.Group(); r.add(f); let V = [], cur = o.hold ?? 2;
   const turn = (_, __, cam) => {
@@ -37,5 +42,5 @@ export function photoMan(k, x = 0, z = 0, a = 0, o = {}) {
     f.scale.x = r.flip ?? (cur === 1 && d > 0 ? -1 : 1); V.forEach((q, i) => { q.visible = i === cur; }); f.updateMatrix(); f.updateMatrixWorld(true);
   };
   r.set = (n, flip) => { cur = n; r.flip = flip; V.forEach((q, i) => { q.visible = i === cur; }); };
-  r.wait = c.g.then(G => { if (!G) return; const cm = o.rim ? c.rim ||= rimOf(c.m) : o.dim ? DIM[k] ||= Object.assign(c.m.clone(), { onBeforeCompile: c.m.onBeforeCompile, customProgramCacheKey: c.m.customProgramCacheKey }) : c.m; if (o.dim) cm.color.setScalar(c.m.color.r * o.dim); V = G.map((g, i) => { const m = new THREE.Mesh(g, cm); m.castShadow = true; m.receiveShadow = false; m.visible = i === cur; m.onBeforeRender = turn; f.add(m); return m; }); }); return r;
+  r.wait = c.g.then(G => { if (!G) return; const cm = o.rim ? c.rim ||= rimOf(c.m) : o.dim ? DIM[k] ||= Object.assign(c.m.clone(), { onBeforeCompile: c.m.onBeforeCompile, customProgramCacheKey: c.m.customProgramCacheKey }) : c.m; if (o.dim) cm.color.setScalar(c.m.color.r * o.dim); V = G.map((g, i) => { const m = new THREE.Mesh(g, cm); m.castShadow = true; m.receiveShadow = false; m.visible = i === cur; m.onBeforeRender = turn; f.add(m); if (o.foe) { const e = new THREE.Mesh(g, EDGE); e.onBeforeRender = turn; m.add(e); } return m; }); }); return r;
 }

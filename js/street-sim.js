@@ -9,7 +9,7 @@ export const STUN = .45;
 if (globalThis.process?.env?.LVX) for (const [k, v] of Object.entries(JSON.parse(process.env.LVX))) Object.assign(LV[k], v);
 // 人數定勝敗：[敵兵人數, 打倒幾人守住, 我方倒幾人失守]；我方一班 6 人，你倒下由隊友接手
 export const HC = { easy: [10, 7, 5], mid: [15, 11, 4], hard: [20, 16, 3] }, TEAM = 6;
-export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 3.2, CHAIN = 4;
+export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 1.8, CHAIN = 4;
 // 每一名玩家士兵自己的狀態。規則裡的 this.hp、this.px…… 都是「現在這一位」（this.A）的
 const PRO = +(globalThis.process?.env?.PRO || .4); // 趴著開槍時露出多少
 const ACT = ['hp', 'mag', 'rl', 'cd', 'heat', 'duck', 'w', 'lock', 'yaw', 'pit', 'inv', 'px', 'p', 'mv', 'stay', 'was', 'sw', 'mel', 'pz', 'tier', 'fw', 'ro', 'roc', 'rn', 'rd', 'ox', 'lie', 'pe', 'dg', 'hid', 'flat'];

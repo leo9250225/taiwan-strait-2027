@@ -22,7 +22,7 @@ const TEAM = { BLUE: ['藍軍', '守住海灘', 'u_m1a2t'], RED: ['紅軍', '掩
 // 八種玩法的圖和一句話，順序就是畫面上的順序
 const PLAY = [['air', 'dogfight', '戰機對戰機'], ['land', 'u_tk3', '飛彈打敵機'], ['sea', 'u_burke', '軍艦打敵機'], ['ship', 'u_tuo', '飛彈打敵艦'], ['tank', 'u_m1a2t', '灘頭擋登陸'], ['street', 'ty_br', '一條街一條街守'], ['all', 'bg_landing', '三種武器一起守'], ['tri', 'bg_kinma', '台灣、美國、紅軍']];
 // 巷戰的城市照地區分；還沒做好的列出來，變灰不能選
-const REG = { n: ['北部', ['tyst', 'tyap', 'raohe', 'dadao'], ['台北車站', '台北港', '淡水', '板橋']], c: ['中部'], s: ['南部'], o: ['離島'], j: ['日本', ['nahast', 'nahalane'], []] }, regOf = k => REG.j[1].includes(k) ? 'j' : 'n', CIM = { tyst: 'ty_br', tyap: 'ap_dep', raohe: 'rhg', dadao: 'dd_gate' };
+const REG = { n: ['北部', ['tyst', 'typz', 'tyap', 'raohe', 'dadao'], ['台北車站', '台北港', '淡水', '板橋']], c: ['中部'], s: ['南部'], o: ['離島'], j: ['日本', ['nahast', 'nahalane'], []] }, regOf = k => REG.j[1].includes(k) ? 'j' : 'n', CIM = { typz: 'ty_hos', tyst: 'ty_br', tyap: 'ap_dep', raohe: 'rhg', dadao: 'dd_gate' };
 // 其他玩法的地點：圖、放大倍率和位置（同一張地圖切不同的地方）
 const SPOT = { taoyuan: ['ap_dep'], penghu: ['bg_penghu'], taichung: ['map_tw', 4.2, '53% 44%'], kaohsiung: ['map_tw', 4.2, '49% 78%'], west: ['bg_landing'], hl: ['map_east', 4, '37% 80%'], oki: ['nh_air'] }, ONE = { sea: ['台灣海峽', 'bg_penghu'], ship: ['台灣海峽', 'bg_penghu'], tank: ['西部海岸', 'bg_landing'], air: ['台灣海峽', 'dogfight'], tri: ['台灣、沖繩', 'map_east'] };
 const big = (at, im, n, d, c = '', no = 0) => `<button class="big ${c}" ${at}${no ? ' disabled' : ''}><img src="img/${im}.webp" alt="" class="${/^[ujs]_/.test(im) ? 'ct' : ''}" draggable="false"><b>${n}</b><small>${d}</small></button>`;
