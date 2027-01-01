@@ -13,13 +13,13 @@ export const MAG = 30, ROF = .115, DRAG = 2.4, BLEED = 22, ROLL = .7, REST = 1.8
 // 每一名玩家士兵自己的狀態。規則裡的 this.hp、this.px…… 都是「現在這一位」（this.A）的
 const PRO = +(globalThis.process?.env?.PRO || .4); // 趴著開槍時露出多少
 const ACT = ['hp', 'mag', 'rl', 'cd', 'heat', 'duck', 'w', 'lock', 'yaw', 'pit', 'inv', 'px', 'p', 'mv', 'stay', 'was', 'sw', 'mel', 'pz', 'tier', 'fw', 'ro', 'roc', 'rn', 'rd', 'ox', 'lie', 'pe', 'dg', 'hid', 'flat'];
-export const DOWN = 10;
+export const DOWN = 10, CLIMB = 8; // 衝進樓裡的敵兵幾秒後從樓梯口上來
 // 分頭防守：兩個路口同時打。LF 是每個路口各自一份的狀態，換到另一個路口時整組換掉；倒下、打倒的人數兩邊一起算
 export const XT = 3, HOLD = 10;
 // 兩邊同時打時每個路口的強弱：sh 同時開火人數、eh 打中你的機率、dn 隊友中彈、mk 隊友命中（以上是倍數）、gap 敵兵多久來一個。用 tests/duo.mjs 調；第 4 個數以後是 2、3 位玩家時 eh、sh 的倍數
 export const DUO = { easy: { sh: 1, eh: 1.15, dn: 1.6, mk: .7, gap: 1.7, co: [1.7, 2.2], more: 3 }, mid: { sh: .65, eh: .52, dn: .25, mk: .7, gap: 1.6, co: [2, 2.9], more: 7 }, hard: { sh: .5, eh: .37, dn: .1, mk: .65, gap: 1.7, co: [1.6, 2.1], more: 9 } };
 if (globalThis.process?.env?.DUO) for (const [k, v] of Object.entries(JSON.parse(process.env.DUO))) Object.assign(DUO[k], v);
-const LF = ['k', 'foes', 'boats', 'rks', 'mates', 'left', 'leg', 'dnt', 'rkT', 'help', 'drag', 'inn', 't', 'k0', 'sd', 'cap', 'br', 'fw1', 'bn', 'occ', 'clr', 'ra'], ALL = new Set(['win', 'lose', 'rad', 'swap']);
+const LF = ['k', 'foes', 'boats', 'rks', 'mates', 'left', 'leg', 'dnt', 'rkT', 'help', 'drag', 't', 'k0', 'sd', 'br', 'fw1', 'bn', 'occ', 'clr', 'ra'], ALL = new Set(['win', 'lose', 'rad', 'swap']);
 export class StreetSim {
   // jav 帶來的標槍、n 上岸人數（中級的數字）
   constructor({ city = 'dadao', lv = 'mid', n = 15, jav = 1, rnd = Math.random } = {}) { Object.assign(this, { city, lv, rnd, jav }); this.C = CITY[city]; this.L = { ...LV[lv] }; this.L.eh *= this.C.ez?.[lv] ?? 1; if (n > 15) { this.L.eh *= (15 / n) ** (lv === 'mid' ? 3 : 2); this.L.dm *= (15 / n) ** .6; } this.L.sh += this.C.sh?.[lv] ?? 0; this.L.dm *= this.C.dm?.[lv] ?? 1; this.L.tol = this.C.tl?.[lv] ?? 1; this.P = [{ i: 0, num: 0, on: 1, dn: 0, out: 0, kl: 0 }]; this.me = 0; this.A = this.P[0]; this.co = 0; this.i = this.C.s0 || 0; this.duo = 0; this.ln = 0; this.l3 = this.C.l3 ? this.C.l3[Math.floor(this.rnd() * this.C.l3.length)] : ''; this.left = Math.max(3, Math.round(HC[lv][0] * n / 15)); this.goal = Math.max(2, Math.round(HC[lv][1] * n / 15)); this.lim = HC[lv][2]; this.downs = 0; this.n0 = this.left; this.kills = 0; this.mates = [0, 1, 2, 3, 4].map(id => ({ id, num: id + 1, st: 'ok' })); this.saved = 0; this.lost = 0; this.over = null; this.ev = []; this.ph = 'pick'; this.hist = []; this.safe = 0; }
@@ -75,17 +75,19 @@ export class StreetSim {
     for (const a of this.P) { if (!this.vw && !this.inl(a)) continue; if (a.out && a.on) this.take(a); Object.assign(a, { dn: 0, hp: 100, mag: MAG, rl: 0, cd: 0, heat: 0, duck: 0, w: 'gun', lock: 0, yaw: 0, pit: 0, inv: 0, p: ST[k].pos[Array.isArray(p) ? p[a.i] || 0 : p] || ST[k].pos[0], mv: null, stay: 0, was: 1, sw: 0, mel: 0, pz: 0, tier: 0, fw: 0, ro: 0, roc: 0, rd: 0, ox: 0, lie: 0, pe: 0, dg: 0, hid: 0, flat: 0 }); a.px = a.p.x; }
     for (const m of this.mates) Object.assign(m, { x: 0, tx: 0, z: 0, tr: 0, gt: 5 + this.rnd() * 9, mt: 3 + m.id * 2.5 + this.rnd() * 3, run: 0 });
     { const Q = this.S.cov[1].map(c => -gp(this.S, c[0], c[1], c[3])[1]); this.leg = clamp((Q.reduce((a, b) => a + b, 0) / Q.length - 11.5) / 2, 2.2, 4.5); }
-    const L0 = this.L.rk; this.inn = 0; this.cap = ST[k].roof?.[this.lv]; const S = this.S, B = S.boat && !this.atk ? Math.ceil(this.left / 4) : 0; this.boats = Array.from({ length: B }, (_, i) => { const [x, z] = gp(S, ...S.sp[i % S.sp.length]); return { id: i, x, z1: z - 6, z: z - 44 - i * 26, st: 'in', n: Math.min(4, this.left - i * 4) }; });
+    const L0 = this.L.rk; const S = this.S, B = S.boat && !this.atk ? Math.ceil(this.left / 4) : 0; this.boats = Array.from({ length: B }, (_, i) => { const [x, z] = gp(S, ...S.sp[i % S.sp.length]); return { id: i, x, z1: z - 6, z: z - 44 - i * 26, st: 'in', n: Math.min(4, this.left - i * 4) }; });
     this.foes = Array.from({ length: this.left }, (_, i) => { const [x, z] = gp(S, ...S.sp[i % S.sp.length]); return { id: i, x: x + (this.rnd() - .5) * 1.2, z: z - (S.boat ? 0 : this.rnd() * 3), y: 0, hp: this.L.hp, r: -1, st: 'off', t: S.boat ? 1e9 : .5 + i * 1.7 * (1.1 - this.L.go * .2), b: S.boat ? Math.floor(i / 4) : -1 }; });
     this.foes.forEach((f, i) => { f.rk = i % L0[0] === 2 ? 1 : 0; });
     if (this.atk) this.foes.forEach((f, i) => { const r = i % 3 ? 1 : 0, c = S.cov[r][i % S.cov[r].length], [x, z] = gp(S, c[0], c[1], c[3]); f.b = -1; f.t = i * .5; f.x = x; f.z = z - (c[2] ? .5 : 0); if (i < 6) { f.r = r; f.st = 'cov'; f.h = c[2] || 0; f.tx = f.x; f.tz = f.z; f.t = 1 + i * .6; } else { [f.x, f.z] = gp(S, ...S.sp[i % S.sp.length]); f.t = 5 + (i - 6) * 3; } });
   }
   get fhp() { return this.fh || this.L.hp; }
+  // 樓裡還有幾個敵兵沒上來
+  get inn() { return this.foes?.filter(f => f.st === 'in').length || 0; }
   get up() { return this.foes.filter(f => f.st !== 'off' && f.st !== 'down' && f.st !== 'in'); }
-  get alive() { return this.foes.filter(f => f.st !== 'down' && f.st !== 'in').length; }
+  get alive() { return this.foes.filter(f => f.st !== 'down').length; }
   // 敵兵胸口的高度；躲著的時候只露出一點
   low(f) { if (f.pr && f.st !== 'run' && f.st !== 'mel') return -.85; const h = Math.min(f.h || 0, .9); return f.st === 'cov' ? h ? -(1.6 - h) : -.42 : f.st === 'aim' || f.st === 'fire' ? h ? -Math.max(0, .75 - h) : -.42 : 0; }
-  chest(f) { return 1.3 + this.low(f) + gy(this.S, f.x, f.z); }
+  chest(f) { return f.rf ? this.S.H - .35 : 1.3 + this.low(f) + gy(this.S, f.x, f.z); }
   shown(f) { return f.st === 'down' ? 0 : f.hs > 0 ? .95 : f.dv > 0 ? .3 : this.vis(f); }
   // 敵兵閃躲：有掩體就縮回去，沒掩體或跑步中就往旁邊滾
   dodge(f) { if (this.vw || f.dv > 0 || f.hs > 0 || f.dcd > this.t || f.rkt || f.st === 'mel' || f.r > 2 || this.rnd() > this.L.dg) return; f.dcd = this.t + 4; if (f.st !== 'run' && f.h) { f.st = 'cov'; f.t = .8 + this.rnd(); } else { f.dv = .5; f.dd = f.x > this.px + 2.5 ? -1 : f.x < this.px - 2.5 ? 1 : this.rnd() < .5 ? -1 : 1; } this.say({ t: 'dodge', id: f.id }); }
@@ -108,7 +110,7 @@ export class StreetSim {
   // 這一發對你還有幾成機會：趴下、蹲著打不到；探頭射擊、翻滾只露出一點
   get open() { return this.ro > 0 ? .1 : this.lie > .6 ? this.pe > 0 ? PRO : 0 : this.duck > .6 ? this.pe > 0 ? .35 : 0 : 1; }
   // 衝到面前的敵兵
-  near() { const i = this.A.i, m = f => (f.a || 0) === i; return this.foes.find(f => f.st === 'mel' && m(f)) || this.foes.find(f => f.st === 'run' && f.r > 2 && m(f) && f.z > this.pz - 8.5); }
+  near() { const i = this.A.i, m = f => (f.a || 0) === i; return this.foes.find(f => f.st === 'mel' && m(f)) || this.foes.find(f => f.st === 'run' && f.r > 2 && m(f) && (f.rf ? f.rx < 2.6 : f.z > this.pz - 8.5)); }
   // 準星對著某個敵兵時的命中率
   pk(f) { const [a, b, d] = this.dir(f.x, this.chest(f), f.z), Z = this.S, e = hyp((a - this.yaw) * d, (b - this.pit) * d * .75); return Math.min(.97, clamp(1.04 - d * (Z.roof ? .0025 : .0045), .45, .96) * Math.exp(-((e / ((Z.tol || .62) * (this.L.tol || 1))) ** 2) - (this.au || 0)) * this.shown(f) * this.p.hit * (1 - this.heat * .45) * [1, 1.2, 1.4][this.tier || 0] * (this.lie > .6 ? .9 : this.duck > .6 ? .8 : 1)); }
   // 連線時由玩家的畫面決定瞄著誰、準星偏多少，網路慢一點也打得到
@@ -136,11 +138,13 @@ export class StreetSim {
     for (const b of this.boats) if (b.st === 'in') { b.z += 5.2 * L.go * dt; if (b.z >= b.z1) { b.st = 'land'; this.foes.filter(f => f.b === b.id && f.st === 'off').forEach((f, i) => { f.t = i * .7; }); this.say({ t: 'land', id: b.id }); } }
     const hot = this.foes.filter(f => f.st === 'aim' || f.st === 'fire').length, max = this.S.narrow ? 5 : 7; let n = hot;
     for (const f of this.foes) {
-      if (f.st === 'in') continue; if (f.st === 'down') { f.t += dt; continue; } if (f.a === undefined || !this.up1(this.P[f.a])) { const i = this.pick(); if (i >= 0) f.a = i; if (f.tg === 'me' && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.rkt = 0; f.t = .8; } if (i < 0 && (f.st === 'mel' || f.r > 2 && !this.S.roof)) { f.st = 'cov'; f.r = 2; f.h = 0; f.t = 2; f.tx = f.x; f.tz = f.z; } } this.A = this.P[f.a || 0];
+      // 從樓梯口上來，沿著女兒牆衝向一名玩家；同時最多兩人
+      if (f.st === 'in') { f.up -= dt; const i = f.up <= 0 && this.foes.filter(q => q.rf && q.st !== 'down').length < 2 ? this.pick() : -1; if (i >= 0) { Object.assign(f, { st: 'run', r: 3, a: i, rf: R() < .5 ? -1 : 1, rx: 6, h: 0, pr: 0, dv: 0, t: 9 }); this.say({ t: 'stair', id: f.id, a: i }); } continue; }
+      if (f.rf && (f.a === undefined || !this.up1(this.P[f.a])) && f.st !== 'down') { f.st = 'in'; f.rf = 0; f.up = 2; continue; } if (f.st === 'down') { f.t += dt; continue; } if (f.a === undefined || !this.up1(this.P[f.a])) { const i = this.pick(); if (i >= 0) f.a = i; if (f.tg === 'me' && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.rkt = 0; f.t = .8; } if (i < 0 && (f.st === 'mel' || f.r > 2 && !this.S.roof)) { f.st = 'cov'; f.r = 2; f.h = 0; f.t = 2; f.tx = f.x; f.tz = f.z; } } this.A = this.P[f.a || 0];
       if (f.st === 'down') { f.t += dt; continue; } if (f.hs > 0) { if ((f.hs -= dt) <= 0 && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.rkt = 0; f.t = 1 + R(); } continue; } if (f.dv > 0) { f.dv -= dt; const m = f.dd * 2.6 * dt; f.x += m; if (f.st !== 'run') { f.tx += m; if (f.dv <= 0) { f.pr = 1; f.st = 'cov'; f.t = .5 + R(); } } continue; } f.t -= dt;
       if (f.st === 'off') { if (f.t <= 0 && this.up.length < max) this.next(f); continue; }
-      if (f.st === 'run') { f.pr = 0; if (f.r > 2 && !this.S.roof) { f.tx = this.px + .25; f.tz = this.pz - 5.9; } const dx = f.tx - f.x, dz = f.tz - f.z, d = hyp(dx, dz), v = 3.6 * (this.S.fast || 1) * L.go * (f.r > 2 ? 1.25 : 1) * dt; if (d <= v) { f.x = f.tx; f.z = f.tz; if (f.r > 2 && this.S.roof) { f.st = 'in'; this.inn++; this.say({ t: 'inside', n: this.cap - this.inn }); if (this.inn >= this.cap) { this.lose('in'); return; } continue; } if (f.r > 2) { f.st = 'mel'; f.t = L.ml; this.br++; this.say({ t: 'breach', id: f.id }); continue; } f.st = 'cov'; f.t = .5 + R() * 1.6; } else { f.x += dx / d * v; f.z += dz / d * v; } continue; }
-      if (f.st === 'mel') { f.x += clamp(this.px + .25 - f.x, -3 * dt, 3 * dt); if (f.t <= 0) { f.t = L.ml + .45; this.hp -= 32; this.say({ t: 'struck', id: f.id }); if (this.hp <= 0) { this.fall('hit'); return; } } continue; }
+      if (f.st === 'run') { f.pr = 0; if (f.rf) { f.rx -= 2.7 * L.go ** .5 * dt; f.x = this.px + f.rf * f.rx; f.z = this.pz - 4.2; if (f.rx <= .95) { f.st = 'mel'; f.t = L.ml; this.br++; this.say({ t: 'breach', id: f.id }); } continue; } if (f.r > 2 && !this.S.roof) { f.tx = this.px + .25; f.tz = this.pz - 5.9; } const dx = f.tx - f.x, dz = f.tz - f.z, d = hyp(dx, dz), v = 3.6 * (this.S.fast || 1) * L.go * (f.r > 2 ? 1.25 : 1) * dt; if (d <= v) { f.x = f.tx; f.z = f.tz; if (f.r > 2 && this.S.roof) { f.st = 'in'; f.up = CLIMB; this.say({ t: 'inside' }); continue; } if (f.r > 2) { f.st = 'mel'; f.t = L.ml; this.br++; this.say({ t: 'breach', id: f.id }); continue; } f.st = 'cov'; f.t = .5 + R() * 1.6; } else { f.x += dx / d * v; f.z += dz / d * v; } continue; }
+      if (f.st === 'mel') { if (f.rf) f.x = this.px + f.rf * f.rx; else f.x += clamp(this.px + .25 - f.x, -3 * dt, 3 * dt); if (f.t <= 0) { f.t = L.ml + .45; this.hp -= 32; this.say({ t: 'struck', id: f.id }); if (this.hp <= 0) { this.fall('hit'); return; } } continue; }
       if (f.st === 'cov' && f.t <= 0) { if (f.sh && !this.S.roof && R() < .25) { f.sh = 0; f.r--; this.next(f); } else if (R() < (this.atk ? .08 : .3) * L.go || !this.atk && f.r === 0 && R() < .35) this.next(f); else if (f.rk && this.rkT <= 0) { f.rkt = 1; f.st = 'aim'; f.t = L.rk[2]; f.tg = this.tgt(f, .8); this.rkT = L.rk[1] + L.rk[2]; this.say({ t: 'rkaim', id: f.id, me: f.tg === 'me' }); } else if (n < L.sh) { n++; f.st = 'aim'; f.rkt = 0; f.t = L.aim * (.8 + R() * .5); f.tg = this.tgt(f, .86); this.say({ t: 'aim', id: f.id, me: f.tg === 'me' }); } else f.t = .4 + R() * .8; }
       else if (f.st === 'aim' && f.t <= 0 && f.rkt) { f.rkt = 0; f.st = 'cov'; f.t = 2.5 + R() * 2; const d = hyp(f.x - this.px, f.z - this.pz); this.rks.push({ id: f.id, x: f.x, y: this.chest(f) + .3, z: f.z, t: 0, T: .45 + d / 42, me: f.tg === 'me', a: this.A.i }); this.say({ t: 'rkgo', id: f.id }); }
       else if (f.st === 'aim' && f.t <= 0) { f.st = 'fire'; f.t = 1.4; f.s = 0; }
@@ -158,7 +162,7 @@ export class StreetSim {
     const front = -Math.max(0, ...this.liv.map(a => a.fw ? 0 : a.tier)); for (const m of this.okm) {
       if ((m.gt -= dt) <= 0) { m.gt = 4 + R() * 7; if (m.tr < -front && this.help !== m.id + 1 && !(m.dk > 0) && R() < .75) m.tr++; } { const z = -(this.leg || 0) * m.tr; m.run = m.z > z + .02; if (m.run) { m.z = Math.max(z, m.z - 3.4 * dt); continue; } }
       if (m.x !== m.tx) { const e = m.tx - m.x, v = 2.6 * dt; m.x = Math.abs(e) <= v ? m.tx : m.x + Math.sign(e) * v; continue; } if ((m.mt -= dt) <= 0) { m.mt = 6 + R() * 6; if (this.help !== m.id + 1) m.tx = (R() - .5) * .8; } if (this.help === m.id + 1) continue;
-      if (m.dk > 0) { m.dk -= dt; continue; } m.c = (m.c ?? 2 + R() * 3) - dt; if (m.c <= 0) { m.c = 1.8 + R() * 1.6; const U = this.up.filter(f => f.st !== 'cov'), f = U.find(f => f.r > 2) || U.find(f => f.rkt) || U[Math.floor(R() * U.length)]; if (f) { const h = R() < L.mk * (1 + m.tr * .15) * (f.r > 2 || this.liv.some(a => a.fw) ? 1.6 : 1), s = !h && (f.st === 'aim' || f.st === 'fire') && !f.rkt && R() < .12; this.say({ t: 'mshot', id: m.id, f: f.id, h }); if (h) { this.mk = (this.mk || 0) + 1; this.kill(f, 'mate'); } else if (s) { f.st = 'cov'; f.t = 1 + R(); } } }
+      if (m.dk > 0) { m.dk -= dt; continue; } m.c = (m.c ?? 2 + R() * 3) - dt; if (m.c <= 0) { m.c = 1.8 + R() * 1.6; const U = this.up.filter(f => f.st !== 'cov'), f = U.find(f => f.rf) || U.find(f => f.r > 2) || U.find(f => f.rkt) || U[Math.floor(R() * U.length)]; if (f) { const h = R() < L.mk * (1 + m.tr * .15) * (f.rf ? 3 : f.r > 2 || this.liv.some(a => a.fw) ? 1.6 : 1), s = !h && (f.st === 'aim' || f.st === 'fire') && !f.rkt && R() < .12; this.say({ t: 'mshot', id: m.id, f: f.id, h }); if (h) { this.mk = (this.mk || 0) + 1; this.kill(f, 'mate'); } else if (s) { f.st = 'cov'; f.t = 1 + R(); } } }
     }
     if (this.kills >= this.goal || !this.alive) { if (this.C.evac) this.safe = 1; this.win(); }
   }
@@ -177,16 +181,21 @@ export class StreetSim {
   // 你倒下：算我方一人。還有人就由隊友接手；前面的街守不住，退到下一條，最後一條就原地接手
   fall(why) {
     if (this.vw) return; if (this.co) return this.fallco(why); this.downs++; this.hp = 0; const o = this.okm.at(-1), l = this.farl, m = o || this.farm; if (this.downs >= this.lim || !m) { this.lost++; return this.lose('men'); } if (this.okm.length > 1 || this.duo) this.saved++; else this.lost++; m.st = 'you'; if (!this.duo && this.i < this.C.line.length - 1) return this.lose(why); if (!o) this.put2(this.A, l);
-    this.hp = 100; this.inv = 2.5; this.mag = MAG; this.rl = 0; this.heat = 0; this.mv = null; this.fw = 0; this.stay = 0; if (o) this.pz = -this.leg * this.tier * (this.S.roof ? 0 : 1); for (const f of this.foes) if (f.tg === 'me' && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.t = 1 + this.rnd(); } else if (f.st === 'mel' || f.st === 'run' && f.r > 2) { f.r = 0; this.next(f); } this.say({ t: 'swap', why });
+    this.hp = 100; this.inv = 2.5; this.mag = MAG; this.rl = 0; this.heat = 0; this.mv = null; this.fw = 0; this.stay = 0; if (o) this.pz = -this.leg * this.tier * (this.S.roof ? 0 : 1); for (const f of this.foes) if (f.tg === 'me' && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.t = 1 + this.rnd(); } else if (f.rf && f.st !== 'down') { f.st = 'in'; f.rf = 0; f.up = 4; } else if (f.st === 'mel' || f.st === 'run' && f.r > 2) { f.r = 0; this.next(f); } this.say({ t: 'swap', why });
   }
   // 這條街守不住：退到下一關；沒有下一關，或我方倒下的人到上限，就是失守
   // 跑到相通的另一條街：體力、子彈、敵兵人數都照舊，敵兵會追過來
   canCross(k) { if (this.duo) return this.ph === 'play' && this.up1(this.A) && k !== this.k && this.opts.includes(k) && this.t > 1.5 && !this.mv && !this.fw && !this.ro && !this.near(); return this.ph === 'play' && !this.co && !this.vw && !!this.opts.includes(k) && this.t > 5 && !this.mv && !this.fw && !this.ro && !this.near() && !this.fell; }
-  cross(k) { if (!this.canCross(k)) return false; if (this.duo) { Object.assign(this.A, { xt: XT, to: this.roads.indexOf(k), dg: 0, duck: 0, lie: 0 }); this.say({ t: 'go2' }); return true; } const { hp, mag, w } = this, a = this.atk, n = this.S.roof && ST[k].roof ? this.inn : 0; this.nog = 1; this.begin(k, 0); this.inn = n; Object.assign(this.A, { hp, mag, w }); this.atk = a; return true; }
+  cross(k) { if (!this.canCross(k)) return false; if (this.duo) { Object.assign(this.A, { xt: XT, to: this.roads.indexOf(k), dg: 0, duck: 0, lie: 0 }); this.say({ t: 'go2' }); return true; } const { hp, mag, w } = this, a = this.atk, Q = this.S.roof && ST[k].roof ? this.foes.filter(f => f.st === 'in' || f.rf && f.st !== 'down').map(f => f.rf ? 2 : f.up) : []; this.nog = 1; this.begin(k, 0); this.foes.slice(this.foes.length - Q.length).forEach((f, i) => { f.st = 'in'; f.up = Math.max(1.5, Q[i]); }); Object.assign(this.A, { hp, mag, w }); this.atk = a; return true; }
   lose(why) {
     // 前一關失守、敵兵要分三路了：後面又跟上一批
     this.mor = 0; if (!this.duo && !this.atk && this.C.duo && this.i + 1 === this.C.duo && this.downs < this.lim) { const m = Math.min(this.kills, { easy: 3, mid: 4, hard: 6 }[this.lv]); this.left += m; this.n0 += m; this.goal += Math.round(m * .8); this.mor = m; }
-    if (this.duo && this.downs < this.lim) { this.fold(); const m = DUO[this.lv].more; this.left += m; this.n0 += m; this.goal += Math.round(m * .8); this.mor = m; } this.nog = 0; this.atk = 0; this.won = null; this.hist.push([this.k, 0]); for (const a of this.P) if (a.on && a.dn > 0) { a.dn = 0; if (why !== 'men') this.saved++; else this.lost++; } for (const m of [...this.mates, ...this.far('mates')]) if (m.st === 'down') { if (why !== 'men') { m.st = 'safe'; this.saved++; } else { m.st = 'lost'; this.lost++; } } this.i++; this.say({ t: 'lose', why }); if (this.i >= this.C.line.length || this.downs >= this.lim) { this.ph = 'done'; this.over = { win: false, why }; } else { this.ph = 'pick'; } }
+    if (this.duo && this.downs < this.lim) { this.fold(); const m = DUO[this.lv].more; this.left += m; this.n0 += m; this.goal += Math.round(m * .8); this.mor = m; } this.nog = 0; this.a0 = this.atk; this.atk = 0; this.won = null; this.hist.push([this.k, 0]); for (const a of this.P) if (a.on && a.dn > 0) { a.dn = 0; if (why !== 'men') this.saved++; else this.lost++; } for (const m of [...this.mates, ...this.far('mates')]) if (m.st === 'down') { if (why !== 'men') { m.st = 'safe'; this.saved++; } else { m.st = 'lost'; this.lost++; } } this.i++; this.say({ t: 'lose', why }); if (this.i >= this.C.line.length || this.downs >= this.lim) { this.ph = 'done'; this.over = { win: false, why, near: this.part >= .6 ? 1 : 0 }; } else { this.ph = 'pick'; } }
+  // 離守住還差多少：打倒的人數，國際通也看民眾進屋
+  get part() { return Math.max(this.kills / this.goal, this.C.evac ? this.safe || 0 : 0); }
+  // 重整再打：每場一次。預備隊補上，我方回到 6 人；已經打倒的敵兵不會回來，從失守的那一關接著打
+  get canRe() { return this.ph === 'done' && !this.co && !this.re && !!this.over && !this.over.win; }
+  regroup() { if (!this.canRe) return false; this.re = 1; this.fold(); this.i--; this.hist.pop(); this.atk = this.a0 || 0; this.d0 = (this.d0 || 0) + this.downs; this.downs = 0; this.over = null; this.ph = 'pick'; for (const m of this.mates) Object.assign(m, { st: 'ok', dk: 0 }); return true; }
   back() { if (!this.duo && this.ph === 'play' && this.i < this.C.line.length - 1) this.lose('back'); }
 }
 for (const k of ACT) Object.defineProperty(StreetSim.prototype, k, { get() { return this.A[k]; }, set(v) { this.A[k] = v; } });

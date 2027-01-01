@@ -1130,3 +1130,7 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 @media(max-height:520px){#wkm{width:88px;height:88px;top:calc(max(10px,env(safe-area-inset-top)) + 50px);right:calc(max(12px,env(safe-area-inset-right)) + 92px)}}
 
 @media(max-aspect-ratio:1/1){#st.wk #stp{top:calc(max(10px,env(safe-area-inset-top)) + 218px)}}
+/* 巷戰結算：差一點是琥珀色；剛出來時按鈕先鎖住；贏了先用大字說原因 */
+#sts h2.nr{color:#ffd98a}#sts.lk .std button{opacity:.45;pointer-events:none}#sts .std button{transition:opacity .25s}
+#sta.wn{background:radial-gradient(circle at 50% 42%,rgba(6,46,34,.62),rgba(2,10,14,.5) 70%);pointer-events:auto}#sta.wn>div{text-align:center;animation:stph2 .35s ease-out}#sta.wn h2{margin:0;font-size:46px;font-weight:900;color:#8df0b0;text-shadow:0 2px 14px #000,0 0 3px #000}#sta.wn p{margin:10px auto 0;max-width:330px;font-size:18px;font-weight:800;color:#fff;text-shadow:0 1px 8px #000,0 0 3px #000;text-wrap:balance}@keyframes stph2{from{transform:scale(1.25);opacity:0}}@media(prefers-reduced-motion:reduce){#sta.wn>div{animation:none}}
+#endc.lk button,#mend.lk button{opacity:.45}
