@@ -4,7 +4,7 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 25, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const VER = 26, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
 export const PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' };
 // 自由開房可以選的戰鬥
 export const BATTLE = { land: { n: '地對空' }, sea: { n: '艦對空', m: { w: 'hs2', kind: 'air', j16: 6, j20: 1, ammo: 48, sea: 'ocean_d', where: '台灣海峽' } }, ship: { n: '艦對艦', m: { w: 'tuoS', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), ammo: 24, sea: 'ocean_d', where: '台灣海峽' } }, tank: { n: '戰車對戰' }, air: { n: '空對空' }, all: { n: '海陸空' }, street: { n: '巷戰' }, tri: { n: '三方戰略' } };
@@ -30,7 +30,7 @@ export const EASE = { air: .86, all: .93 };
 // 軍艦的兩種戰鬥：每場多幾架、幾艘，飛彈也多補一些
 export const more = (m, rd) => !m || !rd ? m : m.kind === 'fleet' ? { ...m, v: [...m.v, ...Array.from({ length: rd }, (_, i) => ({ t: i % 2 ? 'e' : 'l', hp: 2 }))], ammo: m.ammo + rd * 4 } : { ...m, j16: m.j16 + rd, j20: m.j20 + (rd >> 1), ammo: m.ammo + rd * 6 };
 // 戰場設定：伺服器和網頁各建一份，要用同一組。up 是連續打的加兵。p 是三方戰略中親自打的那一戰 { k, b, r }
-export const fieldCfg = (bt, lv, p, map, up = { rd: 0 }) => bt === 'all' ? { mode: 'DUEL_ONLY', joint: p || { map: map || 'west', up }, lv } : p?.k === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: { BLUE: ['f16v', 'fa18e', 'f16v'], RED: ['j16', 'j16', 'j16'] }, wing: WING, n: { BLUE: p.b, RED: p.r }, time: 120 } } : p ? { mode: 'DUEL_ONLY', arm: true, raid: p.r, tanks: { m1a2t: Math.min(3, 1 + p.b), cm34: Math.min(2, Math.ceil(p.b / 2)) } } : bt === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: jetsOf(up.nat), wing: WING, n: { BLUE: PLANES + (up.f === 'BLUE' ? up.rd : 0), RED: PLANES + (up.f === 'RED' ? up.rd : 0) }, time: 240 + up.rd * 15 } } : { mode: 'DUEL_ONLY', arm: true, up, own: 'TW' };
+export const fieldCfg = (bt, lv, p, map, up = { rd: 0 }) => bt === 'all' ? { mode: 'DUEL_ONLY', joint: p || { map: map || 'west', up }, lv } : p?.k === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: { BLUE: ['f16v', 'fa18e', 'f16v'], RED: ['j16', 'j16', 'j16'] }, wing: WING, n: { BLUE: p.b, RED: p.r }, time: 120 } } : p ? { mode: 'DUEL_ONLY', arm: true, raid: p.r, nd: p.nd || 0, tanks: { m1a2t: Math.min(3, 1 + p.b), cm34: Math.min(2, Math.ceil(p.b / 2)) } } : bt === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: jetsOf(up.nat), wing: WING, n: { BLUE: PLANES + (up.f === 'BLUE' ? up.rd : 0), RED: PLANES + (up.f === 'RED' ? up.rd : 0) }, time: 240 + up.rd * 15 } } : { mode: 'DUEL_ONLY', arm: true, up, own: 'TW' };
 export const seatsOf = (bt, map) => bt === 'tri' ? T3 : bt === 'street' ? SK : bt === 'all' ? Object.hasOwn(JMAP, map) && map !== 'west' ? T10 : T8 : isVs(bt) ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
 // 巷戰可以選的地方；主線帶進來的還有上岸人數、幾點
 export const TOWN = Object.fromEntries(['raohe', 'dadao', 'tyst', 'typz', 'tyap', 'nahast', 'nahalane'].map(k => [k, CITY[k].n]));

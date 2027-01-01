@@ -1,6 +1,7 @@
 // 自由走動的巷戰（延平路試玩）：人物背後視角、左邊搖桿走路、拖曳畫面看四周。操作介面沿用 street.js 的那一套
 import * as THREE from 'three';
 import { WalkSim, MAG, EYE, MID, cast, clear } from './walk-sim.js';
+import { LOW } from './street-sim.js';
 import { ITEM, COL, LOT, WALL, LAMP, Z, AR, SIDE } from './walk-map.js';
 import { buildWalkCity, seeMe, NR } from './walk-city.js';
 import { gunAt, GUN, edgeSize, farK } from './man.js';
@@ -88,7 +89,7 @@ export class Walk {
     // 被打：紅色箭頭指出從哪個方向來
     if (this.from && (this.from.t -= dt) > 0) { const w = Math.atan2(this.from.x - m.x, -(this.from.z - m.z)) - this.yaw; h += `<em class="wkd" style="transform:translate(-50%,-50%) rotate(${w}rad);opacity:${Math.min(1, this.from.t * 2)}"></em>`; } T($('stm'), h); E.style.setProperty('--h', Math.min(1, this.hurt * .8 + (m.hp < 35 ? .25 : 0)).toFixed(2));
     { const e = $('stdn'), t = s.dn > 0 && !s.over ? `<b>你倒下了</b><span>換隊友接手，我方再倒 ${s.spare} 人就失守</span>` : ''; e.hidden = !t; T(e, t); $('stb').hidden = !play || !!this.intro; }
-    const q = k => $('stb').querySelector(`[data-a=${k}]`); for (const k of ['back', 'jav', 'tl', 'tr', 'ml', 'mr', 'fwd', 'drag', 'fire2']) q(k).hidden = true; const f = q('fire'); T(f.firstChild, m.rl > 0 ? '換彈匣' : '開火'); T(f.children[1], ''); T(f.lastChild, String(m.mag)); f.classList.toggle('ic', m.rl <= 0); f.classList.toggle('go', v >= 55 && m.rl <= 0); f.classList.toggle('off', m.rl > 0); f.classList.remove('mel'); const l = q('load'); l.disabled = m.rl <= 0 && m.mag >= MAG; l.classList.toggle('cd', m.rl > 0); l.classList.toggle('go', m.rl <= 0 && m.mag <= 8); q('duck').classList.toggle('on', m.st === 1); q('duck').classList.toggle('go', this.hurt > .2 && m.st === 0); const pr = q('prone'); pr.classList.toggle('on', !!S.pn); pr.classList.remove('go'); T(pr.firstChild, S.pn ? '起身' : '趴'); const ro = q('roll'); ro.disabled = false; ro.classList.remove('go'); ro.classList.toggle('cd', m.roc > 0); ro.lastChild.style.height = clamp(m.roc / 1.1, 0, 1) * 100 + '%';
+    const q = k => $('stb').querySelector(`[data-a=${k}]`); for (const k of ['back', 'jav', 'tl', 'tr', 'ml', 'mr', 'fwd', 'drag', 'fire2']) q(k).hidden = true; const f = q('fire'); T(f.firstChild, m.rl > 0 ? '換彈匣' : '開火'); T(f.children[1], ''); T(f.lastChild, String(m.mag)); f.classList.toggle('ic', m.rl <= 0); f.classList.toggle('go', v >= 55 && m.rl <= 0); f.classList.toggle('off', m.rl > 0); f.classList.remove('mel'); const l = q('load'); l.disabled = m.rl <= 0 && m.mag >= MAG; l.classList.toggle('cd', m.rl > 0); l.classList.toggle('go', m.rl <= 0 && m.mag <= 8); q('duck').classList.toggle('on', m.st === 1); const lw = m.mag <= LOW || m.rl > 0; if (m.rl <= 0 && m.mag <= LOW && !this.lw && m.st === 0) this.toast('快沒子彈，先躲'); this.lw = lw; q('duck').classList.toggle('go', (this.hurt > .2 || lw) && m.st === 0); const pr = q('prone'); pr.classList.toggle('on', !!S.pn); pr.classList.remove('go'); T(pr.firstChild, S.pn ? '起身' : '趴'); const ro = q('roll'); ro.disabled = false; ro.classList.remove('go'); ro.classList.toggle('cd', m.roc > 0); ro.lastChild.style.height = clamp(m.roc / 1.1, 0, 1) * 100 + '%';
     this.tts -= dt; const t = this.tts > 0 ? pill(this.tt) : ''; if (S.hh !== t) { S.hh = t; $('stp').innerHTML = t; } this.map();
   }
   // 右上角圓形小地圖：自己永遠朝上

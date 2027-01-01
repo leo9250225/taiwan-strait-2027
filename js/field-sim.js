@@ -27,16 +27,16 @@ const BIAS = { DUEL_ONLY: { BLUE: [.34, 1.9], RED: [.45, 1.6] }, REGIONAL_WAR: {
 
 // 纏鬥難度：hurt 玩家受傷倍率、lk 敵機鎖定秒數、mc 飛彈冷卻、dmg 機砲、six 咬尾幾秒才衝過頭、tl 被咬幾秒就反咬、turn 轉彎、cm 躲飛彈反應、hold 衝過頭後乖乖飛幾秒、as 追敵一次能用幾秒、ac 追敵冷卻、rc 沒用時回復、pd 玩家機砲威力。ms 敵機帶幾枚、ra 幾秒補一枚、two 連射兩枚、fl 玩家熱焰幾次、near 熱焰在幾公尺內放最有效
 export const DLV = {
-  easy: { hurt: .85, lk: .9, mc: [4, 6.5], dmg: 3.4, six: 4, tl: 2.4, turn: .74, cm: 1.1, hold: 2.4, as: 5, ac: 2, rc: .5, pd: 1 },
+  easy: { hurt: 1.4, lk: .78, mc: [3.5, 5.6], dmg: 3.7, six: 5, tl: 1.9, turn: .82, cm: 1.6, hold: 1.8, as: 2.8, ac: 3.6, rc: .31, pd: .8, ms: 4, ra: 8, two: 1, fl: 5, near: 700 },
   mid: { hurt: 1.3, lk: .75, mc: [3.4, 5.5], dmg: 3.8, six: 5.5, tl: 1.7, turn: .84, cm: 1.8, hold: 1.6, as: 2.5, ac: 4.2, rc: .26, pd: .68, ms: 4, ra: 7, two: 1, fl: 5, near: 700 },
   hard: { hurt: 1.3, lk: .6, mc: [2.8, 4.6], dmg: 4.2, six: 7.5, tl: 1.5, turn: .94, cm: 2.8, hold: .9, as: 2.3, ac: 5, rc: .18, pd: .62, ms: 4, ra: 6, two: 1, fl: 4, near: 700 }
 };
 // 聯合戰場難度：me 我方 AI 傷害、foe 敵方 AI 傷害（red 是玩家選紅軍時的這兩個數）、hurt 玩家受傷、hunt 同時追玩家的敵機、mc 敵機飛彈間隔、cm 敵機躲飛彈。兵力三級都一樣；主線不傳 wl，照原本數值
 export const WLV = {
   std: { me: 1, foe: 1, hurt: 1, hunt: 1, mc: 1, cm: 1 },
-  easy: { me: .92, foe: 1.1, red: [1.45, .8], hurt: .85, hunt: 1, mc: 1.15, cm: .8 },
-  mid: { me: .8, foe: 1.2, red: [1.25, .87], hurt: 1.15, hunt: 2, mc: .85, cm: 1.2 },
-  hard: { me: .72, foe: 1.28, red: [1.1, .94], hurt: 1.5, hunt: 3, mc: .65, cm: 1.7 }
+  easy: { me: .84, foe: 1.17, red: [1.25, .88], hurt: 1, hunt: 1, mc: 1.05, cm: .8 },
+  mid: { me: .71, foe: 1.28, red: [1.08, .96], hurt: 1.25, hunt: 2, mc: .85, cm: 1.2 },
+  hard: { me: .61, foe: 1.4, red: [.95, 1.06], hurt: 1.6, hunt: 3, mc: .65, cm: 1.7 }
 };
 // 守灘戰車戰難度：me 隊友傷害、foe 敵車傷害、hurt 玩家受傷、more 後面幾波多來幾成、t99 上岸的 99A 戰車、at 反戰車飛彈間隔、hp 敵車耐打、gap 後面幾波隔幾秒；w wf wm wa 是寬灘頭（守軍集中不起來）時各項的倍率
 export const TLV = {
@@ -50,14 +50,14 @@ export const REARM = 8, reload = (u, D) => { if (!(u.rd > 0)) u.rd = Math.min(D.
 const GA = !globalThis.process?.env?.NOGA;
 export class FieldSim {
   // mode：介入程度；world：戰略層數值（可省略），影響飛彈存量、補彈、防空網與盟軍抵達時間
-  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, gap = 230, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false, up = null, own = '' } = {}) {
+  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, nd = 0, gap = 230, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false, up = null, own = '' } = {}) {
     this.own = own || joint?.up?.nat || '';
     // arm：只能操作戰車與步戰車（戰車對戰）。vs：紅軍強度，電腦單位的火力、增援數量和間隔一起調
     this.arm = arm; this.vs = vs; if (vs) bias = { BLUE: .5 / vs, RED: 1.6 * vs };
     // team：空對空團體戰 { jets: { BLUE, RED }, wing 同時在天上, n 全部架數 }；先打光對方的一方獲勝
     this.team = team; if (team) { dog ||= [team.jets.BLUE[0], team.jets.RED[0]]; this.left = { ...team.n }; this.back = []; }
     this.L = WLV[wl] || WLV.std;
-    this.lostBy = {}; this.need = raid ? Math.max(2, Math.ceil(raid * (vs ? .25 : .5))) : NEED; this.time = raid ? 150 : TIME;
+    this.lostBy = {}; this.need = raid ? Math.max(1, Math.ceil(raid * (nd || (vs ? .25 : .5)))) : NEED; this.time = raid ? 150 : TIME;
     this.dog = dog; this.X = DLV[lv] || DLV.easy; this.hit = hit; this.gh = gh; this.h = h; this.mid = mid; this.half = half; this.alt = alt; this.zc = dog && mid[1] !== -1100 ? mid[1] : null; this.wins = { BLUE: 0, RED: 0 };
     this.fixed = !!bias; this.bias = bias || { BLUE: .7, RED: 1.25 }; this.mode = mode; this.w = { ammo: w.Red_Ammo_Stockpile ?? 100, energy: w.Blue_Energy_Level ?? 100, net: w.Taiwan_Air_Defense || 'INTACT', ac: w.Initial_Air_Control ?? 50, hours: w.Coalition_Response_Hours ?? 0, korea: w.Korea_US_Forces || 'AVAILABLE' }; this.allyAt = mode === DUEL ? Infinity : Math.min(130, Math.max(0, this.w.hours - 6) * 3);
     this.gd = joint?.map && LANDS[joint.map] || ground; if (joint) this.h = this.gd; this.rs = seed; this.t = 0; this.id = 0; this.units = []; this.shots = []; this.ev = []; this.players = {}; this.seq = 0; this.breach = 0; this.over = null; this.fxT = { scanB: 0, scanR: 0, jamB: 0 }; this.pool = { z05: 13, t99a: 7, m1a2t: 6, cm34: 5, type10: 3 }; this.kills = { BLUE: 0, RED: 0 }; this.queue = []; this.sup = SUPPORT.filter(s => s.do).map(s => ({ ...s, next: s.at })); this.landT = 20; if (vs) { this.pool.z05 = Math.round(13 * vs); this.pool.t99a = Math.round(7 * vs); } if (up?.f === 'RED') this.pool.z05 += up.rd * 3; this.raidT = 24; this.rv = raid && vs; this.ammoT = 0; this.modes = MODES;

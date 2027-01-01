@@ -1,10 +1,10 @@
 // 自由走動巷戰的規則：不碰畫面，測試用同一份
 import { BOX, NODE, Z, SIDE, free } from './walk-map.js';
-import { HC, TEAM } from './street-sim.js';
+import { HC, TEAM, RELOAD } from './street-sim.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), hyp = Math.hypot, PI = Math.PI;
 export const MAG = 30, ROF = .11, DOWNT = 2.2, ROLL = .62, ROLLC = 1.1;
 // on 同時在街上的敵兵、hp 中幾發倒下、aim 舉槍幾秒才開火、eh 每發打中你的機率、dm 傷害、mk 隊友命中、dn 隊友中彈、sp 跑多快
-export const WL = { easy: { on: 5, hp: 5, aim: .55, eh: .7, dm: 15, mk: .15, dn: .035, sp: 3 }, mid: { on: 6, hp: 6, aim: .5, eh: .58, dm: 16, mk: .15, dn: .04, sp: 3.4 }, hard: { on: 7, hp: 7, aim: .5, eh: .45, dm: 15, mk: .15, dn: .04, sp: 3.6 } };
+export const WL = { easy: { on: 6, hp: 6, aim: .55, eh: 1.3, dm: 20, mk: .15, dn: .09, sp: 3 }, mid: { on: 6, hp: 7, aim: .5, eh: .8, dm: 16, mk: .15, dn: .04, sp: 3.4 }, hard: { on: 7, hp: 7, aim: .5, eh: .6, dm: 15, mk: .15, dn: .04, sp: 3.6 } };
 if (globalThis.process?.env?.WL) for (const [k, v] of Object.entries(JSON.parse(process.env.WL))) Object.assign(WL[k], v);
 // 姿勢：0 站 1 蹲 2 趴。眼睛高度、身上幾個點
 export const EYE = [1.52, 1, .32], BODY = [[1.62, 1.25, .85, .45], [1.02, .72, .35], [.3]], MID = [1.15, .68, .25];
@@ -61,7 +61,7 @@ export class WalkSim {
   chk() { if (this.over) return; if (this.kills >= this.goal) this.over = { win: 1 }; else if (this.downs >= this.lim) this.over = { win: 0, why: 'men' }; if (this.over) { this.ph = 'end'; this.say(this.over.win ? 'win' : 'lose', {}); } }
   // 你倒下：換最近的隊友接手
   swap() { const m = this.me, L = this.mates.filter(q => q.hp > 0).sort((a, b) => hyp(a.x - m.x, a.z - m.z) - hyp(b.x - m.x, b.z - m.z)), q = L[0]; this.body = [m.x, m.z]; if (q) { m.x = q.x; m.z = q.z; if (this.res > 0) { this.res--; Object.assign(q, { hp: 0, back: 5 }); } else q.hp = -1; q.gone = 1; } Object.assign(m, { hp: 100, mag: MAG, rl: 0, st: 0, ro: 0, quiet: 9 }); this.safe = 2; this.say('swap', {}); }
-  load() { const m = this.me; if (m.rl <= 0 && m.mag < MAG) { m.rl = 1.9; this.say('load', {}); } }
+  load() { const m = this.me; if (m.rl <= 0 && m.mag < MAG) { m.rl = RELOAD[this.lv] ?? 2.2; this.say('load', {}); } }
   roll(x, z) { const m = this.me; if (m.ro > 0 || m.roc > 0 || this.dn > 0) return 0; const l = hyp(x, z); if (l < .2) { x = 0; z = 0; } m.rx = x / (l || 1); m.rz = z / (l || 1); if (l < .2) return 0; m.ro = ROLL; m.roc = ROLLC; this.say('roll', {}); return 1; }
   // 準心現在對到誰：從鏡頭看出去，離準心最近、露得出來的敵兵
   look(tol = 1) { const a = this.aim; if (!a) return null; let b = null; for (const f of this.foes) { if (f.hp <= 0) continue; const dx = f.x - a.x, dz = f.z - a.z, d = hyp(dx, dz), y = MID[f.st], w = Math.atan2(dx, -dz) - a.yaw, h = Math.atan2(y - a.y, d) - a.pit, ox = Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) * d, oy = Math.abs(h) * d, hx = .34 * tol + d * .004, hy = (f.st === 2 ? .25 : f.st ? .52 : .9) + d * .004, k = Math.max(ox / hx, oy / hy); if (!b || k < b.k) b = { f, k, d }; } if (b) b.e = b.k < 3 ? this.seen({ ...this.me, st: this.pop ? 0 : this.me.st }, b.f) : 0; return b; }

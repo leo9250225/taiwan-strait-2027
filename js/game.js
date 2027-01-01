@@ -110,13 +110,13 @@ let foes = [], msl = [], flares = [], shake = 0, slow = 1, paused = false; const
 const MAN = [['launch', '電磁彈射起飛'], ['cruise', '高空巡航'], ['alpha', '大仰角拉起', '1'], ['fold', '機翼展開整備'], ['land', '阻攔著艦', 'L'], ['skim', '超低空掠海', '2'], ['bank', '九十度急轉', '3'], ['inv', '倒飛', '4'], ['refuel', '空中加油', 'R'], ['weapon', '飛彈接戰', 'F'], ['brk', '編隊解散', '5'], ['zoom', '垂直躍升', '6']];
 // 戰機出擊難度：rate 全場飛彈間隔、cd 單架飛彈間隔、trk 飛彈追蹤力、dmg 玩家受傷、gap 敵機機砲間隔、aim 機砲散布、turn 敵機轉彎、fl 熱焰彈成功率、re 反艦飛彈用完後幾秒補一枚（沒有就要自己返航）。架數三級都一樣；主線任務也照難度
 const FLV = {
-  easy: { rate: 2.6, cd: 2, trk: .7, dmg: .37, gap: 2, aim: 1.7, turn: .85, fl: 1, re: 7 },
+  easy: { rate: 2.5, cd: 1.95, trk: .72, dmg: .39, gap: 2, aim: 1.7, turn: .85, fl: 1, re: 7 },
   mid: { rate: 1.9, cd: 1.5, trk: .85, dmg: .31, gap: 1.2, aim: 1.15, turn: 1, fl: .92, re: 9 },
   hard: { rate: 1.5, cd: 1.2, trk: .95, dmg: .39, gap: .85, aim: .9, turn: 1.12, fl: .85, re: 14 }
 }, FLM = { // 主線任務一場只有兩三波，敵機打得比較兇
-  easy: { rate: 1.9, cd: 1.6, trk: .8, dmg: .5, gap: 1.6, aim: 1.4, turn: .92, fl: .95 },
-  mid: { rate: 1.15, cd: 1.1, trk: .95, dmg: .85, gap: 1.1, aim: 1.1, turn: 1, fl: .9 },
-  hard: { rate: .85, cd: .9, trk: 1.08, dmg: 1, gap: .85, aim: .9, turn: 1.12, fl: .82 }
+  easy: { rate: 1.7, cd: 1.5, trk: .85, dmg: .62, gap: 1.6, aim: 1.4, turn: .92, fl: .95 },
+  mid: { rate: 1.05, cd: 1.05, trk: 1, dmg: .96, gap: 1.1, aim: 1.1, turn: 1, fl: .9 },
+  hard: { rate: .78, cd: .85, trk: 1.12, dmg: 1.15, gap: .85, aim: .9, turn: 1.12, fl: .82 }
 }, bestKey = () => jetId + mapId + { easy: '_easy', mid: '', hard: '_hard' }[getLevel()];
 const WAVES = {
   sea: [{ f: 3 }, { f: 2, s: 2 }, { f: 5 }, { f: 3, s: 3 }, { f: 4, s: 2, boss: 'ship' }],

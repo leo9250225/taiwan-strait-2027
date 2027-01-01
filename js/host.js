@@ -8,23 +8,27 @@ import { StreetCo } from './street-co.js';
 import { VER, PLACE, BATTLE, JMAP, ROUNDS, FAR, chOf, MANY, EASE, grow, more, fieldCfg, isVs, seatsOf, free, sideOf, T8, mission, isLv, isTown, nextTown, NATS, PLAYS, MAPS, seatOk, hostOk, natM } from './rules.js';
 const ORDER = { coop: ['msl', 'gun', 'cmd'], tank: ['b1', 'r1', 'b2', 'r2', 'b3', 'r3'], all: ['b1', 'r1', 'b2', 'r2', 'b3', 'r3', 'b4', 'r4', 'b5', 'r5'], tri: ['TW', 'CN', 'US'], street: ['b1', 'b2', 'b3'] }, WAIT = 9, GONE = { lobby: 120, play: 15 }, IDLE = 1200;
 // 戰車對戰的紅軍強度：VS[藍軍人數][紅軍人數]；一方全是電腦時看難度和人數
-export const VS = [[], [0, 1.65, 1.32, 1.27], [0, 3.3, 2.7, 2.3], [0, 5, 4.4, 3.2]], SOLO = { BLUE: { easy: [0, 2.4, 4.8, 7.4], mid: [0, 2.5, 5.4, 8.4], hard: [0, 2.75, 6.2, 9.6] }, RED: { easy: [0, .78, .74, .7], mid: [0, .7, .62, .58], hard: [0, .64, .52, .48] } };
+export const VS = [[], [0, 1.65, 1.32, 1.27], [0, 3.3, 2.7, 2.3], [0, 5, 4.4, 3.2]], SOLO = { BLUE: { easy: [0, 2.25, 5.1, 7.2], mid: [0, 2.75, 5.6, 8.2], hard: [0, 2.9, 6.4, 9] }, RED: { easy: [0, .78, .74, .7], mid: [0, .7, .62, .58], hard: [0, .64, .52, .48] } };
 export const power = (b, r, lv) => b && r ? VS[b][r] : SOLO[b ? 'BLUE' : 'RED'][lv][b || r];
 // 空對空的紅軍強度（電腦飛機的火力），用法同上
-const AVS = [[], [0, .97, .64, .47], [0, 1.42, 1.15, .8], [0, 1.5, 1.4, 1]], ASOLO = { BLUE: { easy: [0, 1.12, 1.75, 2.7], mid: [0, 1.12, 1.24, 1.3], hard: [0, 1.22, 1.18, 1.2] }, RED: { easy: [0, .58, .39, .24], mid: [0, .65, .54, .46], hard: [0, .72, .63, .62] } };
+const AVS = [[], [0, .97, .64, .47], [0, 1.42, 1.15, .8], [0, 1.5, 1.4, 1]], ASOLO = { BLUE: { easy: [0, 1.4, 2.2, 3.3], mid: [0, 1.12, 1.5, 1.52], hard: [0, 1.4, 1.5, 1.42] }, RED: { easy: [0, .58, .39, .24], mid: [0, .65, .54, .46], hard: [0, .72, .63, .62] } };
 export const airPower = (b, r, lv) => b && r ? AVS[b][r] : ASOLO[b ? 'BLUE' : 'RED'][lv][b || r];
 export const airSim = (seed, lv, vs, p, up) => new FieldSim({ ...fieldCfg('air', lv, p, '', up), seed, vs: vs * EASE.air ** ((up?.rd || 0) * (up?.f === 'BLUE' ? -1 : 1)) * (up?.nat === 'US' ? up.f === 'BLUE' ? 1.08 : 1.17 : 1) });
 // 三方戰略的灘頭戰：車輛少、時間短，紅軍強度另外一組
-const RVS = [[], [0, 2.8], [0, 4.6]], RSOLO = { BLUE: { easy: [0, 2.9, 3.6], mid: [0, 3.6, 4.4], hard: [0, 4.6, 5.6] }, RED: { easy: [0, 2], mid: [0, 1.6], hard: [0, 1.25] } };
+const RVS = [[], [0, 2.8], [0, 4.6]], RSOLO = { BLUE: { easy: [0, 3.5, 4.6], mid: [0, 4.6, 6], hard: [0, 6, 8] }, RED: { easy: [0, 1.5], mid: [0, 1.1], hard: [0, .8] } };
 export const raidPower = (b, r, lv, p) => (b && r ? RVS[b][r] : RSOLO[b ? 'BLUE' : 'RED'][lv][b || r]) * (globalThis.K || 1) * (11 / p.r) ** (b ? 1.1 : .2);
 // 架數少的一方火力補強，不會一開始就輸定
 export const mixPower = (b, r, lv, p) => airPower(b, r, lv) * (globalThis.K || 1) * (p.b / p.r) ** (globalThis.E || 1.1) * (b ? r ? .92 ** b : 1 : 1.15);
+// 幾成登陸車衝過防線就算失守：難度越高越少。只有一邊是真人時才看難度
+const RND = { BLUE: { easy: [0, .17, .12], mid: [0, .12, .07], hard: [0, .07, .05] }, RED: { easy: [0, .25], mid: [0, .32], hard: [0, .4] } };
+export const raidNd = (b, r, lv) => b && r ? .25 : RND[b ? 'BLUE' : 'RED'][lv][b || r];
 export const raidSim = (seed, vs, p) => new FieldSim({ ...fieldCfg('tank', 'mid', p), seed, vs });
 // 海陸空聯合作戰的紅軍強度：HB、HR 是真人帶來的加成，一方全是電腦時看難度
-const HB = [1.3, 1.65, 1.95, 2.75, 3.05, 3.4], HR = [1, .78, .72, .64, .57, .5], JMK = { west: 1, hl: .91, oki: 1.09 }, JMR = { west: 1, hl: 1.25, oki: 1.28 }, JLV = { BLUE: { easy: .8, mid: 1, hard: 1.17 }, RED: { easy: 1.3, mid: 1, hard: .87 } };
+const HB = [1.3, 1.65, 1.95, 2.75, 3.05, 3.4], HR = [1, .78, .72, .64, .57, .5], JMK = { west: 1, hl: .91, oki: 1.09 }, JMR = { west: 1, hl: 1.25, oki: 1.28 }, JLV = { BLUE: { easy: .93, mid: 1, hard: 1.17 }, RED: { easy: 1.3, mid: 1, hard: .87 } };
 export const jointPower = (b, r, lv, map = 'west') => JMK[map] * (r ? JMR[map] : b > 4 ? 1.3 : 1) * HB[b] * HR[r] * (b && r ? 1 : JLV[b ? 'BLUE' : 'RED'][lv]);
 // 三方戰略登陸戰的紅軍強度：聯軍最多 2 個真人，大陸 1 個。派兵多寡直接影響勝率，不另外補
-const DVS = [[], [0, 1.2], [0, 1.65]], DSOLO = { BLUE: { easy: [0, 1.08, 1.4], mid: [0, 1.26, 1.6], hard: [0, 1.34, 1.7] }, RED: { easy: [0, .97], mid: [0, .85], hard: [0, .69] } };
+const DVS = [[], [0, 1.2], [0, 1.65]], DSOLO = { BLUE: { easy: [0, 2.2, 2.6], mid: [0, 2.7, 3.3], hard: [0, 3.3, 4] }, RED: { easy: [0, .97], mid: [0, .85], hard: [0, .69] } };
+if (globalThis.process?.env?.HK) for (const [k, v] of Object.entries(JSON.parse(process.env.HK))) Object.assign({ SOLO, ASOLO, RSOLO: DSOLO, JLV }[k].BLUE, v);
 export const dayPower = (b, r, lv, p) => (b && r ? DVS[b][r] : DSOLO[b ? 'BLUE' : 'RED'][lv][b || r]) * (globalThis.K || 1);
 export const daySim = (seed, lv, vs, p) => new JointSim({ ...fieldCfg('all', lv, p), seed, vs });
 export const jointSim = (seed, lv, vs, map, up) => new JointSim({ ...fieldCfg('all', lv, null, map, up), seed, vs: vs * EASE.all ** ((up?.rd || 0) * (up?.f === 'BLUE' ? -1 : 1)) });
@@ -110,7 +114,7 @@ export class Room {
   // 灘頭戰是台灣的戰車，美國玩家沒有自己的裝備可以上場，只看戰果
   in3() { const k = this.tri.T.pend?.k; return T3.filter(s => this.R.seats[s] && (k !== 'land' || s !== 'US')); }
   fight3() {
-    const R = this.R, G = this.tri, p = G.T.pend, I = this.in3(), H = c => I.filter(s => campOf(s) === c).length, b = H('BLUE'), r = H('RED'), sd = 1 + this.now() % 1e6; R.gid = this.now() % 1e9; this.run = { rdy: new Set(), w: 0, t: null, ev: [], sn: 0, sim: p.k === 'all' ? daySim(sd, G.lv, dayPower(b, r, G.lv, p), p) : p.k === 'air' ? airSim(sd, G.lv, mixPower(b, r, G.lv, p), p) : raidSim(sd, raidPower(b, r, G.lv, p), p) };
+    const R = this.R, G = this.tri, p = G.T.pend, I = this.in3(), H = c => I.filter(s => campOf(s) === c).length, b = H('BLUE'), r = H('RED'), sd = 1 + this.now() % 1e6; R.gid = this.now() % 1e9; if (p.k === 'land') p.nd = raidNd(b, r, G.lv); this.run = { rdy: new Set(), w: 0, t: null, ev: [], sn: 0, sim: p.k === 'all' ? daySim(sd, G.lv, dayPower(b, r, G.lv, p), p) : p.k === 'air' ? airSim(sd, G.lv, mixPower(b, r, G.lv, p), p) : raidSim(sd, raidPower(b, r, G.lv, p), p) };
     for (const s of I) this.enter(s, R.seats[s]); G.out = Object.fromEntries(T3.filter(s => !I.includes(s)).map(s => [s, 1])); this.run.skip = T3.filter(s => G.out[s]).map(s => R.seats[s]).filter(Boolean); this.phase('fight', 0);
   }
   // 固定每 dt 秒叫一次。先等大家載入好

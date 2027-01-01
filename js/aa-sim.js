@@ -43,27 +43,28 @@ export const FOE = {
 // 難度：敵機總數不變，差在同時衝過來幾架（cap）、天上同時幾枚來襲飛彈（inb）、來襲間隔（gap，越大越疏）、敵彈傷害（dmg）與速度（sp）、時間（tm）、飛彈命中打折（hk，畫面上的命中率會照實顯示）
 // gun＝電腦隊友自動操作快砲；spot＝電腦隊友報目標（2 會自動換到下一架，1 只提示）
 export const LV = {
-  easy: { n: '初級', cap: 3, inb: 2, gap: { drone: 1.12, bm: .8, heli: .45, fleet: 1 }, fs: { drone: 1.16, heli: 1.42, bm: 1.12 }, hk: .87, sk: .9, dmg: 1.12, sp: .93, tm: 1.18, gun: .45, spot: 2, wait: 1 },
-  mid: { n: '中級', cap: 4, inb: 3, gap: { drone: .7, bm: .6, heli: .28, fleet: .85 }, fs: { drone: 1.36, heli: 1.55, bm: 1.2 }, hk: .82, sk: .84, dmg: 1.05, sp: 1.06, tm: .98, gun: 0, spot: 1 },
+  easy: { n: '初級', cap: 4, inb: 3, gap: { drone: .9, bm: .7, heli: .35, fleet: .9 }, fs: { drone: 1.38, heli: 1.5, bm: 1.7 }, hk: .69, sk: .8, dmg: 1.65, sp: 1, tm: .97, gun: .2, spot: 2, wait: 1 },
+  mid: { n: '中級', cap: 4, inb: 3, gap: { drone: .7, bm: .6, heli: .28, fleet: .85 }, fs: { drone: 1.46, heli: 1.6, bm: 1.24 }, hk: .78, sk: .8, dmg: 1.2, sp: 1.08, tm: .96, gun: 0, spot: 1 },
   hard: { n: '高級', cap: 5, inb: 4, gap: { drone: .5, bm: .5, heli: .14, fleet: .75 }, fs: { drone: 1.52, heli: 1.8, bm: 1.25 }, hk: .71, sk: .76, dmg: 1, sp: 1.16, tm: .94, gun: 0, spot: 0 }
 };
 // 單人實戰的微調：初級、中級、高級各一個，越大越好打。用 tests/aalv.mjs 調到約 72、50、30% 勝；多人場不套用
+if (globalThis.process?.env?.ALV) for (const [k, v] of Object.entries(JSON.parse(process.env.ALV))) Object.assign(LV[k], v);
 export const EZ = {
-  'air pac3': [0.6, 0.46, 0.56],
-  'air tk3': [0.6, 0.51, 0.67],
-  'bm pac3': [0.46, 0.69, 0.96],
-  'bm tk3': [0.46, 1.11, 1.41],
-  'drone ave': [0.46, 0.53, 1.02],
-  'drone gun': [0.46, 0.55, 0.88],
-  'drone stg': [0.46, 0.51, 1.02],
-  'drone tc2': [0.46, 0.46, 0.83],
-  'fleet harp': [0.46, 0.76, 0.96],
-  'fleet hms': [0.4, 0.34, 0.78],
-  'fleet lt2': [0.46, 0.9, 1.18],
-  'fleet tuoS': [0.46, 0.47, 0.8],
-  'heli ave': [0.46, 1.25, 2.4],
-  'heli stg': [0.46, 1.33, 2.26],
-  'heli tc2': [0.46, 0.46, 1.21],
+  'air pac3': [0.31, 0.4, 0.47],
+  'air tk3': [0.31, 0.42, 0.53],
+  'bm pac3': [0.31, 0.62, 0.87],
+  'bm tk3': [0.31, 0.84, 1.09],
+  'drone ave': [0.31, 0.62, 0.78],
+  'drone gun': [0.32, 0.48, 0.75],
+  'drone stg': [0.31, 0.44, 0.84],
+  'drone tc2': [0.31, 0.37, 0.62],
+  'fleet harp': [0.57, 0.84, 0.81],
+  'fleet hms': [0.52, 0.31, 0.67],
+  'fleet lt2': [0.71, 1.1, 1.17],
+  'fleet tuoS': [0.5, 0.57, 0.69],
+  'heli ave': [0.31, 1.37, 2.07],
+  'heli stg': [0.31, 1.37, 1.71],
+  'heli tc2': [0.68, 0.32, 1.05],
   air: [0.6, 0.5, 0.65],
   bm: [0.46, 0.95, 1.2],
   drone: [0.46, 0.5, 0.81],

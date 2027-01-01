@@ -4,7 +4,7 @@ import { ST, CITY } from './street-map.js';
 export const SK = ['b1', 'b2', 'b3'], PICK1 = 14, PICK = 10;
 // 真人比電腦隊友會打，人越多敵兵越強：[準度, 同時開火多幾人, 要打中幾發的倍數, 傷害]。用 tests/streetco.mjs 調
 const TUNE = { dadao: { mid: .46 }, tyst: { mid: .72, hard: .6 }, raohe: { mid: .84, hard: .9 }, tyap: { mid: .85, hard: .82 } };
-export const CO = { easy: [0, [.9, 0, 1, 1], [1.3, 1, 1.34, 1.3], [1.6, 2, 1.67, 1.7]], mid: [0, [.66, 0, 1, 1], [1.4, 2, 1.4, 1.3], [1.75, 3, 1.6, 1.85]], hard: [0, [.95, 0, 1, 1], [1.45, 2, 1.4, 1.35], [1.65, 3, 1.6, 1.65]] };
+export const CO = { easy: [0, [.6, -1, .9, .9], [1.8, 2, 1.5, 1.5], [2.6, 3, 1.9, 2]], mid: [0, [.45, -1, .9, .85], [1.6, 2, 1.45, 1.35], [2.3, 4, 1.8, 2]], hard: [0, [.65, -1, .9, .9], [1.45, 2, 1.4, 1.35], [2.1, 4, 1.75, 1.8]] };
 if (globalThis.process?.env?.CO) { const v = JSON.parse(process.env.CO); for (const k in CO) for (const n of [2, 3]) CO[k][n] = v[n - 2]; }
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, num = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), STS = ['off', 'run', 'cov', 'aim', 'fire', 'mel', 'down', 'in'], MS = ['ok', 'down', 'safe', 'lost', 'you'];
 const men = (t, seats) => { t.co = 1; t.P = SK.map((r, i) => ({ i, num: i, on: seats.includes(r) ? 1 : 0, dn: 0, out: 0, kl: 0 })); t.A = t.P.find(a => a.on) || t.P[0]; t.me = t.A.i; t.mates = [0, 1, 2, 3, 4, 5].filter(n => !t.P[n]?.on).map((num, id) => ({ id, num, st: 'ok' })); };

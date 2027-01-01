@@ -11,8 +11,9 @@ export const RK = Object.keys(ROLES), GR = 1100;
 export const AID = { jam: { n: '干擾', cd: 20 }, fix: { n: '搶修', cd: 22 }, sup: { n: '補彈', cd: 26 } };
 // 真人越多，敵機越多：殲-16、殲-20、無人機
 const TOT3 = [, [6, 1, 8], [8, 2, 10], [9, 3, 13]], TOT = (n, rd = 0) => { const [a, b, d] = TOT3[n] || TOT3[1]; return [a + rd, b + (rd >> 1), d + rd]; }, MORE = {
-  easy: { cap: 4, inb: 3, dmg: 1, sp: 1, hk: .8, bot: .48, tm: 1.22 }, mid: { cap: 5, inb: 4, dmg: 1.12, sp: 1.12, hk: .73, bot: .44, tm: 1.15 }, hard: { cap: 6, inb: 5, dmg: 1.2, sp: 1.2, hk: .67, bot: .42, tm: 1.07 }
+  easy: { cap: 4, inb: 3, dmg: 1.85, sp: 1.1, hk: .71, bot: .37, tm: 1.22 }, mid: { cap: 5, inb: 4, dmg: 1.75, sp: 1.19, hk: .64, bot: .35, tm: 1.15 }, hard: { cap: 6, inb: 5, dmg: 2, sp: 1.27, hk: .57, bot: .34, tm: 1.07 }
 };
+if (globalThis.process?.env?.MR) for (const [k, v] of Object.entries(JSON.parse(process.env.MR))) Object.assign(MORE[k], v);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), len = p => Math.hypot(p.x, p.y, p.z), r1 = x => Math.round(x * 10) / 10, r3 = x => Math.round((x || 0) * 1e3) / 1e3;
 // 主線帶進來的戰鬥 m：武器、敵人種類、數量、庫存飛彈都照主線。每多一位朋友，敵人多 MATE 個
 export const MATE = 3, COKIND = ['air', 'drone', 'heli', 'fleet'], coTotal = (m, n, rd = 0) => m ? m.kind === 'fleet' ? m.v.filter(q => q.hp > 0).length + n - 1 : (m.kind === 'air' ? m.j16 + m.j20 : m.n) + (n - 1) * MATE : TOT(n, rd).reduce((a, b) => a + b);
@@ -27,14 +28,14 @@ export class CoopSim extends AASim {
     this.n0 = this.foes.length; this.need = Math.ceil(this.n0 * .75); this.ammo = this.am0 = Math.ceil((a + b) * 1.8); this.kills.drone = 0; this.posts(); }
   // 主線的一場：總數照主線，人多時敵人多、來得密
   story(m, lv, n) {
-    const M = MORE[lv] || MORE.mid, air = m.kind === 'air', add = (n - 1) * MATE, q = m.kind === 'drone' ? 1 + add / m.n * .85 : [1, 1, 1, .92][n]; this.L = { ...LV[lv] || LV.mid, ...M, cap: M.cap + n - 1, dmg: M.dmg * [1, 1.2, 1, .85][n], gun: 0 }; this.n = n; this.bot = M.bot; this.m = m; this.kills.drone = 0;
+    const M = MORE[lv] || MORE.mid, air = m.kind === 'air', add = (n - 1) * MATE, q = m.kind === 'drone' ? m.w === 'stg' ? 1 + add / m.n * .75 : (1 + add / m.n * .55) * .7 : [1, 1, 1.05, 1.3][n]; this.L = { ...LV[lv] || LV.mid, ...M, cap: M.cap + n - 1, dmg: M.dmg * [1, 1.2, 1, .85][n], gun: 0 }; this.n = n; this.bot = M.bot; this.m = m; this.kills.drone = 0;
     if (air) { this.dur = Math.round((58 + this.n0 * 9) * M.tm); for (let i = 0; i < add; i++) { const a = (i % 2 ? 1 : -1) * (.1 + this.rnd() * .5), s = 1650 + this.rnd() * 200, e = { id: this.id++, k: 'drone', F: FOE.drone, hp: 1, at: 6 + i * this.dur * .55 / add, x: Math.sin(a) * s, z: -Math.cos(a) * s, y: 110 + this.rnd() * 90, ph: this.rnd() * 6, roll: 0, pitch: 0, st: 'in', cd: 0 }; e.yaw = Math.atan2(e.x, e.z); e.alt = e.y; this.foes.push(e); } this.fs = { easy: 1, mid: 1.15, hard: 1.3 }[lv] || 1; this.need += Math.ceil(add * .6); }
-    else { for (const e of this.foes) e.at = 1 + (e.at - 1) * q; this.need = this.foes.length; this.dur = Math.round(95 * this.L.tm); }
+    else { for (const e of this.foes) e.at = 1 + (e.at - 1) * q; if (m.kind === 'drone') this.fs *= (m.w === 'stg' ? { easy: 1, mid: 1, hard: 1.06 } : { easy: 1.1, mid: 1.25, hard: 1.35 })[lv] || 1; else this.L.hk *= [1, 1, 1.08, 1.2][n]; this.need = this.foes.length; this.dur = Math.round(95 * this.L.tm); }
     this.n0 = this.foes.length; const own = Math.max(0, m.ammo | 0), want = Math.ceil(AASim.load(m.kind, this.n0, this.need) * 1.35); this.ammo = this.am0 = Math.min(own, want); this.rs = own - this.ammo; this.posts();
   }
   // 打登陸艦隊：每多一位朋友，多 1 艘護衛艦
   armada(m, lv, n) {
-    const M = MORE[lv] || MORE.mid; this.L = { ...LV[lv] || LV.mid, ...M, dmg: M.dmg * [1, 1.05, .8, .58][n], sk: LV[lv].sk * (m.w === 'lt2' ? [1, 1.15, 1.5, 1.6][n] : 1), gun: 0 }; this.gap *= [1, 1, .9, .85][n]; this.n = n; this.bot = M.bot; this.m = m; this.kills.drone = 0; this.dur = Math.round(82 * M.tm);
+    const M = MORE[lv] || MORE.mid; this.L = { ...LV[lv] || LV.mid, ...M, dmg: M.dmg * [1, 1.05, .8, .58][n], sk: LV[lv].sk * (m.w === 'lt2' ? [1, 1.15, 1.5, 1.5][n] : m.w === 'hms' ? .42 : m.w === 'harp' && lv === 'hard' ? 1.1 : 1), gun: 0 }; this.gap *= [1, 1, .9, .85][n]; this.n = n; this.bot = M.bot; this.m = m; this.kills.drone = 0; this.dur = Math.round(82 * M.tm);
     const own = Math.max(0, m.ammo | 0); this.ammo = this.am0 = Math.min(own, this.am0); this.rs = own - this.ammo; this.posts();
   }
   // 直升機降落點由房主的場景決定
