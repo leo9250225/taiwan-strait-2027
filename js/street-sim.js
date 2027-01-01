@@ -182,7 +182,7 @@ export class StreetSim {
   // 這條街守不住：退到下一關；沒有下一關，或我方倒下的人到上限，就是失守
   // 跑到相通的另一條街：體力、子彈、敵兵人數都照舊，敵兵會追過來
   canCross(k) { if (this.duo) return this.ph === 'play' && this.up1(this.A) && k !== this.k && this.opts.includes(k) && this.t > 1.5 && !this.mv && !this.fw && !this.ro && !this.near(); return this.ph === 'play' && !this.co && !this.vw && !!this.opts.includes(k) && this.t > 5 && !this.mv && !this.fw && !this.ro && !this.near() && !this.fell; }
-  cross(k) { if (!this.canCross(k)) return false; if (this.duo) { Object.assign(this.A, { xt: XT, to: this.roads.indexOf(k), dg: 0, duck: 0, lie: 0 }); this.say({ t: 'go2' }); return true; } const { hp, mag, w } = this, a = this.atk; this.nog = 1; this.begin(k, 0); Object.assign(this.A, { hp, mag, w }); this.atk = a; return true; }
+  cross(k) { if (!this.canCross(k)) return false; if (this.duo) { Object.assign(this.A, { xt: XT, to: this.roads.indexOf(k), dg: 0, duck: 0, lie: 0 }); this.say({ t: 'go2' }); return true; } const { hp, mag, w } = this, a = this.atk, n = this.S.roof && ST[k].roof ? this.inn : 0; this.nog = 1; this.begin(k, 0); this.inn = n; Object.assign(this.A, { hp, mag, w }); this.atk = a; return true; }
   lose(why) {
     // 前一關失守、敵兵要分三路了：後面又跟上一批
     this.mor = 0; if (!this.duo && !this.atk && this.C.duo && this.i + 1 === this.C.duo && this.downs < this.lim) { const m = Math.min(this.kills, { easy: 3, mid: 4, hard: 6 }[this.lv]); this.left += m; this.n0 += m; this.goal += Math.round(m * .8); this.mor = m; }
