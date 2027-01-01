@@ -87,7 +87,7 @@ export const Front = {
       if (k === 'taoyuan') { const R = RUNWAY[f.rw], h = w ? R.win - (f.all ? 2 : 0) : R.lose; s.hours = Math.max(1, s.hours + h); d = `${R.n}。${w ? `${d}，聯軍${h ? `${h < 0 ? '早' : '晚'} ${Math.abs(h)} 小時` : '準時到'}` : `聯軍晚 ${h + 3} 小時，北部掌握度 -8`}`; }
       L.push({ k, z: S.z, win: w, how: S.mini ? S.st.some(q => f.sb[q.s].me) ? 'self' : 'staff' : me ? how : 'staff', t: `${S.n}：${w ? '守住了' : kin ? '失守' : '遭突破'}`, d: `${S.mini ? `${f.sum}。` : me && how === 'self' ? `你親自守，守備度 ${f.hp}%。` : ''}${d}` });
     }
-    this.redWavePay(this.frSites().flatMap(k => this.frStages(k).map(t => { const b = f.sb?.[t.s]; return [t.s, t.kind, t.n, b?.w, f.sk?.[t.s] ?? (b?.w ? 1 : 0)]; })), f.rr?.fe);
+    const sunk = this.redWavePay(this.frSites().flatMap(k => this.frStages(k).map(t => { const b = f.sb?.[t.s]; return [t.s, t.kind, t.n, b?.w, f.sk?.[t.s] ?? (b?.w ? 1 : 0)]; })), f.rr?.fe); if (sunk) { const q = L.find(l => this.frStages(l.k).some(t => t.kind === 'fleet')) || L[0]; q.d += `。${sunk}`; }
     L.sort((a, b) => (b.how === 'self') - (a.how === 'self')); s.log = L; s.fr = { k: f.k, st: 'done' }; if (f.k === 'hl') s.frh = 1; else if (!kin) s.frc = { tao: 2, tpe: 3 }[f.k] || 1; if (L.some(l => !l.win && l.k === 'zhuwei') && this.streetGo('zw')) return L; if (L.some(l => !l.win && l.k === 'taoyuan') && this.streetGo('ap')) return L; s.phase = 'plan'; s.what = 'beach'; this.judge(); return L;
   }
 };

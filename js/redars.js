@@ -42,8 +42,10 @@ export const RedMix = {
     const s = this.s, r = s.rs; if (!r) return ''; if (e.k === 'bm') this.redTake('df16', e.n0); if (e.k === 'drone') this.redTake(e.cj ? 'cj10' : 'dr', e.n0); if (e.k === 'shore') this.redTake('phl', e.ph); if (e.k !== 'fleet') return '';
     const sk = e.v.filter(v => v.t === 'l' && !v.hp).length + (e.usl || 0); if (e.usn && !e.fe) r.s075 = Math.max(0, r.s075 - 1);
     if (e.fe) { this.redTake('ferry', sk); if (win && e.po) { delete s.rp[e.po]; return `${PORTS[e.po][0]}奪回。`; } if (win && e.br && r.bridge) { r.bridge--; return '水橋毀掉一組。'; } return ''; }
-    this.redTake('s071', sk); return '';
+    this.redTake('s071', sk); return this.redSunk();
   },
+  // 最後一艘登陸艦剛沉：只告訴台灣玩家一次。sk71：1 等視窗跳出來、2 講過了
+  redSunk() { const s = this.s; if (s.sk71 || s.rs.s071 > 0) return ''; s.sk71 = 1; return this.redSee ? '' : '紅軍登陸艦已全數沉沒，改用民用渡輪，目標是搶港口。'; },
   // 庫存數字只有紅軍玩家看得到；台灣這回合選了偵察，才有這四類的粗略情報：full 充足、low 不足、out 用盡
   get redSee() { return this.s.side === 'CN'; },
   redIntel() { const r = this.s.rs; if (!r || !this.has('rec')) return null; return [['飛彈火箭', ['df16', 'cj10', 'phl'], 'phl'], ['無人機', ['dr'], 'dr'], ['登陸艦', ['s071', 's075'], 's075'], ['渡輪與水橋', ['ferry', 'bridge'], 'bridge']].map(([n, K, im]) => { const f = K.reduce((a, k) => a + r[k] / this.redCap(k), 0) / K.length; return { n, img: RED[im].img, st: f <= 0 ? 'out' : f < .5 ? 'low' : 'full' }; }); },
@@ -52,5 +54,5 @@ export const RedMix = {
   redWave(L) { const r = this.s.rs, o = {}; if (!r) return null; for (const [k, w] of Object.entries(OUT)) { const n = L.filter(q => q[0] === k).reduce((a, q) => a + q[1], 0); o[k] = n ? Math.min(1, r[w] / n) : 1; } o.heli = Math.round(3 * (1 - r.s075 / this.redCap('s075'))); o.fe = +this.redFerry; return o; },
   redWaveN(k, n) { const q = this.s.fr?.rr; return !q ? n : k === 'heli' ? Math.max(3, n - q.heli) : q[k] < 1 ? Math.max(1, Math.round(n * q[k])) : n; },
   // T：[小戰場代號, 種類, 數量, 守住沒, 擊沉幾艘]
-  redWavePay(T, fe) { const s = this.s; if (!s.rs) return; for (const [k, kind, n, w, sk] of T) { if (OUT[kind]) this.redTake(OUT[kind], n); if (kind === 'shore') this.redTake('phl', PHL); if (kind === 'fleet') { this.redTake(fe ? 'ferry' : 's071', sk); if (!w && PORTS[k]) s.rp[k] = 1; } } }
+  redWavePay(T, fe) { const s = this.s; if (!s.rs) return ''; for (const [k, kind, n, w, sk] of T) { if (OUT[kind]) this.redTake(OUT[kind], n); if (kind === 'shore') this.redTake('phl', PHL); if (kind === 'fleet') { this.redTake(fe ? 'ferry' : 's071', sk); if (!w && PORTS[k]) s.rp[k] = 1; } } return fe ? '' : this.redSunk(); }
 };
