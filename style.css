@@ -1162,3 +1162,6 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 /* 亮著就是能按：別的按鈕在發光的時候，能用的天弓和專長不跟著變暗 */
 .tc #btns:has(.nw)>:is([data-a=sup],[data-a=skill]):not(.nw):not(.blk):not(.wait):not(.out){filter:none!important}
 #field.t#field #fbtns:has(.nw) [data-a=sk]:not(.nw):not(.blk):not(.cool){filter:none!important}
+#aali strong.wn{font-size:34px;line-height:1.25;white-space:nowrap}#aali strong.wn em{font-size:20px}
+@media(max-height:520px) and (max-width:780px){#aal{gap:10px 16px;padding-inline:max(14px,env(safe-area-inset-left))}#aal .lb{gap:22px}#aal h2 b{font-size:36px}#aali{width:150px}}
+@media(max-height:520px){#aawv{top:calc(env(safe-area-inset-top) + 84px)}#aawv>div{padding:5px 14px 5px;gap:1px}}

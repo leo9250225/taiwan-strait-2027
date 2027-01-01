@@ -84,7 +84,7 @@ export const OkiUI = {
     if (a === 'nhstaff') { const k = this.oks; w.nhSet(k, w.rnd() * 100 < w.nhOdds(k)); this.nhBack(k); return 1; }
     if (a === 'okgo' && o.step === 3) { this.nhPlay(this.oks); return 1; }
     if (a !== 'okgo') return 0; if (o.st === 'ask' || o.st === 'pick') { if (!(o.st === 'ask' ? w.okiChoose(this.oks) : w.okiPick(this.oks))) return 1; const jp = o.st === 'jp'; this.oks = ''; this.save(); if (!jp) { this.ui(); this.size(); this.glide(this.okiLook(), 1.2); this.o.snd.tone(300, .3, .12); return 1; } }
-    if (o.st === 'jp' && o.step === 1) { this.away(this.K.M.sam, '愛國者三型　嘉手納基地', 2, { aa: { go: 1, w: 'pac3', kind: 'bm', n: o.bm, n0: o.bm, ammo: w.okiPacN(), where: '嘉手納', nogun: 1 }, done: r => { const k = r.leak + (r.why === 'quit' || r.why === 'time' ? r.left : 0); w.okiBm(k); o.note = k ? `攔下 ${o.bm - k} 枚，${k} 枚落在基地。` : '東風-16 全部攔下，基地完好。'; this.show(SPOT.jp); } }); return 1; }
+    if (o.st === 'jp' && o.step === 1) { this.away(this.K.M.sam, '愛國者三型　嘉手納基地', 2, { aa: { go: 1, w: 'pac3', kind: 'bm', n: o.bm, n0: o.bm, ammo: w.okiPacN(), where: '嘉手納', nogun: 1 }, done: r => { const k = r.leak + (r.why === 'clear' ? 0 : r.left); w.okiBm(k); o.note = k ? `攔下 ${o.bm - k} 枚，${k} 枚落在基地。` : '東風-16 全部攔下，基地完好。'; this.show(SPOT.jp); } }); return 1; }
     const q = w.okiSortie(this.okj), f = o.st; this.save(); this.cutting = 1; this.glide(this.look(SPOT[f], 2.4), .7); setTimeout(() => this.flyTo(this.okiMission(q, f), `${q.tx.jet} 飛往${f === 'jp' ? '沖繩' : '花蓮外海'}`), 380); return 1;
   },
   // 打完一處：回到那霸地圖選下一處
@@ -92,7 +92,7 @@ export const OkiUI = {
   nhPlay(k) {
     const w = this.war, N = NAHA[k], lv = w.s.lv, n = w.nhN(k), end = win => { w.nhSet(k, win); this.nhBack(k); }; w.nhGo(k); this.save();
     const img = N.img, cap = `那霸　${N.n}`;
-    if (k === 'air') return this.away(img, cap, 2, { aa: { go: 1, w: 'pac3', kind: 'bm', n, n0: n, ammo: n * 2 + 1, where: '那霸機場', site: 'naha', nogun: 1 }, done: r => end(r.leak + (r.why === 'quit' || r.why === 'time' ? r.left : 0) <= 1) });
+    if (k === 'air') return this.away(img, cap, 2, { aa: { go: 1, w: 'pac3', kind: 'bm', n, n0: n, ammo: n * 2 + 1, where: '那霸機場', site: 'naha', nogun: 1 }, done: r => end(r.leak + (r.why === 'clear' ? 0 : r.left) <= 1) });
     if (k !== 'run') return this.away(img, cap, 2, { street: 1, city: N.city, n: 12, jav: 0, lv, h: w.clock.h, done: r => end(r ? r.win : w.rnd() * 100 < w.nhOdds(k)) });
     const jets = w.nhJets(), need = Math.min(n, lvN(4, lv)), q = { me: 'f15ex', n, need, types: Array.from({ length: need }, (_, i) => i % 3 === 2 ? 'j20' : 'j16'), held: 0, jets, sam: 3, ships: 0, nav: 0, hours: w.s.hours, h: w.clock.h, tx: { jet: 'F-15EX', sam: '愛國者三型', nav: '標準二型', ship: '' } };
     this.cutting = 1; this.glide(this.look(SPOT.nh, 3), .7); setTimeout(() => cut(document.body, img, () => { this.cutting = 0; this.active = false; $('cmd').hidden = true; this.o.fly({ ...this.okiMission(q, 'jp'), title: '那霸防空戰', wing: 'f15j', done: r => end(!!r.win) }); }, `F-15EX ${jets} 架趕往那霸`, this.tag(2)), 380);
