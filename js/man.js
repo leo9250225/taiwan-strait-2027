@@ -18,16 +18,26 @@ const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion
 const DIM = {};
 // 自己那名士兵：沿著人形描一圈細亮線
 // 槍和手臂可以跟著準心轉：gp 肩膀（轉軸）、gw 手臂從哪裡開始轉、gh 只轉腰以上、ga 轉多少（往上為正）
-export const GUN = { gp: { value: new THREE.Vector2() }, gw: { value: new THREE.Vector2(9, 10) }, gh: { value: new THREE.Vector2(9, 10) }, ga: { value: 0 }, gs: { value: .74 } };
+export const GUN = { gp: { value: new THREE.Vector2() }, gw: { value: new THREE.Vector2(9, 10) }, gh: { value: new THREE.Vector2(9, 10) }, ga: { value: 0 }, gs: { value: .74 }, gd: { value: new THREE.Vector3() } };
 // 照片裡的位置（像素）：肩、槍口、手臂起點與全轉、腰上緣與下緣
 const GPX = { 2: [1250, 138, 909, 138, 1197, 1135, 246, 300], 3: [1690, 335, 1483, 337, 1636, 1600, 425, 500], 5: [942, 85, 764, 70, 915, 872, 150, 235] };
 export function gunAt(k, n, a, set) {
   const o = MEN[k], g = GPX[n], hh = Math.max(...o.u.map(u => u[2])), K = o.m / hh, u = o.u[n === 5 ? 1 : n], X = x => (x - u[0] - u[3]) * K, Y = y => (o.h - 2 - y) * K, px = X(g[0]), py = Y(g[1]);
   if (set) { GUN.gp.value.set(px, py); GUN.gw.value.set(X(g[4]), X(g[5])); GUN.gh.value.set(Y(g[7]), Y(g[6])); GUN.ga.value = a; } const mx = (X(g[2]) - px) * GUN.gs.value, my = Y(g[3]) - py; return [px, py, px + mx * Math.cos(a) + my * Math.sin(a), py - mx * Math.sin(a) + my * Math.cos(a)];
 }
-const rimOf = m => { const c = m.clone(); c.alphaTest = 0; c.onBeforeCompile = q => { m.onBeforeCompile(q); Object.assign(q.uniforms, GUN); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 gp,gw,gh;uniform float ga,gs;').replace('#include <begin_vertex>', `#include <begin_vertex>
-float gk=smoothstep(0.,1.,(gw.x-position.x)/max(.001,gw.x-gw.y))*smoothstep(gh.x,gh.y,position.y);if(ga>-8.&&gk>0.){vec2 v=position.xy-gp;v.x*=mix(1.,gs,gk);float t=ga*gk;transformed.xy=gp+vec2(v.x*cos(t)+v.y*sin(t),-v.x*sin(t)+v.y*cos(t));}`); q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-vec2 px=1./vec2(textureSize(map,0));float a0=diffuseColor.a,a1=0.;for(int i=0;i<12;i++){float t=float(i)*.5236;a1=max(a1,texture2D(map,vMapUv+vec2(cos(t),sin(t))*px*8.).a);}if(a0<.5&&a1<.5)discard;float rim=a0<.5?1.:0.;diffuseColor.a=1.;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(rim>.5)gl_FragColor=vec4(.36,.8,1.,1.);'); }; c.customProgramCacheKey = () => 'manrim3'; return c; };
+// 讓自己那名士兵的槍真的指到目標：w 腳底位置、F 左右翻（-1 槍在右邊）、sc 人的大小、T 目標的世界座標。手臂和槍一部分在畫面上轉、一部分往畫面裡伸，兩部分都在「肩膀到目標」這條線上，所以槍管的延長線一定通過準心。回傳槍口位置
+const TV = new THREE.Vector3(), TR = new THREE.Vector3(), TZ = new THREE.Vector3(), TS = new THREE.Vector3(), TU = new THREE.Vector3();
+export function gunTo(st, { k, n, F, sc = 1, w, T, cam, W, H, snap }) {
+  TZ.setFromMatrixPosition(cam.matrixWorld).sub(w).setY(0).normalize(); TR.set(TZ.z, 0, -TZ.x); const s = GUN.gs, scr = v => { TU.copy(v).project(cam); return [(TU.x + 1) / 2 * W, (1 - TU.y) / 2 * H]; };
+  s.value = 1; const g = gunAt(k, n, 0), L = Math.abs(g[2] - g[0]); TS.copy(w).addScaledVector(TR, g[0] * F * sc); TS.y += g[1] * sc; const a = scr(TS), b = scr(T), c = scr(TV.copy(TS).addScaledVector(TR, -F * L * sc)), dx = (b[0] - a[0]) * -F, dy = a[1] - b[1], full = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, far = Math.hypot(Math.max(0, dx), dy);
+  const t = clamp(Math.atan2(dy, Math.max(4, dx)), -.7, 1.3), p = clamp(far * .72 / full, .4, .78); st.ga = snap ? t : st.ga + (t - st.ga) * .4; st.gp = snap || !st.gp ? p : st.gp + (p - st.gp) * .3; s.value = st.gp; const z = Math.sqrt(1 - s.value * s.value); TV.copy(T).sub(TS).normalize(); GUN.gd.value.set(TV.dot(TR) * F * z, TV.y * z, TV.dot(TZ) * z); const q = gunAt(k, n, st.ga, 1), D = L * sc * z;
+  TS.copy(w).addScaledVector(TR, q[2] * F * sc).addScaledVector(TV, D); TS.y += q[3] * sc; return [TS.x, TS.y, TS.z];
+}
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const rimOf = m => { const c = m.clone(); c.alphaTest = 0; c.onBeforeCompile = q => { m.onBeforeCompile(q); Object.assign(q.uniforms, GUN); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 gp,gw,gh;uniform float ga,gs;uniform vec3 gd;').replace('#include <begin_vertex>', `#include <begin_vertex>
+float gk=smoothstep(0.,1.,(gw.x-position.x)/max(.001,gw.x-gw.y))*smoothstep(gh.x,gh.y,position.y);vec3 go=vec3(0.);if(ga>-8.&&gk>0.){vec2 v=position.xy-gp;go=gd*max(0.,-v.x)*gk;v.x*=mix(1.,gs,gk);float t=ga*gk;transformed.xy=gp+vec2(v.x*cos(t)+v.y*sin(t),-v.x*sin(t)+v.y*cos(t));transformed+=go;}`).replace('#include <project_vertex>', `#include <project_vertex>
+{vec4 gq=projectionMatrix*modelViewMatrix*vec4(transformed-go,1.);gl_Position.z=gq.z/gq.w*gl_Position.w;}`); q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+vec2 px=1./vec2(textureSize(map,0));float a0=diffuseColor.a,a1=0.;for(int i=0;i<12;i++){float t=float(i)*.5236;a1=max(a1,texture2D(map,vMapUv+vec2(cos(t),sin(t))*px*8.).a);}if(a0<.5&&a1<.5)discard;float rim=a0<.5?1.:0.;diffuseColor.a=1.;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(rim>.5)gl_FragColor=vec4(.36,.8,1.,1.);'); }; c.customProgramCacheKey = () => 'manrim4'; return c; };
 // 敵兵的紅色外框：同一個人形往外撐開固定幾個像素、畫在人的後面，越遠越看得出來
 const EDGE = new THREE.ShaderMaterial({ side: 2, uniforms: { r: { value: new THREE.Vector2(390, 740) } }, vertexShader: `uniform vec2 r;varying float a;
 void main(){vec4 v=modelViewMatrix*vec4(position,1.),o=projectionMatrix*v;vec2 n=(projectionMatrix*modelViewMatrix*vec4(normal.x/normal.z,normal.y/normal.z-.45,0.,0.)).xy*r;float l=length(n),d=-v.z;a=smoothstep(7.,13.,d);o.xy+=(l>1e-4?n/l:vec2(0.))*1.2*o.w*2./r*a;v.z-=.3;vec4 s=projectionMatrix*v;o.z=s.z/s.w*o.w;gl_Position=o;}`, fragmentShader: 'varying float a;void main(){if(a<.15)discard;gl_FragColor=vec4(1.,.16,.1,1.);}' });

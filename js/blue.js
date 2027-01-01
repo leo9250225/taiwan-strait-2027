@@ -56,6 +56,8 @@ class Blue extends Base {
     const near = e => Math.min(9e9, ...this.ok().map(s => s.p.distanceTo(e.m.position))), T = this.air().sort((a, b) => (a.k !== 'm') - (b.k !== 'm') || near(a) - near(b)).slice(0, 3); if (!T.length) return this.x.tip('附近沒有空中目標。', 2); const n = this.us ? '標準六型' : '天弓三型';
     this.ch--; this.ac = 9; T.forEach((e, i) => this.x.later(i * .3, () => !e.dead && Object.assign(this.x.missile(S[i % S.length], v(0, 1, 0), true, e, true, n), { dmg: 45, max: 760, life: 20, hy: 1 }))); this.x.banner(`${n}　齊射`, true);
   }
+  // 支援鍵現在按了有沒有用：空字串是可以，其他是原因
+  why() { return this.ch <= 0 ? '用完了' : !(this.us ? this.dd : this.sam()).length ? '陣地失守' : this.ac > 0 ? `${Math.ceil(this.ac)} 秒` : this.air().length ? '' : '沒有目標'; }
   label() { return `${this.us ? '標準六型' : '天弓三型'} 剩 ${this.ch}${this.ac > 0 ? `　${Math.ceil(this.ac)} 秒` : ''}`; }
   arrive() { this.x.banner('聯軍抵達戰區', true); this.allied = 1; this.al = 0; }
   hoursRow() { return ['聯軍抵達', this.hours > 0 ? (this.hours >= 10 ? Math.ceil(this.hours) : this.hours.toFixed(1)) + ' 小時' : '已抵達']; }
@@ -89,6 +91,7 @@ class Sortie extends Blue {
     if (this.ch <= 0) return this.x.tip(`${this.q.tx.sam}打完了。`, 2); if (this.ac > 0) return this.x.tip(`重新接戰，${Math.ceil(this.ac)} 秒。`, 2); const P = this.x.P().pos, T = this.air().sort((a, b) => a.dist - b.dist).slice(0, Math.min(3, this.ch)); if (!T.length) return this.x.tip('附近沒有空中目標。', 2);
     this.ch -= T.length; this.usedSam += T.length; this.ac = 9; T.forEach((e, i) => this.x.later(i * .3, () => !e.dead && Object.assign(this.x.missile(v(P.x + 2400, 900 + i * 60, P.z + 700), v(-1, .1, -.2), true, e, true, this.q.tx.sam), { dmg: 45, max: 760, life: 20, hy: 1 }))); this.x.banner(`${this.q.tx.sam}　發射 ${T.length} 枚`, true);
   }
+  why() { return this.ch <= 0 ? '用完了' : this.ac > 0 ? `${Math.ceil(this.ac)} 秒` : this.air().length ? '' : '沒有目標'; }
   label() { return `${this.q.tx.sam} 剩 ${this.ch}${this.ac > 0 ? `　${Math.ceil(this.ac)} 秒` : ''}`; }
   fire(dt) { this.ac = Math.max(0, this.ac - dt); if (this.vs.length && this.nav > 0 && !this.done && (this.nc -= dt) < 0) { const o = this.vs[this.usedNav % this.vs.length], e = this.air().find(e => e.m.position.distanceTo(o.position) < 3200); this.nc = e ? 11 : 2; if (e) { this.nav--; this.usedNav++; Object.assign(this.x.missile(o.position.clone().add(v(0, 22, 0)), v(0, 1, 0), true, e, false, this.q.tx.nav), { dmg: 26, life: 14 }); this.x.feed(`${this.q.tx.ship}　發射${this.q.tx.nav}`); } } }
   hoursRow() { return null; } arrive() { }
@@ -105,6 +108,7 @@ class Escort extends Blue {
   cutter() { const i = this.m.cutters - this.left_--, o = this.add(FL.RED.ccg(['2901', '5901', '2502', '1303'][i % 4])), s = this.sailing().sort((a, b) => a.m.position.z - b.m.position.z)[i % Math.max(1, this.sailing().length)], f = this.m.cutFrom || [0, -2600], sd = i % 2 ? 1 : -1; o.position.set(f[0] + sd * (900 + i * 90), 0, f[1] + (i % 3) * 200); this.x.wake(o, 80, 420, -80); this.cut.push({ m: o, s, t: 0, b: 0, off: 0, hits: 0, sd }); this.x.feed('海警船出動，正在靠近能源船'); }
   repel(c, how) { c.hits++; c.off = c.hits > 1 ? 1e9 : 34; c.t = c.b = 0; this.x.G().pts += 60; this.x.feed(`${how}　海警船轉向　+60`); this.x.snd.tone(780, .15, .07, 'sine'); }
   action() { if (this.ch <= 0) return this.x.tip('伴航次數用完了，改用低空通過逼退。', 2); const c = this.cut.filter(c => c.off <= 0 && c.s && !c.s.end).sort((a, b) => b.b - a.b || a.d - b.d)[0]; if (!c) return this.x.tip('現在沒有海警船在逼近。', 2); this.ch--; this.repel(c, this.us ? '神盾艦切入伴航' : '海巡艦切入伴航'); }
+  why() { return this.ch <= 0 ? '用完了' : this.cut.some(c => c.off <= 0 && c.s && !c.s.end) ? '' : '沒有海警船'; }
   label() { return `${this.us ? '神盾艦伴航' : '海巡伴航'} 剩 ${this.ch}`; }
   play(dt) {
     const P = this.x.P(); if (this.x.G().won) return; if (this.left_ > 0 && (this.cc -= dt) < 0) { this.cc = this.m.cutEvery || 16; this.cutter(); }
@@ -183,7 +187,7 @@ class Hunt extends Blue {
     if (this.tp.some(t => t.own)) return ['魚雷正在落海']; if (this.con >= 100) return P.aam < 1 ? ['魚雷用完了'] : this.near < RNG ? [`鎖定完成，${k('魚雷', 'F')}`, 'msl'] : [`鎖定完成，還差 ${Math.ceil((this.near - RNG) / 10) * 10} 公尺`, Math.abs(b(this.sub.position)) > .5 ? 'hard' : 'boost'];
     const c = this.t - this.heard < 3, q = c ? this.sub.position : g, D = Math.hypot(P.pos.x - q.x, P.pos.z - q.z), y = b(q); if (this.nb) return D < 700 && this.nb < 2 && this.ch > 0 && this.ac <= 0 ? [`聽到潛艦了，再${k('浮標', 'T')}鎖更快`, 'sup'] : [`聽到潛艦，鎖定中 ${pct(this.con)}`]; if (D < 650) return this.ch > 0 ? this.ac > 0 ? ['浮標正在聽'] : [`潛艦就在下面，${k('浮標', 'T')}`, 'sup'] : ['浮標用完了']; return Math.abs(y) > .5 ? [`潛艦在${Math.abs(y) > 2.2 ? '後面' : y > 0 ? '左邊' : '右邊'}，${k('找潛艦', 'Q')}`, 'hard'] : [`往前飛，還差 ${Math.ceil((D - 600) / 100) * 100} 公尺`];
   }
-  label() { return `聲納浮標 剩 ${this.ch}`; } under() { return this.x.G().won ? 0 : 1; }
+  why() { return this.ch <= 0 ? '用完了' : ''; } label() { return `聲納浮標 剩 ${this.ch}`; } under() { return this.x.G().won ? 0 : 1; }
   play(dt) {
     const P = this.x.P().pos; if (this.x.G().won) return; this.k = Math.min(1, this.k + dt / this.m.seconds); const p0 = this.sub.position.clone(), first = !this.go; this.go = 1; this.off.lerp(this.offT, 1 - Math.exp(-.16 * dt)); const p = this.path(this.k).add(this.off); this.sub.position.set(p.x, -1, p.z); if (!first && this.k < .99) { const w = Math.atan2(p0.x - p.x, p0.z - p.z), y = this.sub.rotation.y; this.sub.rotation.y = y + clamp(Math.atan2(Math.sin(w - y), Math.cos(w - y)), -.5 * dt, .5 * dt); } else { const q = this.path(this.k + .01); this.sub.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); }
     this.guard(dt); this.strike(dt); this.torps(dt); if (this.x.G().won) return;

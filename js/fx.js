@@ -68,12 +68,12 @@ export class Tracers {
     this.m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#fff' }), max); this.m.frustumCulled = false; this.m.count = 0; this.m.setColorAt(0, new THREE.Color()); scene.add(this.m); this.o = new THREE.Object3D();
     this.c = [new THREE.Color(6, 3.6, 1.1), new THREE.Color(6, 1.1, .6)];
   }
-  add(pos, vel, own, life = 1.2) { if (this.l.length < this.max) this.l.push({ p: pos.clone(), v: vel.clone(), q: new THREE.Vector3(), own, life }); }
+  add(pos, vel, own, life = 1.2, n = 16) { if (this.l.length < this.max) this.l.push({ p: pos.clone(), v: vel.clone(), q: new THREE.Vector3(), own, life, n }); }
   update(dt, hit) {
     let k = 0; const o = this.o, L = this.l;
     for (const b of L) {
       b.life -= dt; if (b.life <= 0) continue; b.q.copy(b.p); b.p.addScaledVector(b.v, dt); if (hit(b)) continue; L[k] = b;
-      o.position.copy(b.p); o.lookAt(b.q); o.scale.set(1.5, 1.5, 16); o.updateMatrix(); this.m.setMatrixAt(k, o.matrix); this.m.setColorAt(k, this.c[b.own ? 0 : 1]); k++;
+      o.position.copy(b.p); o.lookAt(b.q); o.scale.set(1.5, 1.5, b.n); o.updateMatrix(); this.m.setMatrixAt(k, o.matrix); this.m.setColorAt(k, this.c[b.own ? 0 : 1]); k++;
     }
     L.length = k; this.m.count = k; this.m.instanceMatrix.needsUpdate = true; this.m.instanceColor.needsUpdate = true;
   }

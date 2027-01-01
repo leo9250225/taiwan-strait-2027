@@ -1145,3 +1145,20 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 #aawv{top:calc(env(safe-area-inset-top) + 92px)}#aawv>.m,#aawv>.w{padding:5px 14px 6px}#aawv>.m b,#aawv>.w b{font-size:16px}#aa:has(#aawv:not([hidden]))~#turn,body:has(#aawv:not([hidden])) #turn{display:none}@media(orientation:landscape){#aawv{left:calc(max(14px,env(safe-area-inset-left)));transform:none}#aawv>div{justify-items:start;text-align:left}}
 :is(#cmd,#tri) .dkb .k2:disabled{flex-direction:column!important;gap:0!important}:is(#cmd,#tri) .dkb .k2:disabled small{font-size:11.5px!important;line-height:1.2;color:#a9bac3!important}
 #aawv>.c{display:flex;align-items:baseline;gap:9px;padding:5px 14px 6px}#aawv>.c b{font-size:16px}#endc time{flex:none}
+/* 干擾彈：放在瞄準搖桿上面，左手大拇指按得到。沒有飛彈靠近時是暗的 */
+#aa#aa #aab [data-a=cm]{--c:70px;position:absolute;left:8px;bottom:calc(88px + 34px);width:var(--c);height:var(--c);order:0;font-size:15px;color:#fff;border:0;background:radial-gradient(circle at 50% 30%,#8fd6ff,#1c74c4 72%);box-shadow:inset 0 0 0 2px #cfeaff,0 3px 14px rgba(0,0,0,.4)}
+#aa#aa #aab [data-a=cm][hidden]{display:none}#aa.t #aab [data-a=cm] small{display:none}
+#aa#aa #aab [data-a=cm] em{position:absolute;right:-5px;top:-5px;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#fff;color:#0c1a24;font-size:14px;font-style:normal;font-weight:800}
+#aa#aa #aab [data-a=cm].blk{color:#aebbc3;background:radial-gradient(circle at 50% 28%,#4c5961,#2a343b 70%);box-shadow:none;transform:scale(.88)}#aa#aa #aab [data-a=cm].blk em{background:#8a98a1}
+#aa#aa #aab [data-a=cm].call{background:radial-gradient(circle at 50% 30%,#bfeaff,#1687e0 72%);box-shadow:0 0 0 4px rgba(120,205,255,.55),0 0 26px 6px rgba(60,170,255,.8);transform:scale(1.1)}
+#aa#aa #aab [data-a=cm]>.wy{left:0;transform:none}
+@media(max-height:520px){#aa#aa #aab [data-a=cm]{--c:60px;font-size:13.5px;bottom:calc(84px + 30px)}}
+/* 現在按了也沒用的按鈕：變暗、縮小 */
+#aa#aa #aab [data-a=sk].idle,#aa.t#aa #aab [data-a=next].idle{color:#aebbc3;background:radial-gradient(circle at 50% 28%,#4c5961,#2a343b 70%);box-shadow:none;transform:scale(.88)}
+.blk>.wy:empty{display:none!important}
+/* 有支援鍵（天弓）的時候：不能按的原因寫在按鈕下面，才不會疊到旁邊的按鈕 */
+#btns.su :is([data-a=sup],[data-a=msl]).blk>.wy{left:50%;right:auto;bottom:auto;top:calc(100% + 1px);transform:translateX(-50%);font-size:11px;padding:0 4px;line-height:1.3}
+#btns.su [data-a=msl].blk:not(.slow)>.wy{top:calc(100% - 5px)}
+/* 亮著就是能按：別的按鈕在發光的時候，能用的天弓和專長不跟著變暗 */
+.tc #btns:has(.nw)>:is([data-a=sup],[data-a=skill]):not(.nw):not(.blk):not(.wait):not(.out){filter:none!important}
+#field.t#field #fbtns:has(.nw) [data-a=sk]:not(.nw):not(.blk):not(.cool){filter:none!important}

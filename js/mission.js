@@ -36,7 +36,7 @@ export class Base {
   get left() { return (this.m.jets || 0) - (this.shot || 0); } relief() { if (!this.m.jets) return false; this.shot = (this.shot || 0) + 1; return this.left > 0; }
   arrive() { this.x.banner('外部聯合艦隊介入'); for (let i = 0; i < 3; i++) { const e = this.x.spawn('f', i, i % 2 ? 'fa18e' : 'f35c'); e.m.position.set(3600 + i * 160, 700 + i * 60, -1600 - i * 200); e.yaw = 1.57; } const s = this.x.spawn('s', 1, 'shoup'); s.m.position.set(2900, 0, 900); s.yaw = 1.5; }
   hoursRow() { return ['外部介入', this.hours > 0 ? (this.hours >= 10 ? Math.ceil(this.hours) : this.hours.toFixed(1)) + ' 小時' : '已介入', this.hours < 2]; }
-  marks() { return []; } killed() { } result() { return { Coalition_Response_Hours: Math.ceil(this.hours) }; } won() { return true; } action() { } label() { return ''; }
+  marks() { return []; } killed() { } result() { return { Coalition_Response_Hours: Math.ceil(this.hours) }; } won() { return true; } action() { } why() { return ''; } label() { return ''; }
 }
 
 /* 方案 A：對地打擊 */
@@ -108,6 +108,7 @@ class Clash extends Base {
   awacs() { this.kj = this.add(this.D.aew()); this.x.G().lr = 1.3; } ambush() { const e = this.esc.filter(e => !e.dead)[0]; if (e) { this.x.hurt(e, 999, this.D.ally); } }
   virginia() { const m = FL.buildSub(this.D.sub[0]); this.vs = this.ground(m, v(700, 0, -1300), { n: this.D.sub[1], nat: this.m.blue ? '中國' : '美國', hp: 70, r: 40, pt: 200 }, 6); this.vt = 45; this.x.tip('45 秒內擊沉逼近的核潛艦，否則我方航艦會中魚雷。', 7); }
   action() { if (this.yj <= 0) return this.x.tip(`${this.D.big} 已經用完。`, 2); if (this.yc > 0) return this.x.tip(`${this.D.by}重新裝填，${Math.ceil(this.yc)} 秒。`, 2); this.yj--; this.yc = 14; this.ammo -= this.m.blue ? 0 : 20; const p = v(-330, 30, -260), m = this.x.missile(p, v(0, 1, -.5), true, this.cv, true, this.D.big); Object.assign(m, { hy: 1, dmg: 95, max: 900, life: 20 }); this.x.banner(`${this.D.by}　${this.D.big} 發射`, true); }
+  why() { return this.yj <= 0 ? '用完了' : this.yc > 0 ? `${Math.ceil(this.yc)} 秒` : this.cv.dead ? '沒有目標' : ''; }
   label() { return `${this.D.big} 剩 ${this.yj}${this.yc > 0 ? `　${Math.ceil(this.yc)} 秒` : ''}`; } us() { return Math.max(0, this.cv.hp / 9); }
   tick(dt) {
     if (this.kj) { const a = this.t * .06; this.kj.position.set(Math.cos(a) * 900, 900, 300 + Math.sin(a) * 900); this.kj.rotation.y = Math.PI - a; } this.yc = Math.max(0, this.yc - dt); if (this.x.G().won) return;

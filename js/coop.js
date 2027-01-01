@@ -6,7 +6,7 @@ import { versus, menVs, cards, seg } from './dock.js';
 import { tankN } from './host.js';
 import { CoopView, ROLES, RK, AID, coTotal } from './coop-sim.js';
 import { FieldView } from './field-net.js';
-import { KIT, LV } from './aa-sim.js';
+import { DECOY, KIT, LV } from './aa-sim.js';
 import { JointView, POSTS, POSTN, LAND, NEED4 } from './joint.js';
 import { StreetView, SK } from './street-co.js';
 import { HC } from './street-sim.js';
@@ -129,7 +129,9 @@ export class Coop {
     const V = this.view, N = this.net; if (V.last === undefined) { if ((this.w1 -= dt) <= 0) { this.w1 = 1; N?.send('rdy'); } return false; } if (this.tank || this.war3 || this.str) return true;
     if (this.role && this.role !== this.vr) { V.role = this.vr = this.role; this.aa?.dress(); } const w = JSON.stringify(V.want); this.wt += dt; if (w !== this.lw && this.wt > .12 || this.wt > 1) { this.wt = 0; this.lw = w; N?.send('in', { w: V.want }); } return true;
   }
-  act(a, i) { const V = this.view, v = a === 'sk' ? V.role !== 'msl' ? '' : V.xc > 0 ? 'cool' : V.KS?.k === 'salvo' && V.ammo < 1 ? 'empty' : V.KS?.k === 'salvo' && V.lk < 1 ? 'lock' : 'ok' : V.role === 'msl' && a === 'fire' ? V.ammo < 1 ? 'empty' : V.cd > 0 ? 'reload' : !V.U(i) ? 'none' : V.lk < 1 ? len(V.U(i)) > V.range(V.U(i)) ? 'far' : 'lock' : 'ok' : AID[a] && V.ac[a] > 0 ? 'cd' : a === 'fix' && V.hp >= 100 ? 'full' : a === 'sup' && V.rs === 0 ? 'dry' : a === 'mark' && !V.U(i) ? 'none' : 'ok'; if (v === 'ok') { this.net.send('do', { a, i }); if (a === 'fire') V.cd = V.K.cd; if (a === 'sk') V.xc = V.KS.cd; if (AID[a]) V.ac[a] = AID[a].cd; } return v; }
+  // 這個位子現在是電腦在操作
+  ai(r) { return !this.R?.seats[r]; }
+  act(a, i) { const V = this.view, v = a === 'cm' ? V.role === 'cmd' ? '' : V.cmWhy() || 'ok' : a === 'sk' ? V.role !== 'msl' ? '' : V.xc > 0 ? 'cool' : V.KS?.k === 'salvo' && V.ammo < 1 ? 'empty' : V.KS?.k === 'salvo' && V.lk < 1 ? 'lock' : 'ok' : V.role === 'msl' && a === 'fire' ? V.ammo < 1 ? 'empty' : V.cd > 0 ? 'reload' : !V.U(i) ? 'none' : V.lk < 1 ? len(V.U(i)) > V.range(V.U(i)) ? 'far' : 'lock' : 'ok' : AID[a] && V.ac[a] > 0 ? 'cd' : a === 'fix' && V.hp >= 100 ? 'full' : a === 'sup' && V.rs === 0 ? 'dry' : a === 'mark' && !V.U(i) ? 'none' : 'ok'; if (v === 'ok') { this.net.send('do', { a, i }); if (a === 'fire') V.cd = V.K.cd; if (a === 'sk') V.xc = V.KS.cd; if (a === 'cm') { V.dc--; V.dcd = DECOY.cd; } if (AID[a]) V.ac[a] = AID[a].cd; } return v; }
   who(r) { const s = this.R?.seats[r]; return s === this.id ? '你' : s ? '隊友' : '電腦'; }
   // 在軍艦上，快砲手操作的是方陣砲
   nm(r, w = this.view?.m?.w || this.R?.m?.w) { return this.str && SK.includes(r) ? `${r[1]} 號士兵` : T3.includes(r) ? SIDE3[r].n : this.all4 && T10.includes(r) ? `${TEAM[sideOf(r)][0]}${POSTN[POSTS[r[1] - 1]]}` : T6.includes(r) ? `${TEAM[sideOf(r)][0]} ${r[1]} 號` : r === 'gun' && KIT[w]?.sea ? '方陣砲手' : ROLES[r]?.n || ''; }

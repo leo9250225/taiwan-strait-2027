@@ -20,6 +20,8 @@ const block = (b, t, slow) => { if (!b) return; fb = b; blk = t; let e = b.query
 const km = dkm;
 // d 目標距離、rng 射程、lock 0~1 或 -1、ammo、cd、sol 不用鎖定（主砲）
 const gate = (b, { d, rng, lock = -1, ammo, cd, sol, no, re }) => no ? block(b, no, 1) : ammo < 1 ? block(b, '用完了', 1) : cd > .05 && (!sol || re) ? block(b, re ? '補彈中' : '裝填中') : sol || lock >= 1 ? block(b, '') : d === undefined ? block(b, '沒有目標', 1) : d > rng ? block(b, `太遠 ${km(d)}`, 1) : block(b, lock > 0 ? '鎖定中' : '沒對準');
+// 其他武器按鈕：現在按了沒用就變暗縮小（off），有原因就寫在旁邊
+export const dim = (b, off, t = '') => { if (!b) return; let e = b.querySelector('.wy'); if (!e) b.append(e = Object.assign(document.createElement('strong'), { className: 'wy' })); if (!off) t = ''; if (e.textContent !== t) e.textContent = t; b.classList.toggle('blk', !!off); b.classList.toggle('slow', !!off); };
 export const none = b => { show('', null); block(b, '沒有目標', 1); };
 // 按下去沒發射：按鈕抖一下
 export const nope = () => { if (!fb || !blk) return; fb.classList.remove('nope'); void fb.offsetWidth; fb.classList.add('nope'); };
