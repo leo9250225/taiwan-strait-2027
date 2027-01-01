@@ -73,7 +73,7 @@ export const EZ = {
 // 照真實時間縮短的節奏：鎖定、裝填三級一樣；差在預警幾秒、直升機多快、同一波隔幾秒來一架。分三波，中間有空檔。先用在金門莒光樓試玩
 // 真實的刺針：發射前冷卻約 3～5 秒、換彈約 10 秒內
 export const PACE = {
-  'heli stg': { lock: 2.5, cd: 4, pre: [8, 6, 4], rest: [5, 4, 3], ov: [1, 1, 2], v: [.9, 1.05, 1.25], gap: [3, 2, 1.2], hk: [.5, .5, .47], dmg: [.5, .6, .7], gun: .5, wv: [.25, .35, .4] }
+  'heli stg': { lock: 2.5, cd: 4, pre: [6, 4, 3], rest: [3, 2.5, 2], ov: [1, 1, 1], v: [1.05, 1.2, 1.35], gap: [2.2, 1.6, 1.4], hk: [.62, .68, .85], dmg: [.5, .6, .7], gun: .5, wv: [.25, .35, .4] }
 };
 export const WVN = ['前鋒', '主力', '最後一波'];
 export const sideOfFoe = e => { const a = Math.atan2(e.x, -e.z); return a < -.1 ? '左邊' : a > .1 ? '右邊' : '正前方'; };
@@ -198,9 +198,9 @@ export class AASim {
   missile(m, dt) { const d = len(m), F = m.F, low = this.K.sea || m.k === 'cj10'; let y = low ? (d > 500 ? 26 : 8) : clamp(d * .24, 5, 420); m.y += clamp(y - m.y, -70 * dt - F.spd * .3 * dt, F.spd * .3 * dt); m.yaw = Math.atan2(m.x, m.z) + Math.sin(this.t * 2 + m.id) * (d > 400 ? .16 : 0); m.pitch = low ? 0 : -.2; const v = F.spd * this.L.sp * dt; m.x -= Math.sin(m.yaw) * v; m.z -= Math.cos(m.yaw) * v; if (d < 42) { m.gone = 1; this.hurt((F.dmg || (this.kind === 'fleet' ? 15 : this.K.sea ? 20 : 17)) * this.L.dmg, m); } }
   // 機降直升機：貼著海面進來，直-20 沿路發射火箭；到了跑道上方減速、垂直降落，落地就算突破
   heli(e, dt) {
-    const dx = e.to.x - e.x, dz = e.to.z - e.z, d = Math.hypot(dx, dz), F = e.F, near = d < 14, v = near ? 0 : F.spd * this.fs * (this.P ? this.P.v[this.li] : 1) * clamp(d / 260, .22, 1) * this.rush(e), dodge = this.shots.some(s => s.to === e.id && Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z) < 500); if (dodge && !e.dg) this.ev.push({ t: 'flare', e }); e.dg = dodge;
-    const want = Math.atan2(-dx, -dz) + (d > 420 ? Math.sin(this.t * .7 + e.ph) * (dodge ? .5 : .22) : 0), dy = wrap(want - e.yaw); if (!near) e.yaw += clamp(dy * 1.8, -1, 1) * dt; e.roll += (clamp(dy * 1.4, -.5, .5) - e.roll) * Math.min(1, dt * 3); e.pitch += ((near ? 0 : d < 260 ? .16 : -.12) - e.pitch) * Math.min(1, dt * 2);
-    if (near) { e.x += dx * dt; e.z += dz * dt; } else { e.x -= Math.sin(e.yaw) * v * dt; e.z -= Math.cos(e.yaw) * v * dt; } const y = near ? Math.max(e.to.y, e.y - 9 * dt) : e.to.y + 24 + (e.alt + Math.sin(this.t * .8 + e.ph) * 8 - e.to.y - 24) * clamp((d - 30) / 330, 0, 1); e.y += clamp(y - e.y, -24 * dt, 16 * dt);
+    const dx = e.to.x - e.x, dz = e.to.z - e.z, d = Math.hypot(dx, dz), F = e.F, near = d < 14, v = near ? 0 : F.spd * this.fs * (this.P ? this.P.v[this.li] : 1) * clamp(d / 260, .22, 1) * this.rush(e), q = this.P ? 1 + this.P.v[this.li] : 1, dodge = this.shots.some(s => s.to === e.id && Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z) < 500); if (dodge && !e.dg) this.ev.push({ t: 'flare', e }); e.dg = dodge;
+    const want = Math.atan2(-dx, -dz) + (d > 420 ? Math.sin(this.t * .7 + e.ph) * (dodge ? .5 : .22) : 0), dy = wrap(want - e.yaw); if (!near) e.yaw += clamp(dy * 1.8 * q, -q, q) * dt; e.roll += (clamp(dy * 1.4, -.5, .5) - e.roll) * Math.min(1, dt * 3); e.pitch += ((near ? 0 : d < 260 ? .16 : -.12) - e.pitch) * Math.min(1, dt * 2);
+    if (near) { e.x += dx * dt; e.z += dz * dt; } else { e.x -= Math.sin(e.yaw) * v * dt; e.z -= Math.cos(e.yaw) * v * dt; } const y = near ? Math.max(e.to.y, e.y - 9 * q * dt) : e.to.y + 24 + (e.alt + Math.sin(this.t * .8 + e.ph) * 8 - e.to.y - 24) * clamp((d - 30) / 330, 0, 1); e.y += clamp(y - e.y, -24 * q * dt, 16 * dt);
     e.cd -= dt; const r = len(e); if (e.k === 'z20' && e.cd <= 0 && r < 1250 && r > 420 && this.inb.length <= this.L.inb) { e.cd = 7.5 + this.rnd() * 3; const m = { id: this.id++, k: 'hs70', F: FOE.hs70, hp: 1, x: e.x, y: e.y - 2, z: e.z, roll: 0, st: 'msl', yaw: Math.atan2(e.x, e.z), pitch: 0 }; this.shotsAt = (this.shotsAt || 0) + 1; this.inb.push(m); this.ev.push({ t: 'launch', e, m }); }
     if (near && e.y <= e.to.y + .4) { e.gone = 1; e.y = e.to.y; e.roll = e.pitch = 0; this.leak++; this.note('leak', e, `漏掉第 ${this.leak} 架，${this.missed(e)}`); this.down.push(e); this.ev.push({ t: 'down', e }); }
   }

@@ -93,7 +93,7 @@ export class AA {
   wvUI(dt) {
     const S = this.sim, e = $('aawv'); if (!S.P) return; if (this.wm) { if ((this.wm.t -= dt) <= 0) this.wm = 0; }
     const dots = `<i>${WVN.map((_, i) => `<u class="${i < S.wv ? 'd' : i === S.wv ? 'o' : ''}"></u>`).join('')}</i>`, W = S.wave, by = {}; for (const q of W) { const k = sideOfFoe(q); by[k] = (by[k] || 0) + 1; }
-    const nx = `<b>${WVN[S.wv]} ${W.length} 架</b><span>${Object.entries(by).map(([k, n]) => `${k} ${n} 架`).join('，')}</span>`, h = this.card ? '' : this.wm ? `<div class="${this.wm.k}"><b>${this.wm.a}</b>${this.wm.b ? `<span>${this.wm.b}</span>` : ''}</div>` : S.over ? '' : S.pre > 0 ? `<div class="p">${dots}<small>${S.wv ? `還剩 ${S.left} 架，已放過 ${S.leak} 架` : '雷達發現敵機'}</small>${nx}<em>${Math.ceil(S.pre)} 秒後進入射程</em></div>` : '';
+    const nx = `<b>${WVN[S.wv]} ${W.length} 架</b><span>${Object.entries(by).map(([k, n]) => `${k} ${n} 架`).join('，')}</span>`, h = this.card ? '' : this.wm ? `<div class="${this.wm.k}"><b>${this.wm.a}</b>${this.wm.b ? `<span>${this.wm.b}</span>` : ''}</div>` : S.over ? '' : S.pre > 0 && S.targets.some(q => !q.F.msl && q.wv < S.wv) ? `<div class="p c"><b>${WVN[S.wv]} ${W.length} 架</b><em>${Math.ceil(S.pre)} 秒後進入射程</em></div>` : S.pre > 0 ? `<div class="p">${dots}<small>${S.wv ? `還剩 ${S.left} 架，已放過 ${S.leak} 架` : '雷達發現敵機'}</small>${nx}<em>${Math.ceil(S.pre)} 秒後進入射程</em></div>` : '';
     if (this.wh !== h) { this.wh = h; e.innerHTML = h; e.hidden = !h; if (S.pre > 0 && S.pre <= 3.05) this.x.snd.tone(760, .08, .07); }
   }
   // 關鍵時刻：漏掉的每一架，贏的話再加上守住的那一刻
