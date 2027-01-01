@@ -5,7 +5,7 @@ import { pausePage } from './pause.js';
 import * as THREE from 'three';
 import { AASim, KIT, LV, GUN, realKm } from './aa-sim.js';
 import { kmText, reach } from './reach.js';
-import { endCard, endHide } from './endcard.js';
+import { endCard, endHide, endSay } from './endcard.js';
 import { buildUnit } from './field-models.js';
 import { gunMount } from './armor.js';
 import { M } from './aircraft.js';
@@ -50,7 +50,7 @@ export class AA {
   }
   // 多人防空：依崗位換按鈕
   dress() { const co = this.c.co, r = co?.vr || ''; $('aa').dataset.r = r; $('aacrew').hidden = !co; $('aacrew').innerHTML = ''; $('aad').hidden = r !== 'cmd'; $('aab').querySelector('[data-a=fire] b').textContent = r === 'cmd' ? '標記' : '發射'; if (!co) return; co.aa = this; const B = $('aab'); B.querySelector('[data-a=gun]').hidden = r !== 'gun'; B.querySelector('[data-a=fire]').hidden = r === 'gun'; B.querySelector('[data-a=sk]').hidden = r !== 'msl'; B.querySelector('[data-a=fire] span').textContent = r === 'cmd' ? '交給隊友' : this.K.n; $('aac').querySelector('img').src = `img/u_${r === 'gun' && !this.K.sea ? 'gdf' : PIC[this.c.w]}.webp`; $('aac').querySelector('b').textContent = this.K.sea ? this.K.ship : r === 'gun' ? this.K.gunN : this.K.n; this.arm(); }
-  stop() { this.over = 0; this.paused = false; this.f.on = false; this.reset(); this.own = null; $('aa').hidden = $('aap').hidden = true; this.x.leave(); }
+  stop() { this.over = 0; this.card = null; endHide(); this.paused = false; this.f.on = false; this.reset(); this.own = null; $('aa').hidden = $('aap').hidden = true; this.x.leave(); }
   // 開打前選難度：總數一樣，差在一次衝過來幾架、隊友幫多少。記住上次選的
   brief() {
     const S = this.sim, k = this.c.kind, K = this.K, u = { bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', n = { air: '敵機', drone: this.c.cj ? '長劍-10' : '無人機', heli: '直升機', bm: '東風-16', fleet: '敵艦' }[k];
@@ -129,8 +129,8 @@ export class AA {
     return `${T ? '時間到。' : ''}${all}，${r.leak ? `有 ${r.leak} ${u}${v}${T ? rest : ''}` : `還有 ${n} ${u}${hit}`}，最多只能放過 ${S.allow} ${u}`;
   }
   banner() { const S = this.sim, r = this.result(), k = this.c.kind, u = { bm: '枚', fleet: '艘', drone: this.c.cj ? '枚' : '架' }[k] || '架', h = r.dead ? this.K.sea ? '軍艦重創，退出戰場' : `${this.my}被毀` : k === 'air' ? r.win ? this.c.co && !this.K.sea ? '守住了，敵機退走' : '敵機退走了' : r.why === 'time' ? '沒守住，敵機還在' : '已撤出' : k === 'heli' ? r.why === 'quit' ? '已撤出' : r.win ? '守住了' : '沒守住' : k === 'fleet' ? r.why === 'quit' ? '已撤出' : this.K.sup ? r.jams ? '護衛艦雷達被壓制' : '沒有壓制成功' : !r.left ? '登陸艦隊全數擊沉' : r.win ? '登陸艦隊潰散' : '登陸艦隊還在前進' : r.win ? '守住了' : '沒守住'; const got = `${this.K.sup ? '壓制' : { bm: '攔下', fleet: '擊沉' }[k] || '擊落'}`, rows = [[got, `${this.K.sup ? r.jams : r.kills} ${u}`], ...(r.left ? [['還剩', `${r.left} ${u}`]] : []), ...(this.K.only || this.c.co ? [] : [[`用掉${this.K.uav ? '' : '飛彈'}`, `${r.used} ${this.K.uav ? this.K.sea ? '艘' : '架' : '枚'}`]])];
-    if (this.c.co && !this.c.co.loc || r.why === 'quit') { $('aae').innerHTML = `<b class="${r.win ? 'w' : 'l'}">${h}</b><span>${this.why(r, u)}</span>`; $('aae').hidden = false; } else { this.over = 1.1; this.card = { win: r.win, head: k === 'air' && r.win && !r.left ? '敵機全部擊落' : h, why: k === 'air' && r.win && !r.left ? '天空清空了，沒有漏掉任何一架' : this.why(r, u), rows, ...(this.c.co && { btn: '繼續' }) }; } this.x.snd.tone(r.win ? 660 : 220, .35, .1, 'sine'); }
-  finish() { if (this.card) { const c = this.card; this.card = null; this.over = 1e9; return endCard(c, () => { if (this.over) this.finish(); }); } endHide(); const r = this.result(), d = this.c.done; this.over = 0; this.f.on = false; this.reset(); this.own = null; $('aa').hidden = true; this.x.leave(); d(r); }
+    if (r.why === 'quit') { $('aae').innerHTML = `<b class="${r.win ? 'w' : 'l'}">${h}</b><span>${this.why(r, u)}</span>`; $('aae').hidden = false; } else { const co = this.c.co; if (co) rows.push(...co.score(this.sim)); this.over = 1e9; this.card = { win: r.win, head: k === 'air' && r.win && !r.left ? '敵機全部擊落' : h, why: k === 'air' && r.win && !r.left ? '天空清空了，沒有漏掉任何一架' : this.why(r, u), rows, ...(this.c.co && { btn: '繼續', wait: co.loc ? 20 : 12 }) }; endSay(this.card, () => this.f.on === 'aa' && this.card && this.finish()); } this.x.snd.tone(r.win ? 660 : 220, .35, .1, 'sine'); }
+  finish() { if (this.card) { const c = this.card; this.card = null; this.over = 1e9; if (!this.c.co?.late) return endCard(c, () => { if (this.over) this.finish(); }); } endHide(); const r = this.result(), d = this.c.done; this.over = 0; this.f.on = false; this.reset(); this.own = null; $('aa').hidden = true; this.x.leave(); d(r); }
   /* ---------- 3D ---------- */
   // 渡輪當登陸艦用、長劍-10 走無人機的航線：規則相同，換名字和模型
   alias(e) { if (e.al) return; e.al = 1; const y = this.c.v?.[e.vi]?.y; if (y === 'ferry' && e.k === 'l071') { e.fer = 1; e.F = { ...e.F, n: '滾裝渡輪' }; } if (this.c.cj && e.k === 'drone') { e.cj = 1; e.F = { ...e.F, n: '長劍-10', u: '枚' }; } }

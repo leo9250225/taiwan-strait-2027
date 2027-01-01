@@ -1,4 +1,5 @@
 // 多人連線：開房間、選位子、開打。戰況由遊戲伺服器計算（server/），網頁只送操作、照資料畫
+import { endGo } from './endcard.js';
 import { pill } from './guide.js';
 import { Net, LocalNet } from './net.js';
 import { versus, menVs, cards, seg } from './dock.js';
@@ -10,7 +11,7 @@ import { JointView, POSTS, POSTN, LAND, NEED4 } from './joint.js';
 import { StreetView, SK } from './street-co.js';
 import { HC } from './street-sim.js';
 import { CITY } from './street-map.js';
-import { TOWN, isTown, nextTown, VER, PLACE, BATTLE, T6, T10, JMAP, PLANES, JETS, ROUNDS, MANY, grow, more, fieldCfg, NATS, PLAYS, MAPS, blueOf, seatOk, hostOk, jetsOf, isVs, seatsOf, sideOf, can, mission as check } from './rules.js';
+import { TOWN, isTown, nextTown, VER, PLACE, BATTLE, T6, T10, JMAP, PLANES, JETS, ROUNDS, TOP, FAR, MANY, grow, more, fieldCfg, NATS, PLAYS, MAPS, blueOf, seatOk, hostOk, jetsOf, isVs, seatsOf, sideOf, can, mission as check } from './rules.js';
 import { lever, bindLever, getLevel, setLevel } from './lever.js';
 import { PIC } from './aa.js';
 import { T3, SIDE3, campOf } from './tri.js';
@@ -79,8 +80,8 @@ export class Coop {
   }
   // 自己打巷戰：用主線同一套單人規則，隊友由電腦操作
   alone() {
-    const R = this.R, up = grow(R), c = { city: R.city, lv: R.lv, n: 15 + up.rd * MANY, jav: +(R.city === 'dadao') }; this.e.hidden = true;
-    this.o.play({ ...c, street: 1, pick: 1 + R.ch, where: CITY[c.city].n, h: 12, done: r => { if (!this.R) return; this.e.hidden = false; if (getLevel() !== c.lv) this.net.send('set', { a: 'lv', v: getLevel() }); if (r) { this.last = { str: 1, win: r.win, k: [r.kills - (r.mk || 0)], mk: r.mk || 0, c: c.city, rd: up.rd }; if (r.win) { const k = nextTown(c.city); this.rg = ''; this.keep(k); this.net.send('set', { a: 'city', v: k }); if (R.ch) this.net.send('set', { a: 'rd', v: (up.rd + 1) % ROUNDS }); } } this.draw(); } });
+    const R = this.R, up = grow(R), rd = R.rd, c = { city: R.city, lv: R.lv, n: 15 + up.rd * MANY, jav: +(R.city === 'dadao') }; this.e.hidden = true;
+    this.o.play({ ...c, street: 1, pick: 1 + R.ch, where: CITY[c.city].n, h: 12, done: r => { if (!this.R) return; this.e.hidden = false; if (getLevel() !== c.lv) this.net.send('set', { a: 'lv', v: getLevel() }); if (r) { this.last = { str: 1, win: r.win, k: [r.kills - (r.mk || 0)], mk: r.mk || 0, c: c.city, rd }; if (r.win && R.ch === 2) this.best(rd + 1); if (r.win) { const k = nextTown(c.city); this.rg = ''; this.keep(k); this.net.send('set', { a: 'city', v: k }); if (R.ch) this.net.send('set', { a: 'rd', v: R.ch === 2 ? Math.min(rd + 1, FAR - 1) : (rd + 1) % ROUNDS }); } } this.draw(); } });
   }
   // 記住下一個要守的地方，下次開房間從那裡開始
   keep(k) { try { localStorage.setItem('fs_town', k); } catch { } }
@@ -101,15 +102,16 @@ export class Coop {
     if (m.k === 'used' && this.making) return this.making < 5 ? this.open(this.making) : this.fail('請再試一次'); if (m.k === 'full') return this.shut('房間滿了'); if (m.k === 'old') return this.shut('版本不同，請重新整理網頁'); if (m.k === 'idle') return this.shut('太久沒開打，房間已關閉'); if (m.k === 'dup') return this.shut('已在另一個分頁進入這個房間');
     // 離開太久房間被收掉：房主用同一個房號重開，其他人回到入口
     if (m.k === 'none') { if (this.host && !this.view) { this.R = null; this.making = 1; return this.hi(); } return this.shut(this.R ? '房間已關閉' : '找不到這個房間，請確認房號'); }
-    if (m.k === 'rm' && m.R) { const r = m.R, had = this.R, bt = Object.hasOwn(BATTLE, r.bt) ? r.bt : 'land', map = Object.hasOwn(JMAP, r.map) ? r.map : 'west', S = r.seats || {}; if (!LV[r.lv] || !PLACE[r.site]) return; this.R = { host: r.host, seats: Object.fromEntries(seatsOf(bt, map).map(k => [k, typeof S[k] === 'string' ? S[k] : ''])), lv: r.lv, ch: r.ch ? 1 : 0, rd: Math.min(ROUNDS - 1, Math.max(0, +r.rd || 0)), site: r.site, st: r.st === 'play' ? 'play' : 'lobby', m: mission(r.m), bt, map, nat: NATS.includes(r.nat) ? r.nat : 'TW', city: isTown(r.city) ? r.city : 'raohe', story: r.story ? 1 : 0, gid: +r.gid || 0, n: +r.n || 1 }; this.making = 0; if (!had && this.m && this.host) this.net.send('mi', { m: this.m, st: 1 }); else if (!had && this.host && r.st !== 'play') { const f = this.pf, set = (a, v) => v !== undefined && v !== '' && this.net.send('set', { a, v }); if (!this.m) set('nat', this.o.side?.()); if (f.bt) set('bt', f.bt); set('map', f.map); set('ch', f.ch); set('rd', f.rd); set('site', f.site); set('city', this.town); } else if (this.host && !r.story) { const { bt, map, ch, rd, site } = this.R; this.pf = { bt, map, ch, rd, site }; } if (had && had.host !== this.id && this.host) this.msg = '房主離開了，現在由你當房主'; return this.begin() || this.draw(); }
+    if (m.k === 'rm' && m.R) { const r = m.R, had = this.R, bt = Object.hasOwn(BATTLE, r.bt) ? r.bt : 'land', map = Object.hasOwn(JMAP, r.map) ? r.map : 'west', S = r.seats || {}; if (!LV[r.lv] || !PLACE[r.site]) return; this.R = { host: r.host, seats: Object.fromEntries(seatsOf(bt, map).map(k => [k, typeof S[k] === 'string' ? S[k] : ''])), lv: r.lv, ch: [0, 1, 2].includes(r.ch) ? r.ch : 0, rd: Math.min(r.ch === 2 ? FAR - 1 : ROUNDS - 1, Math.max(0, +r.rd || 0)), site: r.site, st: r.st === 'play' ? 'play' : 'lobby', m: mission(r.m), bt, map, nat: NATS.includes(r.nat) ? r.nat : 'TW', city: isTown(r.city) ? r.city : 'raohe', story: r.story ? 1 : 0, gid: +r.gid || 0, n: +r.n || 1 }; this.making = 0; if (!had && this.m && this.host) this.net.send('mi', { m: this.m, st: 1 }); else if (!had && this.host && r.st !== 'play') { const f = this.pf, set = (a, v) => v !== undefined && v !== '' && this.net.send('set', { a, v }); if (!this.m) set('nat', this.o.side?.()); if (f.bt) set('bt', f.bt); set('map', f.map); set('ch', f.ch); set('rd', f.rd); set('site', f.site); set('city', this.town); } else if (this.host && !r.story) { const { bt, map, ch, rd, site } = this.R; this.pf = { bt, map, ch, rd, site }; } if (had && had.host !== this.id && this.host) this.msg = '房主離開了，現在由你當房主'; if (this.late) endGo(); return this.begin() || this.draw(); }
     if (m.k === 'tr' && this.war3) return this.tri.take(m.d); if (m.k === 'off' && this.view) { this.toast = `${this.nm(m.r)}離線，電腦接手`; const fv = this.tank || this.war3 || this.str; if (fv) this.o.tip?.(this.toast); this.toast = fv ? '' : this.toast; } if (m.k === 's' && this.view && m.g === this.vg) this.view.take(m.d);
   }
   // 房間沒了：主線的房主要把這一場收尾，其他人回入口
-  shut(msg) { const V = this.view; if (V && this.str) { const p = this.pl; if (p) { this.view = null; this.leave(); this.o.stop(1); return p.c.done(null); } this.o.stop(); return this.fail(msg); } if (V && this.pl) { V.over = { why: 'quit', win: false }; V.ev.push({ t: 'over' }); this.net.close(); this.end0 = msg; return; } if (V) this.o.stop(); this.fail(msg); }
+  shut(msg) { const V = this.view; if (V && this.str) { const p = this.pl; if (p) { this.view = null; this.leave(); this.o.stop(1); return p.c.done(null); } this.o.stop(); return this.fail(msg); } if (V && this.pl) { if (V.over) { this.net.close(); this.end0 = msg; return; } V.over = { why: 'quit', win: false }; V.ev.push({ t: 'over' }); this.net.close(); this.end0 = msg; return; } if (V) this.o.stop(); this.fail(msg); }
   beat() { if (!this.net || this.R) return; if (!this.net.ok && this.bad > ON || Date.now() - this.t0 > 12e3) this.lost(); }
   /* ---------- 開打 ---------- */
   begin() { const R = this.R; if (this.war3 && R.st === 'play' && this.role) { this.last = null; this.e.hidden = true; this.tri.open(); return true; } if (R.st !== 'play' || !this.role || this.view || this.done === R.gid) return false; this.fight(); return true; }
   fight() {
+    this.w0 = this.R.rd;
     const R = this.R, role = this.vr = this.role; this.vg = R.gid; this.w1 = this.wt = 0; this.lw = ''; this.e.hidden = true; this.say = '';
     const up = this.up = grow(R); if (this.tank) { const side = sideOf(role); const air = this.air, ST = seatsOf(R.bt, R.map), lv = ST.some(r => r[0] === 'b' && R.seats[r]) && ST.some(r => r[0] === 'r' && R.seats[r]) ? 'mid' : R.lv; this.view = new (this.all4 ? JointView : FieldView)(fieldCfg(R.bt, lv, null, R.map, up), this.id, side, (k, d) => this.net?.send(k, d)); return this.o.play({ where: air ? '台灣海峽' : this.all4 && R.map !== 'west' ? JMAP[R.map] : '西部海岸', ...(air && { dog: [jetsOf(up.nat).BLUE[0], JETS.RED[0]] }), co: this, side, view: this.view, done: win => win === null ? this.quit() : this.end({ win }) }); }
     if (this.str) { this.vc = R.city; const c = { city: R.city, lv: R.lv, n: 15 + up.rd * MANY, jav: R.m ? R.m.jav : +(R.city === 'dadao') }; this.view = new StreetView({ ...c, seats: SK.filter(r => R.seats[r]) }, role, (k, d) => this.net?.send(k, d)); return this.o.play({ ...c, street: 1, where: CITY[R.city].n, co: this, view: this.view, map: this.pl ? 1 : 0, h: this.pl?.c.h, done: r => { if (!r) return this.quit(); this.end(r); } }, !!this.pl); }
@@ -140,7 +142,15 @@ export class Coop {
   tag(e, on) { const V = this.view, m = e.id === V.mk.a || e.id === V.mk.g, km = (len(e) / 1000).toFixed(1); if (V.role === 'msl' || !on) return null; return `<b>${e.F.n}</b> ${km} km<br>${V.role === 'gun' ? on === 2 ? len(e) > 1100 ? '太遠' : V.lk < 1 ? '沒瞄準' : V.ag && !V.hot ? '射擊中' : '可以開砲' : '' : m ? '已標記' : V.kind === 'fleet' ? e.F.msl ? '標記給方陣砲' : '標記給飛彈手' : V.kind !== 'air' ? '標記給隊友' : e.F.msl || e.k === 'drone' ? '標記給快砲手' : '標記給飛彈手'}`; }
   // 主線的房主撤出：結束這一場；其他人撤出：離開房間
   quit() { if (this.pl && this.view && this.str && this.net?.ok) { const V = this.view, p = this.pl; this.pl = this.m = null; this.view = null; this.leave(); return p.c.done(null); } if (this.pl && this.view && this.net?.ok) return this.net.send('quit'); if (this.pl && this.view) return this.shut('連線中斷'); const me = this.loc; this.o.stop(); this.leave(); if (me) this.again(); else this.show(); }
+  // 結束卡上的成績：你和其他位子各打下多少
+  score(V) {
+    if (V.st && V.role) return RK.filter(r => r !== 'cmd').map(r => [`${this.nm(r)}${r === V.role ? '（你）' : ''}`, V.st[r]]).concat(V.role === 'cmd' ? [['你支援', `${V.st.cmd} 次`]] : []);
+    if (V.players?.local) { const v = this.air ? '擊落' : '擊毀'; return [[`你${v}`, V.players.local.k], ...(V.left ? [['藍軍剩', `${V.left.BLUE} 架`], ['紅軍剩', `${V.left.RED} 架`]] : [['藍軍' + v, V.kills.BLUE], ['紅軍' + v, V.kills.RED]])]; } return [];
+  }
+  // 房主已經開了下一場
+  get late() { return !this.loc && this.R?.st === 'play' && this.R.gid !== this.vg; }
   end(r) {
+    if (this.str && !this.pl && r.win && this.R?.ch === 2) this.best(this.w0 + 1);
     this.done = this.vg; const V = this.view, p = this.pl; this.last = this.str ? { str: 1, win: r.win, k: r.k, mk: r.mk, c: this.vc } : V instanceof FieldView ? { tank: 1, left: V.team && V.left, win: r.win, k: V.players.local.k, kills: V.kills, why: V.over?.why } : { ...r, st: { ...V.st }, kn: V.kind, w: V.w }; this.view = null; this.last.rd = this.up?.rd || 0; this.rg = '';
     if (p) { const back = V.tale?.() || {}, m = this.end0; this.pl = this.m = null; if (m) { this.end0 = ''; this.leave(); } return p.c.done({ ...r, ...back }); } if (this.str && !p && r.win && this.host) this.keep(nextTown(this.vc)); if (!this.begin()) this.show();
   }
@@ -159,7 +169,7 @@ export class Coop {
     const M = R.m, im = r => r === 'gun' && M && KIT[M.w].sea ? `img/u_${R.nat === 'US' ? 'burke' : 'tuo'}.webp` : r === 'msl' && M ? `img/u_${PIC[M.w]}.webp` : ROLES[r].im, job = { msl: '鎖定後發射', gun: M && M.kind !== 'air' ? `打近的${M.kind === 'fleet' ? '飛彈' : UNIT[M.kind]}` : '打下近的敵人', cmd: '搶修、補彈' }; return cards(RK.map(r => ({ a: 'seat', v: r, im: im(r), n: this.nm(r), d: job[r], on: R.seats[r] === this.id, no: off(r), me: this.who2(r) })), 'st3');
   }
   // 第幾場有多少敵人
-  foeN(rd, n = this.count) { const R = this.R, L = Object.entries(R.seats).filter(([, id]) => id).map(q => sideOf(q[0])), b = L.filter(f => f === 'BLUE').length, r = L.length - b; return this.str ? Math.round(HC[R.lv][0] * (15 + rd * MANY) / 15) : this.air ? PLANES + rd : this.all4 ? 14 + rd * 2 : R.bt === 'tank' ? r && !b ? 16 + rd : tankN(b, r, R.lv, rd) : coTotal(more(R.m, rd), n, rd); }
+  foeN(rd, n = this.count) { const R = this.R, L = Object.entries(R.seats).filter(([, id]) => id).map(q => sideOf(q[0])), b = L.filter(f => f === 'BLUE').length, r = L.length - b; return this.str ? Math.round(HC[R.lv][0] * (15 + Math.min(rd, TOP) * MANY) / 15) : this.air ? PLANES + rd : this.all4 ? 14 + rd * 2 : R.bt === 'tank' ? r && !b ? 16 + rd : tankN(b, r, R.lv, rd) : coTotal(more(R.m, rd), n, rd); }
   foes() {
     const R = this.R, M = R.m, n = this.count, rd = grow(R).rd, red = this.tank && sideOf(this.role) === 'RED', N = this.foeN(rd), V = (a, b) => red ? versus(['藍軍', ...b.slice(1)], ['紅軍', ...a.slice(1)]) : versus(a, b);
     if (this.str) return menVs(N, Math.round(HC[R.lv][1] * (15 + rd * MANY) / 15), 6, HC[R.lv][2]); if (this.war3) return this.role === 'CN' ? versus(['台灣、美國', 2, '方', '聯手防守'], ['紅軍', 1, '方', '你指揮']) : versus(['紅軍', 1, '方', '渡海進攻'], ['台灣、美國', 2, '方', '聯手防守']);
@@ -176,10 +186,17 @@ export class Coop {
   // 只打一場，或連續打五場，敵軍一場比一場多
   chain() {
     const R = this.R, H = this.host && R.st !== 'play'; if (R.story || this.war3) return ''; const two = this.tank && ['BLUE', 'RED'].every(f => seatsOf(R.bt, R.map).some(r => sideOf(r) === f && R.seats[r])); if (two) return ''; const u = this.str ? '人' : this.air || this.all4 ? '架' : R.bt === 'tank' ? '輛' : un(R.m?.kind);
-    return `${seg([['data-a="ch" data-v="1"', `連續打 ${ROUNDS} 場`, R.ch, !H], ['data-a="ch" data-v="0"', '只打一場', !R.ch, !H]])}${R.ch ? `<div class="rds" role="group" aria-label="第幾場">${Array.from({ length: ROUNDS }, (_, i) => `<button data-a="rd" data-v="${i}" class="${i < R.rd ? 'ok' : ''}" aria-pressed="${i === R.rd}"${H ? '' : ' disabled'}><small>第 ${i + 1} 場</small><b>${this.foeN(i)}<em>${u}</em></b></button>`).join('')}</div>` : ''}`;
+    if (this.str) { const P = [['data-a="ch" data-v="1"', '連守五場', R.ch === 1, !H], ['data-a="ch" data-v="2"', '奮戰到底', R.ch === 2, !H]], far = this.far; if (R.ch === 2) return `${seg(P)}<div class="rdl"><span>守住就接著打，敵兵越來越多<br>${far ? `最遠守住<b>第 ${far} 場</b>` : '看你能守到第幾場'}</span>${R.rd && H ? '<button data-a="rd" data-v="0">從第 1 場</button>' : ''}</div>`; if (R.ch === 1) return `${seg(P)}${this.five(H, u)}`; }
+    return `${seg([['data-a="ch" data-v="1"', `連續打 ${ROUNDS} 場`, R.ch, !H], ['data-a="ch" data-v="0"', '只打一場', !R.ch, !H]])}${R.ch ? this.five(H, u) : ''}`;
+  }
+  // 奮戰到底：這支手機最遠守住第幾場
+  get far() { try { return +localStorage.getItem('fs_far') || 0; } catch { return 0; } }
+  best(n) { if (n > this.far) try { localStorage.setItem('fs_far', n); } catch { } }
+  five(H, u) {
+    const R = this.R; return `<div class="rds" role="group" aria-label="第幾場">${Array.from({ length: ROUNDS }, (_, i) => `<button data-a="rd" data-v="${i}" class="${i < R.rd ? 'ok' : ''}" aria-pressed="${i === R.rd}"${H ? '' : ' disabled'}><small>第 ${i + 1} 場</small><b>${this.foeN(i)}<em>${u}</em></b></button>`).join('')}</div>`;
   }
   result() {
-    const L = this.last, R = this.R; if (!L) return ''; const cut = L.st ? Math.max(0, L.st.msl + L.st.gun - L.kills) : 0, all = R.ch && L.win && L.rd === ROUNDS - 1 && !R.story ? `<b>${ROUNDS} 場全部守住</b><br>` : '';
+    const L = this.last, R = this.R; if (!L) return ''; const cut = L.st ? Math.max(0, L.st.msl + L.st.gun - L.kills) : 0, all = R.ch === 1 && L.win && L.rd === ROUNDS - 1 && !R.story ? `<b>${ROUNDS} 場全部守住</b><br>` : '';
     if (L.str) return `<p class="xl ${L.win ? 'w' : ''}">${all}${CITY[L.c].n}${L.win ? '守住了' : '失守'}<br>${this.loc ? `你打倒 ${L.k[0]}` : SK.map((q, i) => R.seats[q] || L.k[i] ? `${this.nm(q)} ${L.k[i]}` : '').filter(Boolean).join('，')}，電腦隊友 ${L.mk}</p>`;
     if (L.tank) return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '你這一方獲勝' : '對方獲勝'}　${L.why}<br>你${L.left ? '擊落' : '擊毀'} ${L.k}，${L.left ? `剩下藍軍 ${L.left.BLUE} 架，紅軍 ${L.left.RED} 架` : `藍軍擊毀 ${L.kills.BLUE}，紅軍擊毀 ${L.kills.RED}`}</p>`;
     return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '守住了' : L.dead ? '陣地被毀' : L.kn === 'fleet' ? '登陸艦還在' : '敵機還在'}　${L.kn === 'fleet' ? '擊沉' : '擊落'} ${L.kills} ${un(L.kn)}${cut && !(R.story && L.leak !== undefined && L.kn !== 'air') ? `，攔下飛彈 ${cut} 枚` : ''}<br>飛彈手 ${L.st.msl}，${this.nm('gun', L.w)} ${L.st.gun}，指揮手支援 ${L.st.cmd} 次</p>`;

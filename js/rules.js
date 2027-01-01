@@ -4,7 +4,7 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 24, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const VER = 25, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
 export const PLACE = { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' };
 // 自由開房可以選的戰鬥
 export const BATTLE = { land: { n: '地對空' }, sea: { n: '艦對空', m: { w: 'hs2', kind: 'air', j16: 6, j20: 1, ammo: 48, sea: 'ocean_d', where: '台灣海峽' } }, ship: { n: '艦對艦', m: { w: 'tuoS', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), ammo: 24, sea: 'ocean_d', where: '台灣海峽' } }, tank: { n: '戰車對戰' }, air: { n: '空對空' }, all: { n: '海陸空' }, street: { n: '巷戰' }, tri: { n: '三方戰略' } };
@@ -22,7 +22,9 @@ export const blueOf = R => R.nat === 'US' || R.bt === 'all' && R.map === 'oki' ?
 // 軍艦的兩種戰鬥，美軍用伯克級
 export const natM = (bt, nat) => { const m = BATTLE[bt].m; return m && nat === 'US' ? { ...m, w: bt === 'sea' ? 'sm2u' : 'sm6u' } : m; };
 // 連續打：共 ROUNDS 場，守住就進下一場，敵軍一場比一場多。rd 第幾場（0 開始）、f 哪一方加兵。兩邊都有真人就不加，人數要公平
-export const ROUNDS = 5, MANY = 2, grow = R => { const S = Object.entries(R.seats).filter(([, id]) => id).map(([r]) => sideOf(r)), b = S.includes('BLUE'), r = S.includes('RED'); return { rd: R.ch && !R.story && R.bt !== 'tri' && !(isVs(R.bt) && b && r) ? R.rd : 0, nat: isVs(R.bt) ? blueOf(R) : 'TW', f: isVs(R.bt) && r && !b ? 'BLUE' : 'RED' }; };
+// ch：0 只打一場、1 連打 ROUNDS 場、2 巷戰一路打下去，加兵加到第 TOP 場為止
+export const TOP = 20, FAR = 99, chOf = (bt, v) => bt === 'street' ? v === 2 ? 2 : 1 : v ? 1 : 0;
+export const ROUNDS = 5, MANY = 2, grow = R => { const S = Object.entries(R.seats).filter(([, id]) => id).map(([r]) => sideOf(r)), b = S.includes('BLUE'), r = S.includes('RED'); return { rd: R.ch && !R.story && R.bt !== 'tri' && !(isVs(R.bt) && b && r) ? Math.min(R.rd, TOP) : 0, nat: isVs(R.bt) ? blueOf(R) : 'TW', f: isVs(R.bt) && r && !b ? 'BLUE' : 'RED' }; };
 // 敵人變多時，每一個的火力稍微收一點，最後一場才有機會贏
 export const EASE = { air: .86, all: .93 };
 // 軍艦的兩種戰鬥：每場多幾架、幾艘，飛彈也多補一些
