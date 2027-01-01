@@ -19,6 +19,8 @@ export class Mirror {
   }
   // 小窗位置：直式與橫式手機放左上（資訊欄下方），電腦放正上方
   rect(under, left = 14, big) { const W = innerWidth, H = innerHeight, t = W < H, s = H < 520; let w = t ? Math.min(190, W * .49) : s ? 150 : 300, h = Math.round(w * .52); if (big) { w = t ? Math.min(240, W * .61) : s ? 220 : 420; h = Math.round(s ? Math.max(84, Math.min(122, H - 140 - under)) : w * .53); } return t || s ? [left, under, w, h] : [(W - w) / 2, 92, w, h]; }
+  // 左上角的小框：戰車近照和後方敵機共用，位置、大小都一樣
+  small(top, left = 12) { const W = innerWidth, H = innerHeight, w = H < 520 ? Math.min(100, W * .13) : W < H ? Math.min(113, W * .36) : 150; return [left, top, Math.round(w), Math.round(w * .6)]; }
   // span 畫面要裝下多高（公尺的一半）；瞄準鏡用小的數字，敵車才夠大
   set(scene, from, to, rect, span = 15, lift = 2) { const d = from.distanceTo(to), f = to.clone().sub(from).normalize(), c = this.cam; c.position.copy(from).addScaledVector(f, Math.min(12, d * .3)); c.position.y += lift; c.up.set(0, 1, 0); c.lookAt(to); c.fov = clamp(2 * Math.atan(span / d) * 57.3, span < 15 ? .5 : 7, 50); c.aspect = rect[2] / rect[3]; c.updateProjectionMatrix(); if (!this.q) this.n = 0; this.q = { scene, rect }; }
   // 另一個場景的小窗（水下）：鏡頭照給的放
