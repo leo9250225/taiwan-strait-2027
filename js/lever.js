@@ -3,6 +3,8 @@ import { LV } from './aa-sim.js';
 const K = Object.keys(LV);
 // 全遊戲共用上次選的難度
 export const getLevel = () => { try { const v = localStorage.getItem('fs_lv'); return LV[v] ? v : 'easy'; } catch { return 'easy'; } }, setLevel = v => { try { localStorage.setItem('fs_lv', v); } catch { } };
+// 巷戰連輸幾場：滿兩場就問要不要降一級，回傳低一級的難度；贏了歸零
+export const slump = win => { let n = 0; try { n = win ? 0 : (+localStorage.getItem('fs_ls') || 0) + 1; localStorage.setItem('fs_ls', n); } catch { } const i = K.indexOf(getLevel()); return n > 1 && i > 0 ? { n, k: K[i - 1], to: LV[K[i - 1]].n, at: LV[K[i]].n } : null; }, calm = () => { try { localStorage.setItem('fs_ls', 0); } catch { } };
 const at = (e, i) => e.style.setProperty('--v', i / (K.length - 1));
 export const lever = (lv, { h = 0, off = 0 } = {}) => `<div class="lvr${h ? ' h' : ''}${off ? ' off' : ''}" role="slider" aria-label="難度" aria-valuemin="0" aria-valuemax="${K.length - 1}" aria-valuenow="${K.indexOf(lv)}" aria-valuetext="${LV[lv].n}" ${off ? 'aria-disabled="true"' : 'tabindex="0"'} style="--v:${K.indexOf(lv) / (K.length - 1)}">${K.map((k, i) => `<span data-l="${k}" style="--i:${i / (K.length - 1)}">${LV[k].n}</span>`).join('')}<i><b>${LV[lv].n}</b></i></div>`;
 // 戰前頁面上的難度：全遊戲同一款油門拉桿

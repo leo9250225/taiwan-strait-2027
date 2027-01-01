@@ -80,7 +80,7 @@ export class Coop {
   // 自己打巷戰：用主線同一套單人規則，隊友由電腦操作
   alone() {
     const R = this.R, up = grow(R), c = { city: R.city, lv: R.lv, n: 15 + up.rd * MANY, jav: +(R.city === 'dadao') }; this.e.hidden = true;
-    this.o.play({ ...c, street: 1, pick: 1 + R.ch, where: CITY[c.city].n, h: 12, done: r => { if (!this.R) return; this.e.hidden = false; if (r) { this.last = { str: 1, win: r.win, k: [r.kills - (r.mk || 0)], mk: r.mk || 0, c: c.city, rd: up.rd }; if (r.win) { const k = nextTown(c.city); this.rg = ''; this.keep(k); this.net.send('set', { a: 'city', v: k }); if (R.ch) this.net.send('set', { a: 'rd', v: (up.rd + 1) % ROUNDS }); } } this.draw(); } });
+    this.o.play({ ...c, street: 1, pick: 1 + R.ch, where: CITY[c.city].n, h: 12, done: r => { if (!this.R) return; this.e.hidden = false; if (getLevel() !== c.lv) this.net.send('set', { a: 'lv', v: getLevel() }); if (r) { this.last = { str: 1, win: r.win, k: [r.kills - (r.mk || 0)], mk: r.mk || 0, c: c.city, rd: up.rd }; if (r.win) { const k = nextTown(c.city); this.rg = ''; this.keep(k); this.net.send('set', { a: 'city', v: k }); if (R.ch) this.net.send('set', { a: 'rd', v: (up.rd + 1) % ROUNDS }); } } this.draw(); } });
   }
   // 記住下一個要守的地方，下次開房間從那裡開始
   keep(k) { try { localStorage.setItem('fs_town', k); } catch { } }

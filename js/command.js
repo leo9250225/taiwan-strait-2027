@@ -172,7 +172,7 @@ this.setSide('TW');
   }
   sky() { const h = this.war.clock.h, k = this.K.sky; return h === 12 ? k === 'ocean' ? 'ocean_d' : k : h === 0 ? k + '_n' : k === 'ocean' ? k : k + '_d'; }
   // 從 3D 戰場淡回地圖，鏡頭由戰區拉遠
-  show(p) { this.active = true; $('cmd').hidden = false; this.mode('rise', 1100); this.size(); Object.assign(this, this.look(p, 2.4)); this.fix(); this.after(); }
+  show(p) { if (this.war && this.war.s.lv !== getLevel()) this.war.level(getLevel()); this.active = true; $('cmd').hidden = false; this.mode('rise', 1100); this.size(); Object.assign(this, this.look(p, 2.4)); this.fix(); this.after(); }
   after() { const auto = this.war.autoRun(); this.save(); const f = this.war.s; if (f.phase === 'event') return this.nextEvent(); if (f.pend && !f.over) return this.ace(); if (f.phase === 'battle') return this.next(); if (f.phase === 'land') { this.rep = null; this.ui(); this.size(); this.glide(f.what === 'oki' ? this.okiLook() : f.what === 'front' ? this.frLook() : this.look(BIG[bigOf(f)].p, this.wide ? 1.12 : 1.5)); this.o.snd.tone(240, .4, .12); return; } this.rep = 0; if (auto) { this.rep = this.up = 1; this.uk = this.upKey(); } this.size(); this.ui(); this.size(); this.glide(this.home(), 1.5); if (this.war.s.over) this.finale(); }
   next() { const b = this.war.open(); if (!b) return this.after(); if (this.C.hog) return this.raise(b); this.ui(); this.size(); this.glide(this.look(b.z, this.wide ? 1.35 : 1.5)); this.o.snd.tone(300, .3, .12); }
   // 交給 3D 空戰的資料
