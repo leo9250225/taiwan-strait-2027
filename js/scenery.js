@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { photoTex } from './photo.js';
 const AVG = { wall1: [.294, .25, .206], wall2: [.191, .264, .289], brick: [.434, .199, .123], roof: [.408, .156, .089], fab: [.599, .604, .569], grass: [.209, .139, .079], sand: [.285, .225, .199], paint: [.111, .115, .063], steel: [.269, .326, .367], skin: [.384, .429, .443], apron: [.36, .33, .3], basalt: [.13, .11, .09] };
-const ON = {}, on = k => ON[k] ||= (() => { const u = { value: 0 }; photoTex(`img/m/${k}.webp`, 1).wait.then(v => u.value = v); return u; })();
+const pU = k => k.startsWith('c_') ? `img/c/${k.slice(2)}.webp` : `img/m/${k}.webp`, ON = {}, on = k => ON[k] ||= (() => { const u = { value: 0 }; photoTex(pU(k), 1).wait.then(v => u.value = v); return u; })();
 const v3 = a => `vec3(${a.map(q => q.toFixed(3)).join(',')})`;
 // 在著色器裡取得照片：回傳宣告；用法 pT_wall1(uv) 是照片顏色，pK_wall1 是載好了沒（0 或 1）
-export const photo = (s, ...ks) => ks.map(k => { s.uniforms['pS_' + k] = { value: photoTex(`img/m/${k}.webp`, 1) }; s.uniforms['pK_' + k] = on(k); return `uniform sampler2D pS_${k};uniform float pK_${k};vec3 pT_${k}(vec2 q){return texture2D(pS_${k},q).rgb;}vec3 pD_${k}(vec2 q){return texture2D(pS_${k},q).rgb/${v3(AVG[k])};}\n`; }).join('');
+export const photo = (s, ...ks) => ks.map(k => { s.uniforms['pS_' + k] = { value: photoTex(pU(k), 1) }; s.uniforms['pK_' + k] = on(k); return `uniform sampler2D pS_${k};uniform float pK_${k};vec3 pT_${k}(vec2 q){return texture2D(pS_${k},q).rgb;}vec3 pD_${k}(vec2 q){return texture2D(pS_${k},q).rgb/${v3(AVG[k] || [.3, .3, .3])};}\n`; }).join('');
 // 把照片的紋理疊到原本顏色上（保留塗裝顏色）
 export function detail(m, k, uv, amt = .8) { const f = m.onBeforeCompile, g = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { f?.call(m, s, r); const d = photo(s, k); s.fragmentShader = s.fragmentShader.replace('void main() {', d + 'void main() {').replace('#include <roughnessmap_fragment>', `diffuseColor.rgb*=mix(vec3(1.),pD_${k}(${uv}),pK_${k}*${amt.toFixed(2)});\n#include <roughnessmap_fragment>`); }; m.customProgramCacheKey = () => g() + 'ph' + k; return m; }
 

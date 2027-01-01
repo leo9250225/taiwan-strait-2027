@@ -2,7 +2,7 @@
 // 距離為遊戲壓縮過的比例（實際約 3.5 公里），城市建築只是場景，不是目標。-x 為南、-z 為起飛方向。
 import * as THREE from 'three';
 import * as A from './aircraft.js';
-import { cityMat, buildTower101, ridge, fbm } from './world.js';
+import { cityMat, buildTower101, ridge, fbm, roofs } from './world.js';
 import { f16v } from './extra.js';
 import { jetliner } from './air.js';
 const { M, at, box, cyl, prim, merge, mesh } = A, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -44,7 +44,7 @@ export function buildSongshan(touch) {
   for (let i = 0; i < 40; i++) add(-452 - (i % 2) * 34, 330 - i * 28, 24, 38 + R() * 20, 20 + R() * 8, ['#a9b0aa', '#b7b5ab', '#989f9c'][i % 3]); // 機場旁的住宅大樓
   // 南山廣場一帶的高樓群
   add(T.x - 190, T.z - 60, 46, 212, 40, '#5f6f78', .1); add(T.x + 40, T.z + 215, 62, 118, 54, '#aab0ad'); add(T.x - 40, T.z + 160, 44, 96, 44, '#8b9aa0'); add(T.x + 190, T.z - 120, 54, 142, 46, '#8d9aa0'); add(T.x - 260, T.z + 110, 50, 150, 44, '#a89f92');
-  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cityMat(4.2, 3.6), B.length), o = new THREE.Object3D(); B.forEach((b, i) => { o.position.set(b[0], H - 1, b[1]); o.rotation.y = b[6]; o.scale.set(b[2], b[3] + 1, b[4]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color(b[5]).multiplyScalar(.85)); }); im.frustumCulled = false; r.add(im);
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cityMat(4.2, 3.6), B.length), o = new THREE.Object3D(); B.forEach((b, i) => { o.position.set(b[0], H - 1, b[1]); o.rotation.y = b[6]; o.scale.set(b[2], b[3] + 1, b[4]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color(b[5]).multiplyScalar(.85)); }); im.frustumCulled = false; r.add(im); r.add(roofs(B.map((b, i) => [b[0], H + b[3], b[1], b[2], b[4], (i * .618) % 1, b[6]])));
   const nan = new THREE.Mesh(new THREE.CylinderGeometry(24, 39, 268, 4, 1).rotateY(Math.PI / 4), cityMat(3.4, 4, undefined, 'glass')); nan.material.color.set('#4a5c66'); nan.position.set(T.x - 120, H + 134, T.z + 95); nan.scale.z = .8; r.add(nan);
   const tw = buildTower101(); tw.position.copy(T); tw.rotation.y = .35; r.add(tw); r.tower = tw;
   // 四獸山與盆地周圍的山

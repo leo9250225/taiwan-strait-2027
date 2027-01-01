@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { sides } from './photo-side.js';
 import { at, box, cyl, ball, cone, prim } from './aircraft.js';
-import { put, skin, bush, car, rng, turbine, basalt, village, airliner } from './sites.js';
+import { pan, cont, put, skin, bush, car, rng, turbine, basalt, village, airliner } from './sites.js';
 import { strip, road } from './coast.js';
 import { sheet } from './taipei.js';
 import { buildUnit } from './field-models.js';
@@ -75,7 +75,7 @@ export function tport({ h, y: y0, touch }) {
   const E = [[96, 70], [108, -250], [150, -330], [300, -372], [1400, -372], [1400, 70]]; const FC = []; put(g, [poly(E, 34, '#a6a59c', top)], skin('apron')); for (let i = 0; i < 4; i++) { const [a, b] = E[i], [p, q] = E[i + 1]; Q.push(bar([a, top + .5, b], [p, top + .5, q], 2, '#d9b13a', 1.3), bar([a - 1, top - 3, b], [p - 1, top - 3, q], 3, '#878478', 9)); }
   for (const [x, z, a, l, c, b] of [[78, -40, PI / 2 + .04, 150, '#7f2f28', 23], [84, -196, PI / 2 + .04, 130, '#27496b', 21], [250, -398, .14, 150, '#2b5a4c', 23]]) bulker(FC, at(x, S, z, 0, a), l); sides(g, 'cargo', FC);
   const crane = (x, z, a, c) => { const m = (...q) => mul(at(x, top, z, 0, a), ...q); for (const p of both) for (const q of both) Q.push(box(1.8, 42, 1.8, c, m(p * 9, 21, q * 11))); for (const q of both) Q.push(box(20, 2.2, 2.2, c, m(0, 30, q * 11)), box(3, 3.2, 92, c, m(q * 5, 43, -24))); Q.push(box(12, 6, 12, '#e8e8e2', m(0, 48, 12)), box(1.6, 24, 1.6, c, m(-5, 55, -8)), box(1.6, 24, 1.6, c, m(5, 55, -8)), box(12, 1.6, 1.6, c, m(0, 67, -8)), bar([0, 67, -8], [0, 45, -66], .7, c).applyMatrix4(m(0, 0, 0)), bar([0, 67, -8], [0, 45, 20], .7, c).applyMatrix4(m(0, 0, 0)), box(6, 4, 5, '#dfe2de', m(0, 40, -40))); }; for (const [x, z, a, c] of [[124, -20, PI / 2, '#2c6fae'], [126, -76, PI / 2, '#2c6fae'], [130, -180, PI / 2, '#d8552e'], [330, -352, 0, '#d8552e'], [410, -352, 0, '#2c6fae']]) crane(x, z, a, c);
-  for (let i = 0; i < 260; i++) Q.push(box(12, 2.6, 2.5, ['#2f6f9c', '#b8472f', '#d0a02c', '#3f7a4d', '#d7d8d2', '#7a3f6a'][R() * 6 | 0], at(172 + (i % 13) * 13, top + 1.4 + ((i / 130 | 0) + (i % 3 ? 0 : 0)) * 2.7, 30 - (Math.floor(i / 13) % 10) * 7 - (Math.floor(i / 13) % 10 > 4 ? 14 : 0))));
+  for (let i = 0; i < 260; i++) Q.push(cont(12, 2.6, 2.5, ['#2f6f9c', '#b8472f', '#d0a02c', '#3f7a4d', '#d7d8d2', '#7a3f6a'][R() * 6 | 0], at(172 + (i % 13) * 13, top + 1.4 + ((i / 130 | 0) + (i % 3 ? 0 : 0)) * 2.7, 30 - (Math.floor(i / 13) % 10) * 7 - (Math.floor(i / 13) % 10 > 4 ? 14 : 0))));
   { const X = 190, Z = -250; for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) Q.push(cyl(9.4, 9.4, 44, r ? '#dcd9ce' : '#e6e3d8', at(X + i * 18.6, top + 22, Z + r * 18.6), 20)); Q.push(box(134, 8, 14, '#cfccc0', at(X + 56, top + 48, Z + 9)), box(18, 74, 20, '#d9d6ca', at(X - 20, top + 37, Z + 9)), box(18.4, 3, 20.4, '#4f7f9c', at(X - 20, top + 70, Z + 9)), bar([X - 20, top + 60, Z], [118, top + 26, -216], 3, '#8fa0a6', 3.4)); for (let y = 10; y < 70; y += 9) Q.push(box(5, 3, 20.6, '#3b4d55', at(X - 20, top + y, Z + 9))); for (let i = 0; i < 6; i++) Q.push(cyl(13, 13, 12, '#e9eae5', at(X + 180 + i * 30, top + 6, Z - 30), 24), cone(13.2, 2.4, '#cfd2cc', at(X + 180 + i * 30, top + 13, Z - 30), 24)); }
   // 左岸：遠處火力電廠，四根紅白煙囪與圓頂煤倉
   Q.push(poly([[-1500, 70], [-520, 70], [-470, -90], [-520, -700], [-1500, -900]], 34, '#8f9a78', top)); stacks(Q, -900, top, -560, .82); for (let i = 0; i < 3; i++) Q.push(prim(new THREE.SphereGeometry(44, 24, 10, 0, PI * 2, 0, PI / 2).scale(1, .7, 1), '#dfe3e0', at(-640, top - 1, -240 - i * 100)));

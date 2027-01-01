@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sides, railGeo, railMat } from './photo-side.js';
 import { at, box, cyl, ball, cone, prim } from './aircraft.js';
 import { pillboxes, casuarinas } from './photo-beach.js';
-import { put, skin, bush, car, rng, village, lit } from './sites.js';
+import { pan, cont, put, skin, bush, car, rng, village, lit } from './sites.js';
 import { strip, road } from './coast.js';
 import { pods } from './hualien.js';
 import { mole, beacon, poly } from './west.js';
@@ -40,7 +40,7 @@ export function mport({ y: y0, touch }) {
   for (const [x, z] of [[106, -20], [106, -80], [110, -130], [136, -190], [180, -222], [250, -230], [330, -242], [430, -256]]) lamp(x, z); for (const [x, z] of [[-140, 40], [-210, -60], [-300, -84], [-400, -84]]) lamp(x, z);
   for (const [x, z, a, c] of [[128, -96, .1, '#3d5a72'], [130, -84, .1, '#c9ccc8'], [150, -210, 0, '#8f2f28'], [166, -210, 0, '#d5d8d8']]) Q.push(...car(x, top + .7, z, a, c)); for (let i = 0; i < 18; i++) Q.push(cyl(1.2 + R(), 1.6 + R(), .9 + R() * .8, ['#2f6a5a', '#38668a', '#8a5a34'][i3(R)], at(112 + R() * 14, top + .5, -10 - R() * 170), 9));
   // 港邊石屋：黃光小窗、灰瓦
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const x = 286 + i * 24 + R() * 5, z = -150 + r * 44 + R() * 6, w = 14 + R() * 5, d = 11, H = 8 + R() * 5, m = (...a) => mul(at(x, top + r * 5, z, 0, (R() - .5) * .1), ...a), M = m(0, 0, 0); ST.push(box(w, H + 14, d, ['#d8b67c', '#c4a26c', '#b8935f'][i3(R)], mul(M, 0, H / 2 - 7, 0))); RF.push(prim(new THREE.CylinderGeometry(.18, .7071, 1, 4).rotateY(PI / 4).scale(w + 1.6, 3.6, d + 1.6), '#4a4a48', mul(M, 0, H + 1.8, 0))); for (const s of both) for (const q of [2.6, 6.2]) if (q < H - 1) (R() < .6 ? L : Q).push(box(1.5, 1.7, .3, '#fff', mul(M, s * w * .26, q, -d / 2 - .1))); }
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const x = 286 + i * 24 + R() * 5, z = -150 + r * 44 + R() * 6, w = 14 + R() * 5, d = 11, H = 8 + R() * 5, m = (...a) => mul(at(x, top + r * 5, z, 0, (R() - .5) * .1), ...a), M = m(0, 0, 0); { const V = [.01, .05, .99, .86], c = R() * 8 | 0; ST.push(pan(w, H, d, 'mat', { f: [c, 1, 1, V], s: [(c + 5) % 8, 1, 1, V], b: [(c + 2) % 8, 1, 1, V] }, mul(M, 0, H / 2, 0)), box(w, 14, d, '#8a7c66', mul(M, 0, -7, 0))); } RF.push(prim(new THREE.CylinderGeometry(.18, .7071, 1, 4).rotateY(PI / 4).scale(w + 1.6, 3.6, d + 1.6), '#4a4a48', mul(M, 0, H + 1.8, 0))); }
   // 渡輪靠岸、漁船成排
   sides(g, 'ferry', [[at(64, S, -196, 0, PI / 2 + .12), 92]]);
   { const F = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) if (R() > .12) F.push([at(-108 + i * 24 + r * 7 + R() * 2, S, -92 - r * 27, 0, (R() > .3 ? 0 : PI) + (R() - .5) * .07), 18 + R() * 4]); F.push([at(-60, S, -300, 0, .5), 21], [at(30, S, -420, 0, 2.8), 21]); sides(g, 'boat', F); }

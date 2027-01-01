@@ -10,17 +10,28 @@ const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); retur
 
 // 城市建築外牆：窗格與少數亮燈
 export function cityMat(sx, sy, o = { roughness: .55, metalness: .25 }, kind = 'mix') {
-  const m = new THREE.MeshStandardMaterial(o); sx = sx.toFixed(2); sy = sy.toFixed(2);
+  const m = new THREE.MeshStandardMaterial(o), gl = kind === 'glass' || kind === 'jade'; sx = sx.toFixed(2); sy = sy.toFixed(2); m.city = !gl;
   m.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;varying float bK;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 bq=vec4(position,1.);\n#ifdef USE_INSTANCING\nbq=instanceMatrix*bq;\n#endif\nbW=(modelMatrix*bq).xyz;bN=normal;vec3 bo=modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\nbo+=instanceMatrix[3].xyz;\n#endif\nbK=fract(sin(dot(floor(bo.xz),vec2(12.98,78.23)))*4375.85);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN;varying float bK;float bG=0.;' + photo(s, 'wall1', 'wall2') + 'float bh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}').replace('#include <color_fragment>', `#include <color_fragment>
+      // bL：這面牆上的位置（橫向比例、寬幾公尺、離地幾公尺）；bH：這棟多高。一整塊的方塊由 put() 事先寫好 aB
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 bW,bN,bL;varying vec2 bR;varying float bK,bH;${gl ? '' : 'attribute vec4 aB;'}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 bq=vec4(position,1.);\n#ifdef USE_INSTANCING\nbq=instanceMatrix*bq;\n#endif\nbW=(modelMatrix*bq).xyz;bN=normal;vec3 bo=modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\nbo+=instanceMatrix[3].xyz;\n#endif\nbK=fract(sin(dot(floor(bo.xz),vec2(12.98,78.23)))*4375.85);bL=vec3(-1.,0.,bW.y);bR=bW.xz/17.;bH=0.;
+#ifdef USE_INSTANCING
+{vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));float X=step(.5,abs(normal.x));bL=vec3(mix(position.x,position.z,X)+.5,mix(sc.x,sc.z,X),position.y*sc.y);bR=position.xz+.5;bH=sc.y;}
+#endif
+${gl ? '' : 'if(aB.z>0.){bK=aB.x;bL=vec3(-1.,0.,position.y-aB.y);bH=aB.z;}'}`);
+      const wall = gl ? `float gl=1.;vec2 pq=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/34.+bK*7.3;vec3 pc=pT_wall2(pq*vec2(1.,.93))*1.25;${kind === 'jade' ? 'pc=mix(vec3(.04,.19,.165),vec3(.36,.62,.55),clamp(dot(pc,vec3(.3,.5,.2))*1.5,0.,1.));pc*=.72+.36*step(.3,fract(bW.y/4.2));' : ''}float pk=pK_wall2;`
+        : `float tl=bH>0.?step(30.,bH):step(.62,bK);vec2 cs=mix(vec2(9.,9.9),vec2(14.,26.),tl);float ce=floor(fract(bK*37.7)*8.)+tl*8.;vec2 p=vec2(bL.x<0.?(abs(bN.x)>abs(bN.z)?bW.z:bW.x)/cs.x:bL.x*max(1.,floor(bL.y/cs.x+.5)),bL.z/cs.y),e=fract(p)*.984+.008;vec3 pc=bPick(pS_c_wall,vec2(e.x,1.-(ce+1.-e.y)/16.),dFdx(p)*vec2(1.,.0625),dFdy(p)*vec2(1.,.0625),vec2(1.-(ce+.5)/16.,16.))*1.22*mix(vec3(.84,.9,.96),vec3(1.1,1.03,.95),fract(bK*9.7));float pk=pK_c_wall;`;
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 bW,bN,bL;varying vec2 bR;varying float bK,bH;float bG=0.;' + photo(s, ...(gl ? ['wall2'] : ['c_wall', 'c_roof'])) + 'vec3 bPick(sampler2D t,vec2 u,vec2 a,vec2 b,vec2 m){vec2 z=vec2(1.,m.y);float l=max(dot(a*z,a*z),dot(b*z,b*z));return l>.3?textureLod(t,vec2(.5,m.x),9.).rgb:textureLod(t,u,clamp(8.6+.5*log2(max(l,1e-9)),0.,8.)).rgb;}float bh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}').replace('#include <color_fragment>', `#include <color_fragment>
         if(abs(bN.y)<.7){vec2 q=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/vec2(${sx},${sy});vec2 f=fract(q),w=fwidth(q);float a=smoothstep(.14,.2,f.x)*smoothstep(.14,.2,1.-f.x)*smoothstep(.22,.3,f.y)*smoothstep(.1,.16,1.-f.y);a=mix(a,.5,smoothstep(.25,.7,max(w.x,w.y)));float r=bh(floor(q));bG=a*step(.965,r)*(1.-smoothstep(.3,.8,w.x));diffuseColor.rgb*=mix(1.,.34+r*.3,a)*(.6+.4*smoothstep(0.,60.,bW.y));
-        // 載好照片後改貼真的外牆：老公寓或玻璃帷幕，每棟顏色略不同
-        float gl=${kind === 'glass' || kind === 'jade' ? '1.' : kind === 'home' ? '0.' : 'step(.62,bK)'};vec2 pq=vec2(abs(bN.x)>abs(bN.z)?bW.z:bW.x,bW.y)/${kind === 'home' ? '30.' : '34.'}+bK*7.3;vec3 pc=gl>.5?pT_wall2(pq*vec2(1.,.93))*1.25:pT_wall1(pq)*1.5*mix(vec3(.82,.88,.95),vec3(1.12,1.04,.94),fract(bK*9.7));${kind === 'jade' ? 'pc=mix(vec3(.04,.19,.165),vec3(.36,.62,.55),clamp(dot(pc,vec3(.3,.5,.2))*1.5,0.,1.));pc*=.72+.36*step(.3,fract(bW.y/4.2));' : ''}pc*=.72+.28*smoothstep(0.,40.,bW.y);float pk=min(pK_wall1,pK_wall2);diffuseColor.rgb=mix(diffuseColor.rgb,pc,pk);bG*=1.-pk;}else diffuseColor.rgb*=.62;`)
+        // 載好照片後改貼真的外牆：矮的是老公寓、高的是大樓，每棟挑不同一格
+        ${wall}pc*=.74+.26*smoothstep(0.,26.,${gl ? 'bW.y' : 'bL.z'});diffuseColor.rgb=mix(diffuseColor.rgb,pc,pk);bG*=1.-pk;}else{diffuseColor.rgb*=.62;${gl ? '' : 'if(bN.y>.7){vec2 e=fract(bR)*.984+.008;float ce=floor(fract(bK*53.1)*8.);diffuseColor.rgb=mix(diffuseColor.rgb,bPick(pS_c_roof,vec2(e.x,1.-(ce+1.-e.y)/8.),dFdx(bR)*vec2(1.,.125),dFdy(bR)*vec2(1.,.125),vec2(1.-(ce+.5)/8.,8.))*.95,pK_c_roof);}'}}`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.5,.85,.4)*bG*.9;');
   };
   m.customProgramCacheKey = () => 'city' + sx + sy + kind; return m;
 }
+// 一棟一塊的方塊併起來之前，先記下每棟的編號、底和高，外牆才會各不相同
+export function cityTag(a) { for (const g of a) { g.computeBoundingBox(); const b = g.boundingBox, n = g.attributes.position.count, v = new Float32Array(n * 4), k = Math.abs(Math.sin((b.min.x + b.max.x) * 6.49 + (b.min.z + b.max.z) * 39.1) * 4375.85) % 1, h = b.max.y - b.min.y; for (let i = 0; i < n; i++) v.set([k, b.min.y, h, 1], i * 4); g.setAttribute('aB', new THREE.BufferAttribute(v, 4)); } return a; }
+// 屋頂上的樓梯間、水塔、鐵皮加蓋：輪廓才不會都是平的。B：[x, 頂, z, 寬, 深, 亂數, 轉角]
+export function roofs(B) { const L = []; B.forEach(([x, y, z, w, d, k, a = 0], i) => { const c = Math.cos(a), s = Math.sin(a), P = (u, v) => [x + (u * c + v * s) * 1, z + (v * c - u * s) * 1], f = n => (k * n * 97.3) % 1; let p = P((f(1.3) - .5) * w * .45, (f(2.1) - .5) * d * .45); L.push([p[0], y, p[1], Math.min(7, w * .24 + 1), 3 + f(3.7) * 2.4, Math.min(6, d * .22 + 1), a, ['#b5b1a8', '#9c9a95', '#c2beb4'][i % 3]]); if (f(4.9) < .55) { p = P((f(5.3) - .5) * w * .5, (f(6.1) - .5) * d * .5); L.push([p[0], y, p[1], Math.min(13, w * (.3 + f(7.7) * .25)), 2.4, Math.min(10, d * (.3 + f(8.3) * .3)), a, ['#5f8577', '#7f9aa5', '#8d5347', '#8d9690'][i % 4]]); } for (let j = 0; j < 2; j++) { p = P((f(9.1 + j) - .5) * w * .8, (f(10.7 + j) - .5) * d * .8); L.push([p[0], y, p[1], 1.9, 2.6, 1.9, a, '#c9d0d2']); } }); const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshStandardMaterial({ roughness: .8 }), L.length), o = new THREE.Object3D(), C = new THREE.Color(); L.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.rotation.y = q[6]; o.scale.set(q[3], q[4], q[5]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, C.set(q[7]).multiplyScalar(.7)); }); m.frustumCulled = false; return m; }
 // 台北 101：八段式，高約 508 公尺
 export function buildTower101() {
   // 照空拍照片：深綠玻璃、下寬上窄的基座、八節往外斜的斗、四角內凹、每節上緣有白色如意、基座頂的圓形古錢、階梯狀塔頂。1 單位 1 公尺，高約 508 公尺
@@ -103,7 +114,11 @@ export class World {
     const g = new THREE.PlaneGeometry(w, d, nx, nz_); g.rotateX(-Math.PI / 2); g.translate(x0, 0, z0); const p = g.attributes.position, c = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) p.setY(i, hf(p.getX(i), p.getZ(i))); g.computeVertexNormals(); const n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) { const k = colf(p.getX(i), p.getY(i), p.getZ(i), n.getY(i)); c.set(k, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0 })); this.g.add(m); return m;
+    const M = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0 }), city = !this.cfg.geo; M.customProgramCacheKey = () => 'land' + city;
+    // 山貼樹林的空拍、市區平地貼街道的空拍；暗暗的夜晚照原本的亮度
+    M.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlW=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 lW;' + photo(s, ...(city ? ['c_forest', 'c_ground'] : ['c_forest']))).replace('#include <color_fragment>', `#include <color_fragment>
+      {vec3 c=diffuseColor.rgb;float gr=smoothstep(.06,.3,(c.g-max(c.r,c.b))/max(c.g,.01));float l=dot(c,vec3(.3,.5,.2));${city ? 'float fl=(1.-smoothstep(28.,42.,lW.y))*smoothstep(-2.,1.,lW.y)*pK_c_ground;' : 'float fl=0.;'}if(gr>.01&&fl<.98&&lW.y>-1.){vec3 f=mix(texture2D(pS_c_forest,lW.xz/vec2(190.,95.)).rgb,texture2D(pS_c_forest,lW.zx/vec2(610.,305.)).rgb,.4);c=mix(c,f*(l*6.+.35),gr*pK_c_forest*.92);}${city ? 'if(fl>.01)c=mix(c,texture2D(pS_c_ground,lW.xz/vec2(230.,130.)).rgb*1.1,fl);' : ''}diffuseColor.rgb=c;}`); };
+    const m = new THREE.Mesh(g, M); m.renderOrder = .5; this.g.add(m); return m;
   }
   sea() {
     const list = [{ x: 900, z: -4700, r: 1500, h: 1050, v: 1 }, { x: -2900, z: -3300, r: 760, h: 300 }, { x: 3500, z: -2700, r: 820, h: 360 }, { x: -4200, z: -6200, r: 1200, h: 520 }, { x: 4300, z: -6600, r: 1000, h: 430 }, { x: -1500, z: -7600, r: 700, h: 260 }, { x: 2600, z: 2600, r: 640, h: 230 }];
@@ -187,7 +202,7 @@ export class World {
       grid.set(key(x, z), h + 5);
     }
     B.forEach(put); const mat = cityMat(4.2, 3.9);
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), mat, B.length), o = new THREE.Object3D(), pal = ['#a7a59f', '#8f949a', '#b8b2a5', '#77808a', '#9c8f84', '#c1c3c2']; B.forEach((b, i) => { o.position.set(b[0], 2, b[2]); o.scale.set(b[3], b[1], b[4]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color(pal[b[5] * 6 | 0]).multiplyScalar(.62 + b[5] * .3)); }); im.frustumCulled = false; this.g.add(im);
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), mat, B.length), o = new THREE.Object3D(), pal = ['#a7a59f', '#8f949a', '#b8b2a5', '#77808a', '#9c8f84', '#c1c3c2']; B.forEach((b, i) => { o.position.set(b[0], 2, b[2]); o.scale.set(b[3], b[1], b[4]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color(pal[b[5] * 6 | 0]).multiplyScalar(.62 + b[5] * .3)); }); im.frustumCulled = false; this.g.add(im); this.g.add(roofs(B.map(b => [b[0], b[1] + 2, b[2], b[3], b[4], b[5]])));
     const tg = buildTower101(); tg.position.copy(T); this.g.add(tg); this.trim = tg.trim;
     for (const [x, z, w, h] of [[-1500, -3300, 62, 1150], [-750, -4300, 46, 1300], [1500, -3500, 120, 1500], [1980, -3150, 74, 950], [2700, -4500, 58, 1100], [-3100, -4700, 56, 1200], [-150, -5600, 46, 1100], [3600, -3600, 50, 950], [-3900, -3300, 60, 1050]]) { let b = Math.max(this.bh(x, z), 8); this.column(x, b - 8, z, w, h); }
     this.islands = []; this.places = [['台北 101', 420, 540, -3750], ['松山機場', 500, 90, -2950], ['淡水河', -2290, 60, -2900]];

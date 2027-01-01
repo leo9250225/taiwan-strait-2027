@@ -1128,3 +1128,5 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 
 #wkm{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 104px);width:104px;height:104px;pointer-events:none;display:none}#st.wk #wkm{display:block}#st.wk[data-m=end] #wkm{display:none}#stm .wkd{position:absolute;left:50%;top:50%;width:190px;height:190px;pointer-events:none}#stm .wkd::before{content:"";position:absolute;left:50%;top:0;width:54px;height:16px;margin-left:-27px;background:#ff3b22;clip-path:polygon(50% 0,100% 100%,50% 62%,0 100%);filter:drop-shadow(0 0 4px #000)}
 @media(max-height:520px){#wkm{width:88px;height:88px;top:calc(max(10px,env(safe-area-inset-top)) + 50px);right:calc(max(12px,env(safe-area-inset-right)) + 92px)}}
+
+@media(max-aspect-ratio:1/1){#st.wk #stp{top:calc(max(10px,env(safe-area-inset-top)) + 218px)}}
