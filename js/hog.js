@@ -55,7 +55,7 @@ export const Hog = {
   // 軍艦在現場就能打；不在現場可以調過來，每艘船每回合只能換一次海域
   ship(t, k) { const u = this.s.units[k]; return u.n > 0 && t.k !== 'bm' && (u.at === t.z || u.mv !== this.s.turn && !(this.s.battles || []).some(b => b.z === u.at && b.st === 'open' && b !== t)); },
   sail(t, w) { const W = ARMS[w]; if (W.src !== 'unit') return; const u = this.s.units[W.u]; if (u.at !== t.z) { u.at = t.z; u.mv = this.s.turn; u.fat = Math.min(4, u.fat + 1); } },
-  count(t) { return t.k === 'fleet' ? t.v.filter(v => v.hp > 0).length : t.k ? t.n : t.j16 + t.j20; },
+  count(t) { return t.k === 'fleet' ? t.v.filter(v => v.hp > 0 && !v.in).length : t.k ? t.n : t.j16 + t.j20; },
   salvo(t, w, q) { const W = ARMS[w], n = this.count(t), want = W.fix ? W.fix[q] : W.src === 'unit' ? Math.ceil(this.s.units[W.u].n * W.each * [.5, 1, 1.6][q]) : Math.ceil(n * W.per[q]); return Math.min(want, this.stock(w, t.z)); },
   pk(t, w) { const W = ARMS[w], k = t.k || 'air'; let p = W.pk[k] * (DOCPK[this.s.doc]?.(w, k) || 1) * (k === 'fleet' && this.s.amb ? 1.2 : 1); if (k === 'fleet' && W.dmg) p *= 1 - Math.max(0, t.v.filter(v => v.t === 'e' && v.hp > 0).length - t.sup) * .1; if (k === 'fleet') p *= 1 - this.s.fl.guide * .05; if (this.s.aid?.done.intel) p *= 1.1; if (this.has('rec')) p *= 1.08; p *= PKL[this.s.lv]; return clamp(p, .05, .95); },
   // 期望戰果，浮窗直接顯示
@@ -66,7 +66,7 @@ export const Hog = {
     const W = ARMS[w], n = this.salvo(t, w, q), out = { w, n, hit: 0, sunk: 0, back: 0 }; if (n < 1) return null; this.sail(t, w); const risk = this.risk(t, w), p = this.pk(t, w); this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n;
     for (let i = 0; i < n; i++) {
       if (!this.count(t)) break; if (this.rnd() >= p) continue; out.hit++;
-      if (t.k === 'fleet') { if (!W.dmg) { t.sup++; continue; } const A = t.v.filter(v => v.hp > 0), L = A.filter(v => v.t === 'l'); if (W.lo && !L.length) break; const v = L.length && (W.lo || this.rnd() < .7) ? L[Math.floor(this.rnd() * L.length)] : A[Math.floor(this.rnd() * A.length)]; v.hp = Math.max(0, +(v.hp - W.dmg).toFixed(2)); if (v.hp < .05) { v.hp = 0; out.sunk++; } }
+      if (t.k === 'fleet') { if (!W.dmg) { t.sup++; continue; } const A = t.v.filter(v => v.hp > 0 && !v.in), L = A.filter(v => v.t === 'l'); if (W.lo && !L.length) break; const v = L.length && (W.lo || this.rnd() < .7) ? L[Math.floor(this.rnd() * L.length)] : A[Math.floor(this.rnd() * A.length)]; v.hp = Math.max(0, +(v.hp - W.dmg).toFixed(2)); if (v.hp < .05) { v.hp = 0; out.sunk++; } }
       else if (t.k) t.n--; else { const k = this.rnd() * (t.j16 + t.j20) < t.j16 ? 'j16' : 'j20'; t[k]--; t.kk = (t.kk || 0) + 1; }
     }
     if (w === 'hf3' && t.k === 'fleet' && out.hit > 1) out.lhd = this.redFar(t);
@@ -79,14 +79,14 @@ export const Hog = {
   manned(t, w, o) {
     this.sail(t, w);     const W = ARMS[w], n = Math.min(o.used, this.stock(w, t.z)), out = { w, n, hit: o.kills, back: 0 }; if (W.src === 'veh') { out.veh = Math.min(o.lost || 0, this.s.ar[w]); this.s.ar[w] -= out.veh; } else if (W.src !== 'gun') this.spend(w, t.z, n); (t.used ??= {})[w] = (t.used[w] || 0) + n; (t.did ??= {})[w] = 1; if (out.veh) t.vl = (t.vl || 0) + out.veh; t.act = (t.act || 0) + 1;
     if (o.dead) { if (W.src === 'unit') { const u = this.s.units[W.u]; u.n--; out.lost = this.C.units[W.u].n; if (u.n <= 0) { u.n = 0; u.at = this.C.units[W.u].b; } } else if (W.src !== 'gun') { out.back = Math.min(5, this.stock(w, t.z)); this.spend(w, t.z, out.back); } }
-    if (t.k === 'fleet') { t.sup += o.jams || 0; for (const [i, hp] of o.ships) t.v[i].hp = hp; out.sunk = o.kills; out.left = this.count(t); if (!out.left || t.act >= LIMIT.fleet) this.evEnd(); } else if (t.k) { t.n = Math.max(0, t.n - o.kills); out.left = t.n; this.evEnd(); } else { t.j16 = Math.max(0, t.j16 - o.j16); t.j20 = Math.max(0, t.j20 - o.j20); t.kk = (t.kk || 0) + o.kills; out.left = this.count(t); if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } return out;
+    if (t.k === 'fleet') { t.sup += o.jams || 0; for (const [i, hp] of o.ships) t.v[i].hp = hp; /* 靠岸的登陸艦已經上岸，不能再從海上打；海上沒有登陸艦了，護衛艦就撤退 */ for (const i of o.ashore || []) t.v[i].in = 1; out.sunk = o.kills; out.left = this.count(t); if (!t.v.some(v => v.t === 'l' && v.hp > 0 && !v.in) || t.act >= LIMIT.fleet) this.evEnd(); } else if (t.k) { t.n = Math.max(0, t.n - o.kills); out.left = t.n; this.evEnd(); } else { t.j16 = Math.max(0, t.j16 - o.j16); t.j20 = Math.max(0, t.j20 - o.j20); t.kk = (t.kk || 0) + o.kills; out.left = this.count(t); if (out.left <= t.n0 * .4) this.settle(t, { win: true, kills: 0, lost: {}, sam: 0, nav: 0 }, 'msl'); } return out;
   },
   hold(b) { if (b.st === 'open') this.settle(b, { win: false, kills: 0, lost: {}, sam: 0, nav: 0 }, 'hold'); },
   usedText(t) { return Object.entries(t.used || {}).filter(([w]) => ARMS[w].src !== 'gun' && ARMS[w].src !== 'veh').map(([w, n]) => `${ARMS[w].n} ${n} ${w === 'kq' ? '艘' : ARMS[w].uav ? '架' : '枚'}`).join('、'); },
   // 掛魚叉出擊反艦、派機打無人機：機隊會疲勞，也可能折損
   airStrike(u) {
     const s = this.s, e = s.ev, x = s.units[u]; if (!e || e.air || x.n < 1) return null; e.air = u; const out = { w: 'agm', u, n: 0, hit: 0, sunk: 0, lost: 0 }; x.fat = Math.min(4, x.fat + 1);
-    if (e.k === 'fleet') { const E = e.v.filter(v => v.t === 'e' && v.hp > 0).length, p = .5 * (1 - Math.max(0, E - e.sup) * .1); out.n = Math.min(8, x.n * 2); for (let i = 0; i < out.n; i++) { const A = e.v.filter(v => v.hp > 0); if (!A.length || this.rnd() >= p) continue; out.hit++; const v = A[Math.floor(this.rnd() * A.length)]; v.hp = Math.max(0, +(v.hp - 1).toFixed(2)); if (v.hp < .05) { v.hp = 0; out.sunk++; } } out.lost = Math.min(x.n, (this.rnd() < .16 * E ? 1 : 0)); }
+    if (e.k === 'fleet') { const E = e.v.filter(v => v.t === 'e' && v.hp > 0).length, p = .5 * (1 - Math.max(0, E - e.sup) * .1); out.n = Math.min(8, x.n * 2); for (let i = 0; i < out.n; i++) { const A = e.v.filter(v => v.hp > 0 && !v.in); if (!A.length || this.rnd() >= p) continue; out.hit++; const v = A[Math.floor(this.rnd() * A.length)]; v.hp = Math.max(0, +(v.hp - 1).toFixed(2)); if (v.hp < .05) { v.hp = 0; out.sunk++; } } out.lost = Math.min(x.n, (this.rnd() < .16 * E ? 1 : 0)); }
     else { out.n = x.n; const p = { f16v: .75, m2000: .7, idf: .85 }[u] || .7; for (let i = 0; i < x.n && e.n > 0; i++) if (this.rnd() < p) { e.n--; out.hit++; } }
     if (out.lost) { x.n -= out.lost; s.blueLost += out.lost; if (!x.n) x.at = this.C.units[u].b; } e.act = (e.act || 0) + 1; out.left = this.count(e); if (!out.left || e.act >= LIMIT[e.k]) this.evEnd(); return out;
   },

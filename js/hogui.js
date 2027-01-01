@@ -56,7 +56,7 @@ export const HogUI = {
   // 敵情一行：[名稱, 數量, 單位, 在哪裡]
   title(t) {
     const n = this.war.count(t), z = this.Z[t.z]?.n; if (!t.k) return ['敵機', n, '架', `${[t.j16 && `殲-16 ×${t.j16}`, t.j20 && `殲-20 ×${t.j20}`].filter(Boolean).join(' ')}`];
-    if (t.k === 'fleet') { const c = q => t.v.filter(v => v.t === q && v.hp > 0).length; return ['敵艦', n, '艘', t.fe ? `${t.po ? `衝向${PORTS[t.po][0]}` : '拖著水橋'}　渡輪 ${c('l')} 護衛 ${c('e')}` : `登陸艦 ${c('l')}　護衛艦 ${c('e')}`]; } if (t.k === 'bm') return ['東風-16', n, '枚', `飛向${t.chip ? '新竹科學園區' : this.C.bases[t.base][0] + '基地'}`]; return t.k === 'shore' ? ['登陸車', n, '輛', '正在西部海岸搶灘'] : t.cj ? ['長劍-10', n, '枚', `飛向${z}的雷達站`] : ['無人機', n, '架', `貼著海面飛向${z}`];
+    if (t.k === 'fleet') { const c = q => t.v.filter(v => v.t === q && v.hp > 0 && !v.in).length; return ['敵艦', n, '艘', t.fe ? `${t.po ? `衝向${PORTS[t.po][0]}` : '拖著水橋'}　渡輪 ${c('l')} 護衛 ${c('e')}` : `登陸艦 ${c('l')}　護衛艦 ${c('e')}`]; } if (t.k === 'bm') return ['東風-16', n, '枚', `飛向${t.chip ? '新竹科學園區' : this.C.bases[t.base][0] + '基地'}`]; return t.k === 'shore' ? ['登陸車', n, '輛', '正在西部海岸搶灘'] : t.cj ? ['長劍-10', n, '枚', `飛向${z}的雷達站`] : ['無人機', n, '架', `貼著海面飛向${z}`];
   },
   tabs(t) { const A = this.war.arms(t, t.k || 'air'), o = []; for (const k of ['msl', 'mob', 'tank', 'uav']) if (A.some(a => CLS(a) === k)) o.push(k); if (t.k !== 'bm') o.push('jet'); else if (!t.chip) o.push('jet'); if (t.k !== 'bm' && t.k !== 'shore') o.push('sea'); o.push('hold'); return o; },
   warUI() { const h = this.hs, t = h.t; return t.k === 'fish' ? this.fishUI(t) : this.menuUI(t, this.tabs(t)); },

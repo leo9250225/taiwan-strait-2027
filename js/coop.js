@@ -201,7 +201,7 @@ export class Coop {
     const L = this.last, R = this.R; if (!L) return ''; const cut = L.st ? Math.max(0, L.st.msl + L.st.gun - L.kills) : 0, all = R.ch === 1 && L.win && L.rd === ROUNDS - 1 && !R.story ? `<b>${ROUNDS} 場全部守住</b><br>` : '';
     if (L.str) return `<p class="xl ${L.win ? 'w' : ''}">${all}${CITY[L.c].n}${L.win ? '守住了' : '失守'}<br>${this.loc ? `你打倒 ${L.k[0]}` : SK.map((q, i) => R.seats[q] || L.k[i] ? `${this.nm(q)} ${L.k[i]}` : '').filter(Boolean).join('，')}，電腦隊友 ${L.mk}</p>`;
     if (L.tank) return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '你這一方獲勝' : '對方獲勝'}　${L.why}<br>你${L.left ? '擊落' : '擊毀'} ${L.k}，${L.left ? `剩下藍軍 ${L.left.BLUE} 架，紅軍 ${L.left.RED} 架` : `藍軍擊毀 ${L.kills.BLUE}，紅軍擊毀 ${L.kills.RED}`}</p>`;
-    return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '守住了' : L.dead ? '陣地被毀' : L.why === 'leak' ? (L.kn === 'air' ? '放走太多敵機' : L.kn === 'drone' ? '漏掉太多無人機' : '漏掉太多直升機') : L.kn === 'fleet' ? '登陸艦還在' : '敵機還在'}　${L.kn === 'fleet' ? '擊沉' : '擊落'} ${L.kills} ${un(L.kn)}${cut && !(R.story && L.leak !== undefined && L.kn !== 'air') ? `，攔下飛彈 ${cut} 枚` : ''}<br>飛彈手 ${L.st.msl}，${this.nm('gun', L.w)} ${L.st.gun}，指揮手支援 ${L.st.cmd} 次</p>`;
+    return `<p class="xl ${L.win ? 'w' : ''}">${all}${L.win ? '守住了' : L.dead ? '陣地被毀' : L.why === 'leak' ? (L.kn === 'air' ? '放走太多敵機' : L.kn === 'drone' ? '漏掉太多無人機' : L.kn === 'fleet' ? '太多登陸艦靠岸' : '漏掉太多直升機') : L.kn === 'fleet' ? '飛彈打完了，登陸艦還在' : '敵機還在'}　${L.kn === 'fleet' ? '擊沉' : '擊落'} ${L.kills} ${un(L.kn)}${cut && !(R.story && L.leak !== undefined && L.kn !== 'air') ? `，攔下飛彈 ${cut} 枚` : ''}<br>飛彈手 ${L.st.msl}，${this.nm('gun', L.w)} ${L.st.gun}，指揮手支援 ${L.st.cmd} 次</p>`;
   }
   // 參謀一句話
   say1() {
