@@ -54,7 +54,8 @@ const USK = { f16v: 'fa18e', idf: 'f15ex', m2000: 'f35c', pac3: 'pac3u', tk3: 'p
 export const tankPool = vs => { const k = Math.min(1, (10 + 6.9 * vs) / (20 * vs)); return [Math.round(13 * vs * k), Math.round(7 * vs * k)]; };
 export class FieldSim {
   // mode：介入程度；world：戰略層數值（可省略），影響飛彈存量、補彈、防空網與盟軍抵達時間
-  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, nd = 0, gap = 230, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false, up = null, own = '', map = '', co = null } = {}) {
+  constructor({ seed = 7, bias = null, mode = GLOBAL, world: w = {}, dog = null, h = ground, mid = [0, -1100], half = 400, alt = 720, hit = null, gh = null, raid = 0, nd = 0, gap = 230, tanks = null, lv = 'easy', wl = null, arm = false, vs = 0, team = null, joint = false, up = null, own = '', map = '', co = null, hx = 0 } = {}) {
+    this.hx = hx;
     // map：沒有聯合作戰時在哪一片海灘；美軍守沖繩，換成美軍和日本的裝備
     this.own = own || joint?.up?.nat || ''; this.map = map; const US = own === 'US', as = k => US && USK[k] || k;
     // arm：只能操作戰車與步戰車（戰車對戰）。vs：紅軍強度，電腦單位的火力、增援數量和間隔一起調
@@ -98,7 +99,7 @@ export class FieldSim {
   // 單位物件：faction、country、branch、model、hp、maxHp 為對外固定欄位
   spawn(k, x, z, y, yaw = ARSENAL[k].faction === 'BLUE' ? 0 : Math.PI) {
     const D = ARSENAL[k], air = AIR.includes(D.type), u = { id: ++this.id, key: k, faction: D.faction, country: D.country, branch: D.branch, model: D.model, type: D.type, hp: D.hp, maxHp: D.hp, x, y: air ? y ?? 600 : D.type === 'ship' ? 0 : D.type === 'sub' ? PERI : this.gd(x, z), z, yaw, pitch: 0, roll: 0, spd: D.type === 'jet' ? 190 : (D.speed || 0) * (D.type === 'heavy' || D.type === 'uav' ? 150 : 1), az: yaw, el: .08, msl: D.msl || D.shells || 0, cm: D.cm || 0, armor: D.type === 'tank' ? 100 : D.type === 'ifv' ? 60 : 0, cd: { m: this.rnd(1, 5), g: this.rnd(1, 3), c: 0, s: 0 }, ph: this.rnd(0, 9), ctl: null, born: this.t, sk: 0, xc: SKILL[k] ? this.rnd(6, 20) : 0, st: D.stealth ? 1 : 0 };
-    this.units.push(u); return u;
+    /* hx：登陸車多耐打幾倍（真人守灘時用） */ if (this.hx && u.faction === 'RED' && u.armor) u.hp = u.maxHp = Math.round(u.hp * this.hx); this.units.push(u); return u;
   }
   U(id) { return this.units.find(u => u.id === id && !u.dead); } D(u) { return ARSENAL[u.key]; }
   emit(e, o) { this.ev.push({ e, ...o }); }

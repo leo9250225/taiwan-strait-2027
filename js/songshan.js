@@ -3,8 +3,9 @@
 import { skin } from './sites.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
-import { cityMat, buildTower101, ridge, fbm, roofs } from './world.js';
+import { cityMat, buildTower101, fbm, roofs } from './world.js';
 import { photo } from './scenery.js';
+import { relief } from './relief.js';
 import { f16v } from './extra.js';
 import { jetliner } from './air.js';
 const { M, at, box, cyl, prim, merge, mesh } = A, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -51,7 +52,7 @@ export function buildSongshan(touch) {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cityMat(4.2, 3.6), B.length), o = new THREE.Object3D(); B.forEach((b, i) => { o.position.set(b[0], H - 1, b[1]); o.rotation.y = b[6]; o.scale.set(b[2], b[3] + 1, b[4]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color(b[5]).multiplyScalar(.85)); }); im.frustumCulled = false; r.add(im); r.add(roofs(B.map((b, i) => [b[0], H + b[3], b[1], b[2], b[4], (i * .618) % 1, b[6]])));
   const nan = new THREE.Mesh(new THREE.CylinderGeometry(24, 39, 268, 4, 1).rotateY(Math.PI / 4), cityMat(3.4, 4, undefined, 'glass')); nan.material.color.set('#4a5c66'); nan.position.set(T.x - 120, H + 134, T.z + 95); nan.scale.z = .8; r.add(nan);
   const tw = buildTower101(); tw.position.copy(T); tw.rotation.y = .35; r.add(tw); r.tower = tw;
-  // 四獸山與盆地周圍的山
-  const n = touch ? 130 : 200, hg = new THREE.RingGeometry(2500, 6200, n, 16), p = hg.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getY(i) + z0, d = Math.hypot(x, z - z0), e = Math.min(1, Math.max(0, (d - 2500) / 1500)), h = e * e * (3 - 2 * e) * (60 + ridge(x * .0007 + 3, z * .0007) ** 1.4 * 620) * (1 - .85 * Math.exp(-(x * x) / 2.2e5)), f = fbm(x * .02, z * .02, 3); p.setXYZ(i, x, H - 4 + h, z); c.set([.035 + f * .05, .075 + f * .07, .035 + f * .035], i * 3); } hg.setAttribute('color', new THREE.BufferAttribute(c, 3)); hg.computeVertexNormals(); { const I = hg.index.array; for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } hg.computeVertexNormals(); if (hg.attributes.normal.getY(5) < 0) { for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } hg.computeVertexNormals(); } } const hill = new THREE.Mesh(hg, skin('wood')); r.add(hill);
+  // 四獸山與盆地周圍的山：真實地形（tools/relief.py 的 ssg）
+  const hill = relief('ssg', { y: H - 3, far: 9500, tint: [1.12, 1, .84], mist: [.4, 420] })(); hill.position.z = z0; r.add(hill); r.hill = hill;
   r.deckY = H; r.cat = V(0, H, 170); r.land0 = V(0, H, 120); r.landDir = V(0, 0, -1); r.stage = V(-150, H, -40); r.stageYaw = Math.PI; r.jbd = { position: { y: 0 }, rotation: { x: 0 } }; r.runway = 1; return r;
 }

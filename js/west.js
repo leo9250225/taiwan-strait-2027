@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { sides } from './photo-side.js';
 import { at, box, cyl, ball, cone, prim } from './aircraft.js';
-import { pan, cont, put, skin, bush, car, rng, turbine, basalt, village, airliner } from './sites.js';
+import { pan, cont, put, skin, bush, car, rng, turbine, basalt, mesa, village, airliner } from './sites.js';
 import { strip, road } from './coast.js';
 import { sheet } from './taipei.js';
 import { buildUnit } from './field-models.js';
@@ -104,14 +104,21 @@ export function paddies({ h, touch }) {
   for (const [x, z, s] of [[-430, -600, 81], [330, -640, 83]]) { const o = village(rng(s), .4, 24, 150, 90)({ h: (a, b) => h(x + a, z + b) }); add(g, o, x, 0, z); } for (let i = 0; i < (touch ? 130 : 220); i++) { const x = (R() - .5) * 2200, z = -920 - R() * 70, k = 5 + R() * 3; LF.push(bush(k, ['#35552c', '#3f6130', '#46693a'][i % 3], at(x, h(x, z) + 4.5, z))); } put(g, LF, skin('leaf')); if (Q.length) put(g, Q); return g;
 }
 
+// 淺灘的海水：細碎的水紋、一道道往岸邊推的白浪、崖腳的浪花。z1 岸邊的 z、isl 海岬 [cx, cz, rx, rz]
+const SHT = { value: 0 }; function shallow(z1, isl) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: .2, metalness: .05 }); m.customProgramCacheKey = () => 'shallow' + isl.length;
+  m.onBeforeCompile = q => { Object.assign(q.uniforms, { sT: SHT, sZ: { value: z1 }, sI: { value: isl.map(a => new THREE.Vector4(...a)) } }); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsW=(modelMatrix*vec4(position,1.)).xyz;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 sW;uniform float sT,sZ;uniform vec4 sI[${isl.length}];float h1(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.3);}float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}float wv(vec2 p){return n1(p*.16+vec2(sT*.22,-sT*.5))*.55+n1(p*.42+vec2(-sT*.5,-sT*.8))*.3+n1(p*1.1+vec2(sT*.9,-sT*1.3))*.15;}float fm=0.;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n{vec2 p=sW.xz;float far=smoothstep(700.,160.,length(sW-cameraPosition)),k=wv(p);diffuseColor.rgb*=.80+.42*k;float d=sZ-p.y+(n1(vec2(p.x*.022,3.))-.5)*34.,lc=n1(p*.5)*.6+n1(p*1.6+sT*.3)*.4,bd=fract(d*.021+sT*.085+n1(vec2(p.x*.011,sT*.05))*.9);fm=smoothstep(.80,.97,bd)*smoothstep(1.,.985,bd)*smoothstep(115.,8.,d)*smoothstep(.28,.62,lc);fm+=smoothstep(9.,0.,abs(d-3.-4.*sin(sT*.7+p.x*.03)))*smoothstep(.25,.7,lc)*.9;for(int i=0;i<${isl.length};i++){vec2 e=(p-sI[i].xy)/sI[i].zw;float r=(length(e)-1.)*min(sI[i].z,sI[i].w);fm+=smoothstep(26.+8.*sin(sT*.9+e.x*9.),0.,r)*smoothstep(.34,.72,lc)*.85;}fm=clamp(fm,0.,.9);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,.92),fm);diffuseColor.a=max(diffuseColor.a,fm*step(.05,diffuseColor.a));}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec2 p=sW.xz;float e=.9,a=wv(p),f=smoothstep(900.,80.,length(sW-cameraPosition));normal=normalize(normal+mat3(viewMatrix)*vec3(a-wv(p+vec2(e,0.)),0.,a-wv(p+vec2(0.,e)))*1.5*f);}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,fm);'); }; return m;
+}
 /* ---------- 澎湖風車海岸：玄武岩、碧綠淺灘、菜宅石牆、仙人掌 ---------- */
 export function windcoast({ h, y: y0, touch }) {
-  const g = new THREE.Group(), S = -y0, Q = [], RK = [], BS = [], LF = [], R = rng(3131), K = ['#23262a', '#2f3133', '#3d3a34', '#4a463c'];
+  const g = new THREE.Group(), S = -y0, Q = [], RK = [], LF = [], R = rng(3131), K = ['#23262a', '#2f3133', '#3d3a34', '#4a463c'];
   // 碧綠淺灘
-  { const m = put(g, new THREE.PlaneGeometry(1500, 420, 70, 26).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: .16, metalness: .12 }), false), p = m.geometry.attributes.position, C = [], a = new THREE.Color('#2fae9e'), b = new THREE.Color('#1f7f92'), c = new THREE.Color('#cfc79a'), t = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) / 420 + .5, n = .5 + .25 * Math.sin(x * .023 + z * 5) + .25 * Math.sin(x * .061 - z * 9); t.copy(b).lerp(a, Math.min(1, z * 1.3 * (.6 + n * .6))).lerp(c, Math.max(0, z - .82) * 3); C.push(t.r, t.g, t.b, Math.min(1, z * 2.2) * Math.min(1, (1 - Math.abs(x) / 750) * 4)); } m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); m.position.set(0, S + .5, -330); m.renderOrder = 1; }
-  // 右邊伸進海裡的低平草岬，邊緣是柱狀玄武岩
-  const cape = (cx, cz, rx, rz, H, sd) => { const n = 56, G = new THREE.CircleGeometry(1, n), top = new THREE.Shape(), q = a => 1 + .12 * Math.sin(a * 3 + sd) + .07 * Math.sin(a * 7 + sd * 2); G.dispose(); for (let i = 0; i <= n; i++) { const a = i / n * PI * 2; top[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * q(a), Math.sin(a) * rz * q(a)); } LF.push(prim(new THREE.ExtrudeGeometry(top, { depth: 3, bevelEnabled: true, bevelSize: 3, bevelThickness: 2.4, bevelSegments: 2 }).rotateX(-PI / 2), '#7f8c4a', at(cx, S + H - 2.6, cz))); BS.push(prim(new THREE.ExtrudeGeometry(top, { depth: H + 3, bevelEnabled: false }).rotateX(-PI / 2), '#6f6a58', at(cx, S - 4, cz))); const L = PI * (rx + rz) / 9 | 0; for (let i = 0; i < L; i++) { const a = i / L * PI * 2, k = q(-a) * (.99 + R() * .05), hh = H * (R() < .4 ? .3 + R() * .35 : .8 + R() * .16), m = 5 + (R() * 2 | 0), P = [], a0 = R(); for (let e = 0; e < m; e++) P.push(new THREE.Vector2(Math.cos(a0 + e / m * PI * 2) * (3.6 + R() * 1.8), Math.sin(a0 + e / m * PI * 2) * (3.6 + R() * 1.8))); BS.push(prim(new THREE.ExtrudeGeometry(new THREE.Shape(P), { depth: hh + 4, bevelEnabled: false }).rotateX(-PI / 2), K[R() * 4 | 0], at(cx + Math.cos(a) * rx * k, S - 4, cz + Math.sin(a) * rz * k))); } };
-  cape(110, -400, 250, 80, 14, 1.2); cape(-430, -380, 170, 80, 26, 3.4); cape(-230, -680, 74, 38, 17, 5.1);
+  { const m = put(g, new THREE.PlaneGeometry(1500, 420, 70, 26).rotateX(-PI / 2), shallow(-122, [[110, -400, 250, 80], [-430, -380, 170, 80]]), false), p = m.geometry.attributes.position, C = [], a = new THREE.Color('#2fae9e'), b = new THREE.Color('#1f7f92'), c = new THREE.Color('#cfc79a'), t = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) / 420 + .5, n = .5 + .25 * Math.sin(x * .023 + z * 5) + .25 * Math.sin(x * .061 - z * 9); t.copy(b).lerp(a, Math.min(1, z * 1.3 * (.6 + n * .6))).lerp(c, Math.max(0, z - .82) * 3); C.push(t.r, t.g, t.b, Math.min(1, z * 2.2) * Math.min(1, (1 - Math.abs(x) / 750) * 4)); } m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); m.position.set(0, S + .5, -330); m.renderOrder = 1; m.onBeforeRender = () => { SHT.value = performance.now() / 1000 % 3600; }; }
+  // 右邊伸進海裡的低平草岬，邊緣是柱狀玄武岩；遠處兩座平頂島
+  for (const a of [[110, -400, 250, 80, 14, 1.2, S, 2.7], [-430, -380, 170, 80, 26, 3.4, S, 3], [-230, -680, 74, 38, 17, 5.1, S, 2.8], [-900, -1500, 190, 90, 62, 2.3, S, 6], [700, -1900, 260, 110, 78, 4.4, S, 7]]) g.add(mesa(...a));
   // 岸邊的黑色礁石
   for (let i = 0; i < (touch ? 260 : 620); i++) { const x = (R() - .5) * 900, z = -108 - R() * 46 - Math.sin(x * .02) * 16, s = 1 + R() ** 3 * 3.6; RK.push(prim(new THREE.DodecahedronGeometry(s, 0).scale(1, .7, 1), K[R() * 4 | 0], at(x, Math.max(h(x, z), S) + s * .2, z, R() * 3, R() * 3))); }
   // 菜宅：咾咕石一格一格的擋風矮牆
@@ -120,8 +127,8 @@ export function windcoast({ h, y: y0, touch }) {
   // 仙人掌：一片片扁圓的莖節，頂上紅果
   for (let i = 0; i < 40; i++) { const x = (i % 2 ? 1 : -1) * (30 + R() * 160), z = -70 - R() * 34, Y = h(x, z), a = R() * 3; for (let k = 0; k < 6; k++) { const ox = (R() - .5) * 2.4, oy = .8 + k * .42; LF.push(prim(new THREE.SphereGeometry(.85, 8, 7).scale(1, 1.25, .28), k % 2 ? '#5f8a4a' : '#6f9a55', at(x + Math.cos(a) * ox, Y + oy, z + Math.sin(a) * ox, 0, a + R(), (R() - .5) * .8))); if (k > 3) Q.push(ball(.24, '#c22f4e', at(x + Math.cos(a) * ox, Y + oy + 1.1, z + Math.sin(a) * ox))); } }
   // 白色小燈塔、遠處的平頂島
-  beacon(Q, 335, S + 13, -420, '#eceee9', 1.5); for (const [x, z, s] of [[-900, -1500, 3], [700, -1900, 3.6]]) { const o = basalt(); add(g, o, x, S, z, 0, s); }
-  put(g, Q); put(g, RK, skin('rock')); put(g, BS, skin('basalt')); put(g, LF, skin('grass')); return g;
+  beacon(Q, 335, S + 13, -420, '#eceee9', 1.5);
+  put(g, Q); put(g, RK, skin('rock')); put(g, LF, skin('grass')); return g;
 }
 export const windMills = ({ y, spin }) => mills([[-62, -385, 1.6], [28, -425, 1.6], [120, -380, 1.6], [210, -425, 1.6], [300, -385, 1.6], [-470, -380, 1.5], [-380, -390, 1.5]].map(([x, z, k]) => [x, z, k, -y + (x > -100 ? 14 : 26)]))({ spin });
 

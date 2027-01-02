@@ -1,6 +1,7 @@
 // 天空、海面、火山島、城市
 import { photo } from './scenery.js';
 import * as THREE from 'three';
+import { relief } from './relief.js';
 
 const fract = x => x - Math.floor(x), hash = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
 export function vn(x, y) { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }
@@ -185,18 +186,20 @@ export class World {
   }
   city(noise, touch) {
     const river = (x, z) => Math.abs(x + 2300 + Math.sin(z * .0011) * 520 + Math.sin(z * .0031) * 90);
-    const hf = (x, z) => { const c = sm(-2520, -2640, z), rv = sm(95, 170, river(x, z)); const m = sm(-6700, -9300, z + Math.abs(x) * .16 + (fbm(x * .0005, 4, 3) - .5) * 1500); const side = sm(4300, 7400, Math.abs(x)) * sm(-2700, -4400, z); return -22 + c * 27 * (.05 + rv * .95) + ridge(x * .00042, z * .00042) ** 1.5 * 1250 * Math.max(m, side * .75) + fbm(x * .004, z * .004, 4) * 90 * m; };
-    this.h = (x, z) => Math.max(hf(x, z), this.bh(x, z));
-    this.terrain(0, -7400, 26000, 9800, touch ? 170 : 240, touch ? 90 : 130, hf, (x, y, z, ny) => { const f = fbm(x * .006, z * .006, 3); return y < 14 ? f > .47 ? [.03, .05, .025] : [.045 + f * .04, .047 + f * .04, .05 + f * .04] : [.04 + f * .05, .065 + f * .05, .04 + f * .03]; });
+    // 後面的山是真實地形（tools/relief.py 的 tpf）；山底下的平地讓開，兩邊收尾的地方平地還在
+    const MZ = -2900, hill = relief('tpf', { y: 6, far: 9500, tint: [1.12, 1, .84], mist: [.45, 420] })(); hill.position.set(0, 0, MZ); hill.scale.y = 1.25; this.g.add(hill); const mh = (x, z) => (hill.userData.at?.(x, z - MZ) ?? -99) * 1.25;
+    const hf = (x, z) => { const c = sm(-2520, -2640, z), rv = sm(95, 170, river(x, z)), q = z - MZ; return -22 + c * 27 * (.05 + rv * .95) - 13 * c * rv * sm(4450, 5000, Math.hypot(x, q)) * sm(1.24, 1.14, Math.abs(Math.atan2(x, -q))); }, gh = (x, z) => Math.max(hf(x, z), mh(x, z));
+    this.h = (x, z) => Math.max(gh(x, z), this.bh(x, z));
+    this.terrain(0, -7400, 26000, 9800, touch ? 150 : 210, touch ? 70 : 100, hf, (x, y, z, ny) => { const f = fbm(x * .006, z * .006, 3); return y < 14 ? f > .47 ? [.03, .05, .025] : [.045 + f * .04, .047 + f * .04, .05 + f * .04] : [.04 + f * .05, .065 + f * .05, .04 + f * .03]; });
     const cell = 82, grid = new Map(), key = (x, z) => Math.round(x / cell) + ',' + Math.round(z / cell); const T = this.tower = new THREE.Vector3(420, 4, -3750); this.bh = (x, z) => Math.hypot(x - T.x, z - T.z) < 46 ? 470 : grid.get(key(x, z)) ?? -99;
     const B = [], cells = new Map(), put = b => { const k = key(b[0], b[2]); (cells.get(k) || cells.set(k, []).get(k)).push(b); };
     // 碰撞：gh 是不含建築的地面；hit 傳回撞到的建築面法線與陷入深度
-    this.gh = hf; this.hit = (x, y, z, r = 5) => {
+    this.gh = gh; this.hit = (x, y, z, r = 5) => {
       const box = (cx, cz, w, d, top) => { const dx = x - cx, dz = z - cz, px = w + r - Math.abs(dx), pz = d + r - Math.abs(dz), py = top + r * .5 - y; if (px <= 0 || pz <= 0 || py <= 0) return null; return py < 9 && py < px && py < pz ? { nx: 0, ny: 1, nz: 0, d: py } : px < pz ? { nx: Math.sign(dx) || 1, ny: 0, nz: 0, d: px } : { nx: 0, ny: 0, nz: Math.sign(dz) || 1, d: pz }; };
       if (y < 540 && Math.hypot(x - T.x, z - T.z) < 90) { const q = y - T.y, hw = q < 116 ? 38 - q * .09 : q < 396 ? 29 : q < 430 ? 14 : 4; return box(T.x, T.z, hw, hw, 512); }
       if (y > 330) return null; const i = Math.round(x / cell), j = Math.round(z / cell); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of cells.get((i + a) + ',' + (j + b)) || []) { const h = box(q[0], q[2], q[3] / 2, q[4] / 2, q[1] + 2); if (h) return h; } return null; };
     for (let i = -58; i <= 58; i++) for (let j = 33; j <= 92; j++) {
-      const x = i * cell, z = -j * cell; if (hf(x, z) < 3 || hf(x, z) > 60 || river(x, z) < 210 || Math.hypot(x - T.x, z - T.z) < 190) continue; if (i % 7 === 0 || j % 6 === 0 || (Math.abs(x - 500) < 540 && Math.abs(z + 2950) < 200)) continue;
+      const x = i * cell, z = -j * cell; if (hf(x, z) < 3 || Math.hypot(x, z - MZ) > 4400 || river(x, z) < 210 || Math.hypot(x - T.x, z - T.z) < 190) continue; if (i % 7 === 0 || j % 6 === 0 || (Math.abs(x - 500) < 540 && Math.abs(z + 2950) < 200)) continue;
       const den = fbm(x * .0009 + 3, z * .0009, 3), near = Math.exp(-((x - T.x) ** 2 + (z - T.z) ** 2) / 2.4e6), r = hash(i, j), h = 16 + 38 * r + Math.max(0, den - .42) * 240 * r + near * 90 * r * r + (r > .975 ? 85 : 0);
       const n = r < .4 && !touch ? 2 : 1; for (let k = 0; k < n; k++) { const w = (n > 1 ? 30 : 42) + hash(j, i + k) * 24, d = (n > 1 ? 30 : 42) + hash(j + 7, i + k) * 24; B.push([x + (n > 1 ? (k - .5) * 36 : 0), h * (1 - k * .3), z + (hash(i + k, j + 3) - .5) * 14, w, d, hash(i * 3 + k, j)]); }
       grid.set(key(x, z), h + 5);

@@ -140,8 +140,18 @@ function cape() { const g = new THREE.Group(), rx = 210, rz = 120, f = hump(rx, 
 // 海中的大岩塊；其中一塊立著石標
 const reef = (r, sd, mark) => () => { const g = new THREE.Group(), Q = [], R = rng(sd); rocks(Q, R, 34, q => { const a = q() * 6.28, d = q() * r; return [Math.cos(a) * d, (1 - d / r) * r * .5 + 1, Math.sin(a) * d * .7]; }, r * .16, r * .36); if (mark) Q.push(box(r * .3, r * .3, r * .3, '#a0927c', at(0, r * .8, 0)), box(.9, 9, .9, '#4d4a45', at(0, r * .95 + 4, 0)), box(3.4, .8, .8, '#4d4a45', at(0, r * .95 + 6.6, 0))); put(g, Q, skin('rock')); return g; };
 const light = () => { const g = new THREE.Group(); put(g, [cyl(3.4, 4.6, 26, '#f0f0ea', at(0, 9, 0), 18), cyl(5, 5, .8, '#e2e2dc', at(0, 22, 0), 18), cyl(2.4, 2.4, 4, '#24343c', at(0, 24.4, 0), 12), cone(3.1, 3, '#22282b', at(0, 27.8, 0), 14), box(12, 9, 8, '#ecece6', at(9, 1, 0)), gable(13, 9, 2.6, '#b4532f', at(9, 5.5, 0))]); return g; };
-// 澎湖玄武岩柱
-function basalt() { const Q = [], R = rng(77), T = ['#7d8450', '#8a8a5a', '#6f6a58']; for (let r = 0; r < 4; r++) for (let i = 0; i < 13; i++) { const x = (i - 6) * 8.6 + (r % 2) * 4 + R() * 3, z = 6 - r * 7 + R() * 3, H = (24 - Math.abs(x) * .2 + R() * 5) * (r ? .86 + r * .07 : .28 + R() * .5), n = 5 + (R() * 3 | 0), a0 = R(), P = []; for (let k = 0; k < n; k++) { const a = a0 + k / n * 2 * PI, d = 5.4 + R() * 2.4; P.push(new THREE.Vector2(Math.cos(a) * d, Math.sin(a) * d * .8)); } Q.push(prim(new THREE.ExtrudeGeometry(new THREE.Shape(P), { depth: H + 6, bevelEnabled: false }).rotateX(-PI / 2), T[R() * 3 | 0], at(x, -6, z))); } const g = new THREE.Group(); put(g, Q, skin('basalt')); return g; }
+// 澎湖的方山：平頂草原、四周是一根緊靠一根的玄武岩柱，崖腳是崩落的石塊。cx cz 中心、rx rz 半徑、H 高、y 海面、w 柱子粗細
+function mesa(cx, cz, rx, rz, H, sd, y = 0, w = 3) {
+  const g = new THREE.Group(), R = rng(sd * 97 + 11), BS = [], LF = [], RK = [], hex = Array.from({ length: 6 }, (_, k) => k / 6 * PI * 2), q = a => 1 + .13 * Math.sin(a * 2 + sd) + .08 * Math.sin(a * 5 + sd * 2) + .035 * Math.sin(a * 13 + sd * 5), ns = (a, f, o) => Math.sin(a * f + o) * .5 + Math.sin(a * f * 2.3 + o * 3) * .3 + Math.sin(a * f * 5.1 + o) * .2;
+  // 草原頂：中間微微隆起、邊緣不整齊
+  { const nr = 9, na = 84, P = [], I = []; for (let r = 0; r <= nr; r++) for (let i = 0; i < na; i++) { const a = i / na * PI * 2, k = r / nr * q(a) * .985, e = 1 - (r / nr) ** 2; P.push(Math.cos(a) * rx * k, H * (1 + .1 * e + .05 * ns(a, 3, r * .8) * e) - (r === nr ? H * .06 : 0), Math.sin(a) * rz * k); if (r) { const b = (r - 1) * na + i, c = (r - 1) * na + (i + 1) % na, d = r * na + i, f = r * na + (i + 1) % na; I.push(b, c, d, c, f, d); } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); G.setIndex(I); G.computeVertexNormals(); LF.push(prim(G, '#7d8a4c', at(cx, y, cz))); }
+  // 柱子：三排，外排有一段一段斷掉的矮柱，像樓梯
+  const L = Math.PI * (rx + rz); for (let row = 0; row < 3; row++) { const n = Math.max(24, Math.round(L / (w * 1.72))); for (let i = 0; i < n; i++) { const a = (i + (row % 2) * .5) / n * PI * 2, k = q(a) * (1.005 - row * w * 1.5 / Math.min(rx, rz)), br = ns(a, 7, sd + row), hh = H * (row ? .93 + R() * .05 : Math.max(.22, Math.min(.93, .78 + br * .75))) + R() * w * .5, c = ['#4a4740', '#565147', '#3f3d39', '#625a4c'][Math.min(3, (ns(a, 23, 2) * .5 + .5 + R() * .5) * 2.6 | 0)], r0 = w * (1.02 + R() * .12); BS.push(prim(new THREE.ExtrudeGeometry(new THREE.Shape(hex.map(b => new THREE.Vector2(Math.cos(b) * r0, Math.sin(b) * r0))), { depth: hh + 5, bevelEnabled: false }).rotateX(-PI / 2), c, at(cx + Math.cos(a) * rx * k, y - 5, cz + Math.sin(a) * rz * k, 0, a))); } }
+  // 崖腳崩落的石塊
+  const m = Math.round(L / w / 1.5); for (let i = 0; i < m; i++) { const a = R() * PI * 2, k = q(a) * (1.02 + R() * R() * .16), s = w * (.35 + R() * .8); RK.push(prim(new THREE.DodecahedronGeometry(s, 0).scale(1, .7, 1), ['#33322f', '#46423a', '#2a2a29'][i % 3], at(cx + Math.cos(a) * rx * k, y + s * .15, cz + Math.sin(a) * rz * k, R() * 3, R() * 3))); }
+  put(g, BS, skin('basalt')); put(g, LF, skin('grass')); put(g, RK, skin('rock')); return g;
+}
+const basalt = () => mesa(0, 0, 52, 20, 24, 3.1, 0, 2.6);
 // 雙心石滬：黑色玄武岩堆成兩個相連的心形，圍著碧綠的淺水，左邊一道長堤，前後是卵石淺灘
 const lagoon = new THREE.MeshStandardMaterial({ roughness: .22, metalness: .1 }); lagoon.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsP=position;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 sP;' + NZ).replace('#include <color_fragment>', `#include <color_fragment>
 {vec2 p=sP.xz;float a=fb(p*.05),b=fb(p*.4),d=length(vViewPosition);float w=max(fwidth(p.x),fwidth(p.y));vec3 c=mix(vec3(.02,.3,.31),vec3(.13,.55,.42),smoothstep(.25,.75,a));c=mix(c,vec3(.45,.62,.34),smoothstep(.6,.85,b)*.35);float st=vn2(p*.9)*vn2(p*.9+31.);c*=mix(1.,.62+st*1.5,1.-smoothstep(.3,1.4,w));float e=max(abs(p.x)/235.,abs(p.y)/200.)+(a-.5)*.35;c=mix(c,vec3(.32,.31,.25)*(.6+b*.8),smoothstep(.72,.95,e));diffuseColor.rgb=c;}`); };
@@ -256,12 +266,12 @@ const touch0 = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
 // x、z 是離我方陣地的距離（負 z 往海的方向）。flat 是貼著地面的田、路、跑道
 // 沖繩和福建的空軍基地：跑道、機堡、塔台一樣的擺法，停的飛機和後面的地形不同
 const airbase = (jet, ...more) => ({ top: 24, spot: [0, 1700], aim: [40, 1, -330], items: [{ x: 0, z: 0, r: 0, make: q => HL.base(q, { jet, cave: 0, shut: !jet }) }, ...(jet ? [{ x: 0, z: 0, r: 0, make: q => WS.alert(jet)(q) }] : []), { x: 74, z: -450, r: 0, make: ctower }, { x: 0, z: -520, r: 860, make: () => new THREE.Group() }, ...more], flat: [] });
-const inland = (...m) => ({ top: 24, spot: [0, 1700], aim: [40, 1, -330], items: [...m.map(make => ({ x: 0, z: 0, r: 0, make })), { x: 0, z: -520, r: 860, make: () => new THREE.Group() }], flat: [] }), quay = make => ({ top: 40, spot: [0, 66], items: [{ x: 0, z: 0, r: 0, make }, { x: 0, z: 0, r: 900, make: () => new THREE.Group() }], flat: [] }), far = make => ({ x: 0, z: 0, r: 0, make });
+const inland = (...m) => ({ top: 24, spot: [0, 1700], aim: [40, 1, -330], items: [...m.map(make => ({ x: 0, z: 0, r: 0, make })), { x: 0, z: -520, r: 860, make: () => new THREE.Group() }], flat: [] }), quay = (make, ...more) => ({ top: 40, spot: [0, 66], items: [{ x: 0, z: 0, r: 0, make }, ...more, { x: 0, z: 0, r: 900, make: () => new THREE.Group() }], flat: [] }), far = make => ({ x: 0, z: 0, r: 0, make });
 const KVIEW = { ...inland(q => KD.viewdeck(q)), aim: [10, 3, -330] }, KCOAST = quay(q => KD.coastroad(q));
 // 美國線：與那國島、日本本土、韓國
 const US3 = {
   yonaguni: { ...quay(q => JP.kubura(q)), mini: { ykub: {}, yrad: { own: inland(q => JP.radar(q)) }, yair: { own: inland(q => JP.airstrip(q)) } } },
-  japan: { ...airbase('f35b', far(q => JP.coastline('#2f6f8c', 2)(q)), far(relief('iwa', { far: 13000, mist: [.3, 300] }))), mini: { iwa: {}, sas: { own: quay(q => JP.sasebo(q)) }, nyu: { own: airbase('f35b', far(q => WS.paddies(q)), far(relief('nyu', { y: 6, near: 1500, far: 15000 }))) } } },
+  japan: { ...airbase('f35b', far(q => JP.coastline('#2f6f8c', 2)(q)), far(relief('iwa', { far: 13000, mist: [.3, 300] }))), mini: { iwa: {}, sas: { own: quay(q => JP.sasebo(q), far(relief('sas', { y: -1, far: 9000, mist: [.25, 320] }))) }, nyu: { own: airbase('f35b', far(q => WS.paddies(q)), far(relief('nyu', { y: 6, near: 1500, far: 15000 }))) } } },
   korea: { ...inland(q => JP.camp(q), q => JP.flats(touch0 ? 16 : 26, 733, 1700, -860)(q), relief('os', { y: 6, near: 1500, far: 11000, mist: [0, 400] })), mini: { hum: {}, kun: { own: airbase('', far(q => JP.coastline('#5d7f86', 0)(q))) }, osan: { own: airbase('', far(q => JP.flats(touch0 ? 22 : 36, 711, 1700, -760)(q)), far(relief('os', { y: 6, near: 1500, far: 11000, mist: [0, 400] }))) } } }
 };
 export const LAY = {
@@ -329,4 +339,4 @@ export function placeSite(f, k, ox, oz, push = 0, opt = {}) {
 // 外島守軍的單管 20 公厘機砲
 export const gun20 = () => { const r = photoUnit('gun20'); r.scale.setScalar(1.1); return r; };
 // 給聯合作戰的花蓮、沖繩用
-export { pan, cont, put, skin, bush, car, rng, village, downtown, turbine, basalt, airliner };
+export { pan, cont, put, skin, bush, car, rng, village, downtown, turbine, basalt, mesa, airliner };

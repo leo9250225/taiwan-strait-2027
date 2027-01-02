@@ -35,10 +35,13 @@ export const KIT = {
   hq9s: { own: 's055', n: '海紅旗-9B', gunN: '1130 近防砲', cn: 1, sea: 1, ship: '055 驅逐艦', range: 3400, spd: 620, cd: 1.4, lock: 1.1, pk: { air: .86, msl: .74, drone: .94 } },
   yj18s: { own: 's055', n: '鷹擊-18', m: '鷹擊-18', gunN: '1130 近防砲', cn: 1, sea: 1, ship: '055 驅逐艦', range: 3900, spd: 620, cd: 1.5, lock: 1, dmg: 1.3, pk: { fleet: .94 } }
 };
+// 一起打的時候，復仇者車上的機槍換成旁邊的快砲給朋友操作：美軍是陸基方陣，台灣是 35 快砲
+const USAT = ['yonaguni', 'japan', 'korea', 'kadena'];
+export const coGun = (w, at) => w === 'ave' ? USAT.includes(at) ? '陸基方陣' : '35 快砲' : KIT[w].gunN;
 const GKM = { '方陣砲': 1.5, '陸基方陣': 1.5, '1130 近防砲': 3, '12.7 機槍': 1.8, '20 機砲': 2 }, KCAP = { fleet: 120, drone: 30, heli: 25 };
 // 遊戲裡的距離換成真實公里：快砲打得到的範圍照快砲，再往外拉到這款武器的射程
-export const realKm = (w, kind, d) => {
-  const K = KIT[w], g = GKM[K.gunN] || 4, far = Math.min(REAL[w]?.k || 100, KCAP[kind] || 1e9), ref = K.range * (kind === 'bm' ? 1.45 : 1); if (d <= GUN) return d / GUN * g; if (REAL[w]?.near) return K.only ? d / GUN * g : d <= ref ? g + (d - GUN) / (ref - GUN) * (4.8 - g) : 4.8 + (d - ref) * .01; return Math.min(far, g + (d - GUN) / (ref - GUN) * (far - g));
+export const realKm = (w, kind, d, gn) => {
+  const K = KIT[w], g = GKM[gn || K.gunN] || 4, far = Math.min(REAL[w]?.k || 100, KCAP[kind] || 1e9), ref = K.range * (kind === 'bm' ? 1.45 : 1); if (d <= GUN) return d / GUN * g; if (REAL[w]?.near) return K.only ? d / GUN * g : d <= ref ? g + (d - GUN) / (ref - GUN) * (4.8 - g) : 4.8 + (d - ref) * .01; return Math.min(far, g + (d - GUN) / (ref - GUN) * (far - g));
 };
 export const FOE = {
   j16: { n: '殲-16', u: '架', spd: 205, turn: .55, r: 9 }, j20: { n: '殲-20', u: '架', spd: 225, turn: .6, r: 9, see: .72, hard: .88 },
@@ -139,14 +142,14 @@ export const DECOY = { n: 3, cd: 7, t: 2.5, far: 800, p: .6 }, lured = m => !!m.
 export const CLO = { far: .82, near: [.58, .5, .43] };
 // 每種武器：[要放多近才準（越小越要等近一點）, 兩架之間隔多久的倍數, 飛多快的倍數]，初級、中級、高級各一組。用 TUNE=1 tests/hardfair.mjs 調
 export const CNR = {
-  'air hq9b': [[0.65, 1, 1.46], [0.85, 1, 1.65], [1.4, 0.8, 1.59]],
-  'air hq9s': [[0.65, 1, 1.46], [0.85, 1, 1.65], [1.4, 0.8, 1.71]],
-  'air hs2': [[0.65, 1, 1.4], [1.1, 1, 1.25], [1.4, 0.8, 1.29]],
+  'air hq9b': [[0.65, 1, 1.46], [0.72, 0.85, 1.65], [1.4, 0.8, 1.59]],
+  'air hq9s': [[0.65, 1, 1.46], [0.72, 0.85, 1.65], [1.4, 0.8, 1.71]],
+  'air hs2': [[0.65, 1, 1.4], [0.85, 1, 1.29], [1.4, 0.8, 1.29]],
   'air pac3': [[0.9, 1, 1.46], [1.1, 1, 1.56], [1.1, 0.8, 1.48]],
-  'air pac3u': [[0.65, 1, 1.46], [1.1, 1, 1.25], [1.4, 0.8, 1.48]],
-  'air sm2': [[0.65, 1, 1.46], [0.85, 1, 1.65], [1.4, 0.8, 1.71]],
-  'air sm2u': [[0.65, 1, 1.46], [0.85, 1, 1.65], [1.4, 0.8, 1.71]],
-  'air tk3': [[0.9, 1, 1.46], [0.85, 1, 1.65], [1.4, 0.95, 1.71]],
+  'air pac3u': [[0.65, 1, 1.46], [0.72, 1, 1.34], [1.4, 0.8, 1.48]],
+  'air sm2': [[0.65, 1, 1.46], [0.72, 0.85, 1.73], [1.4, 0.8, 1.71]],
+  'air sm2u': [[0.65, 1, 1.46], [0.6, 1, 1.83], [1.4, 0.8, 1.71]],
+  'air tk3': [[0.9, 1, 1.46], [0.72, 1, 1.77], [1.4, 0.95, 1.71]],
   'bm pac3': [[0.55, 1, 1.17], [1, 1, 1.98], [1.45, 0.8, 1.83]],
   'bm tk3': [[0.75, 1, 1.65], [1.3, 1, 1.83], [1.45, 0.8, 1.57]],
   'drone ave': [[0.6, 1, 1.46], [1, 1, 1.56], [1.45, 0.8, 0.92]],

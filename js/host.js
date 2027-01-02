@@ -8,11 +8,11 @@ import { StreetCo } from './street-co.js';
 import { VER, PLACES, LANDW, BATTLE, JMAP, ROUNDS, FAR, chOf, MANY, EASE, grow, more, fieldCfg, isVs, seatsOf, free, sideOf, T8, mission, isLv, isTown, TOWNS, nextTown, NATS, PLAYS, MAPS, seatOk, hostOk, natM, storyTank, jetsOf, blueOf, JETS, JETU } from './rules.js';
 const ORDER = { coop: ['msl', 'gun', 'cmd'], tank: ['b1', 'r1', 'b2', 'r2', 'b3', 'r3'], all: ['b1', 'r1', 'b2', 'r2', 'b3', 'r3', 'b4', 'r4', 'b5', 'r5'], tri: ['TW', 'CN', 'US'], street: ['b1', 'b2', 'b3'] }, WAIT = 9, GONE = { lobby: 120, play: 15 }, IDLE = 1200;
 // 戰車對戰的紅軍強度：VS[藍軍人數][紅軍人數]；一方全是電腦時看難度和人數
-export const VS = [[], [0, 1.65, 1.32, 1.27], [0, 3.3, 2.7, 2.3], [0, 5, 4.4, 3.2]], SOLO = { BLUE: { easy: [0, 1.9, 4, 6.4], mid: [0, 2.35, 5, 7.4], hard: [0, 2.75, 5.1, 8.4] }, US: { easy: [0, 2.45, 4.7, 8], mid: [0, 2.75, 5.3, 8.9], hard: [0, 3.6, 5.9, 9.6] }, RED: { easy: [0, .74, .64, .63], mid: [0, .65, .56, .53], hard: [0, .58, .46, .42] } };
+export const VS = [[], [0, 1.65, 1.32, 1.27], [0, 3.3, 2.7, 2.3], [0, 5, 4.4, 3.2]], SOLO = { BLUE: { easy: [0, 1.9, 4, 6.4], mid: [0, 2.35, 5, 7.4], hard: [0, 2.75, 5.4, 7.5] }, US: { easy: [0, 2.45, 4.7, 8], mid: [0, 2.75, 5.3, 8.9], hard: [0, 3.6, 5.9, 9.6] }, RED: { easy: [0, .74, .64, .63], mid: [0, .65, .56, .53], hard: [0, .58, .46, .42] } };
 // 美軍守沖繩（US）：對岸沒有紅軍飛彈陣地，日本戰車一開始就在，紅軍要多來一點
 export const power = (b, r, lv, nat) => b && r ? VS[b][r] * (nat === 'US' ? 1.15 : 1) : SOLO[b ? nat === 'US' ? 'US' : 'BLUE' : 'RED'][lv][b || r];
 // 空對空的紅軍強度（電腦飛機的火力），用法同上
-const AVS = [[], [0, .97, .64, .47], [0, 1.42, 1.15, .8], [0, 1.5, 1.4, 1]], ASOLO = { BLUE: { easy: [0, .97, 1.18, 1.25], mid: [0, 1.3, 1.44, 1.6], hard: [0, 1.38, 1.5, 1.7] }, RED: { easy: [0, .74, .5, .44], mid: [0, .66, .4, .11], hard: [0, .5, .38, .14] } };
+const AVS = [[], [0, .97, .64, .47], [0, 1.42, 1.15, .8], [0, 1.5, 1.4, 1]], ASOLO = { BLUE: { easy: [0, .97, 1.18, 1.25], mid: [0, 1.3, 1.44, 1.47], hard: [0, 1.38, 1.5, 1.66] }, RED: { easy: [0, .74, .5, .44], mid: [0, .66, .4, .11], hard: [0, .5, .38, .14] } };
 export const airPower = (b, r, lv) => b && r ? AVS[b][r] : ASOLO[b ? 'BLUE' : 'RED'][lv][b || r];
 // 自選戰機的強弱：把原本排的那款換成強的，電腦敵人也強一點，換成弱的就放鬆；人越多差越大。用 tests/airtune.mjs 量
 const JF = { f16v: .41, idf: -.13, m2000: -.08, fa18e: -.04, f35c: .47, f15ex: -.03, j16: .38, j15t: .03, j20: -.77 }, JW = [0, .3, .5, 1];
@@ -25,15 +25,26 @@ export const storySim = (seed, lv, b, r, m) => new FieldSim({ ...storyTank(m, lv
 // 三方戰略的灘頭戰：車輛少、時間短，紅軍強度另外一組
 const RVS = [[], [0, 2.8], [0, 4.6]], RSOLO = { BLUE: { easy: [0, 3.5, 4.6], mid: [0, 4.6, 6], hard: [0, 6, 8] }, RED: { easy: [0, 1.5], mid: [0, 1.1], hard: [0, .8] } };
 export const raidPower = (b, r, lv, p) => (b && r ? RVS[b][r] : RSOLO[b ? 'BLUE' : 'RED'][lv][b || r]) * (globalThis.K || 1) * (11 / p.r) ** (b ? 1.1 : .2);
-// 架數少的一方火力補強，不會一開始就輸定
-export const mixPower = (b, r, lv, p) => airPower(b, r, lv) * (globalThis.K || 1) * (p.b / p.r) ** (globalThis.E || 1.1) * (b ? r ? .92 ** b : 1 : 1.15);
+// 守灘的真人比電腦準得多：實際開來的車多幾成，打完照比例折回地圖上的數量
+const RX = { easy: [1, 1, 1.3], mid: [1, 1.2, 1.5], hard: [1, 1.3, 1.6] }, HX = { easy: [1, 1.26, 2.6], mid: [1, 1.06, 2.35], hard: [1, 1.3, 2.9], VS: [0, 1.2, 3.5] };
+export const raidX = (b, r, lv) => r ? 1 : RX[lv][Math.min(2, b)];
+// 守灘有真人時，登陸車多耐打幾倍
+export const raidHx = (b, r, lv) => (b && r ? HX.VS[b] : HX[lv][b ? Math.min(2, b) : 0]) * (globalThis.X || 1);
+// 三方戰略空戰的紅軍強度：RED 是大陸有真人、VS 是兩邊都有。架數少的一方火力補強，不會一開始就輸定
+const MIX = { BLUE: { easy: 1.3, mid: 1.6, hard: 2.2 }, RED: { easy: 1.6, mid: 1.17, hard: .74 }, VS: [0, 1.07, 1.32] };
+// 藍軍是真人時，實際升空的紅軍飛機多幾成；打完照比例折回
+const MX = { easy: [1, 1.2, 1.8], mid: [1, 1.18, 1.8], hard: [1, 1.38, 2.2] };
+export const mixX = (b, r, lv) => r ? 1 : MX[lv][Math.min(2, b)] * (globalThis.X || 1);
+export const mixPower = (b, r, lv, p) => (b && r ? MIX.VS[b] : b ? MIX.BLUE[lv] : MIX.RED[lv]) * (globalThis.K || 1) * (p.b / p.r) ** (globalThis.E || 1.1);
 // 幾成登陸車衝過防線就算失守：難度越高越少。只有一邊是真人時才看難度
 const RND = { BLUE: { easy: [0, .17, .12], mid: [0, .12, .07], hard: [0, .07, .05] }, RED: { easy: [0, .25], mid: [0, .32], hard: [0, .4] } };
 export const raidNd = (b, r, lv) => b && r ? .25 : RND[b ? 'BLUE' : 'RED'][lv][Math.min(2, b || r)];
 export const raidSim = (seed, vs, p) => new FieldSim({ ...fieldCfg('tank', 'mid', p), seed, vs });
 // 海陸空聯合作戰的紅軍強度：HB、HR 是真人帶來的加成，一方全是電腦時看難度
-const HB = [1.3, 1.65, 1.95, 2.75, 3.05, 3.4], HR = [1, .78, .72, .64, .57, .5], JMK = { west: 1, hl: .91, oki: 1.09 }, JMR = { west: 1, hl: 1.25, oki: 1.28 }, JLV = { BLUE: { easy: 1, mid: 1.11, hard: 1.25 }, RED: { easy: 1.14, mid: 1.05, hard: .8 } };
-export const jointPower = (b, r, lv, map = 'west') => JMK[map] * (r ? JMR[map] : b > 4 ? 1.3 : 1) * HB[b] * HR[r] * (b && r ? 1 : JLV[b ? 'BLUE' : 'RED'][lv]);
+const HB = [1.3, 1.65, 1.95, 2.75, 3.05, 3.4], HR = [1, .78, .72, .64, .57, .5], JMK = { west: 1, hl: .91, oki: 1.09 }, JMR = { west: 1, hl: 1.25, oki: 1.28 }, JLV = { BLUE: { easy: 1.04, mid: 1.11, hard: 1.34 }, RED: { easy: 1.14, mid: 1.05, hard: .8 } };
+// 只有藍軍是真人時再乘這個：人數越多崗位越齊，台灣這邊要更強的對手，沖繩要弱一點
+const JN = { west: [1, 1, 1, .95, 2.2], hl: [1, 1.07, .96, 1.03, 2.15, 2.1], oki: [1, 1.03, .93, .72, .58, .48] };
+export const jointPower = (b, r, lv, map = 'west') => JMK[map] * (r ? JMR[map] * (!b && r > 3 ? .85 : 1) : (b > 4 ? 1.3 : 1) * (JN[map][b] || 1)) * HB[b] * HR[r] * (b && r ? 1 : JLV[b ? 'BLUE' : 'RED'][lv]);
 // 三方戰略登陸戰的紅軍強度：聯軍最多 2 個真人，大陸 1 個。派兵多寡直接影響勝率，不另外補
 const DVS = [[], [0, 1.2], [0, 1.65]], DSOLO = { BLUE: { easy: [0, 2.2, 2.6], mid: [0, 2.7, 3.3], hard: [0, 3.3, 4] }, RED: { easy: [0, .97], mid: [0, .85], hard: [0, .69] } };
 if (globalThis.process?.env?.HK) for (const [k, v] of Object.entries(JSON.parse(process.env.HK))) Object.assign({ SOLO, ASOLO, RSOLO: DSOLO, JLV }[k].BLUE, v);
@@ -70,7 +81,7 @@ export class Room {
     // 房主在主線地圖上：把地圖的樣子轉給朋友看
     if (m.k === 'mp') { if (own && lobby && R.story && !R.m && NATS.includes(m.c) && typeof m.s === 'string' && m.s.length < 15e3) { this.mp = { k: 'mp', c: m.c, s: m.s }; for (const q of this.ps.keys()) if (q !== id) this.send(q, this.mp); } return; }
     if (m.k === 'jet') { if (role && lobby && R.bt === 'air' && jetsOf(blueOf(R))[sideOf(role)].includes(m.v)) { R.jets[role] = m.v; this.push(); } return; }
-    if (m.k === 'set' && own && lobby) { if (m.a === 'lv' && isLv(m.v)) R.lv = m.v; if (m.a === 'site' && Object.hasOwn(PLACES[R.nat], m.v)) R.site = m.v; if (m.a === 'city' && !R.story && TOWNS[R.nat].includes(m.v)) R.city = m.v; if (m.a === 'nat' && !R.story && NATS.includes(m.v) && m.v !== R.nat) this.side(m.v); if (m.a === 'map' && R.bt === 'all' && MAPS[R.nat].includes(m.v)) this.battle('all', m.v); if (m.a === 'ch') { R.ch = chOf(R.bt, m.v); R.rd = 0; } if (m.a === 'rd' && R.ch && Number.isInteger(m.v) && m.v >= 0 && m.v < (R.ch === 2 ? FAR : ROUNDS)) R.rd = m.v; if (m.a === 'bt' && m.v !== R.bt) R.rd = 0; if (m.a === 'bt' && !R.story && PLAYS[R.nat].includes(m.v)) this.battle(m.v); return this.push(); }
+    if (m.k === 'set' && own && lobby) { if (m.a === 'lv' && isLv(m.v)) R.lv = m.v; if (m.a === 'site' && Object.hasOwn(PLACES[R.nat], m.v)) R.site = m.v; if (m.a === 'city' && !R.story && TOWNS[R.nat].includes(m.v)) R.city = m.v; if (m.a === 'nat' && !R.story && NATS.includes(m.v) && m.v !== R.nat) this.side(m.v); if (m.a === 'map' && R.bt === 'all' && MAPS[R.nat].includes(m.v)) this.battle('all', m.v); if (m.a === 'ch') { R.ch = chOf(R.bt, m.v); R.rd = 0; } if (m.a === 'rd' && R.ch && Number.isInteger(m.v) && m.v >= 0 && m.v < (R.ch === 2 ? FAR : ROUNDS)) R.rd = m.v; if (m.a === 'bt' && !R.story && m.v !== R.bt && PLAYS[R.nat].includes(m.v)) { const k = this.keep(); this.back(this.battle(m.v) ? '' : k); } return this.push(); }
     // 主線的戰鬥；m 是空的代表房主還在地圖上選
     if (m.k === 'mi' && own && lobby && m.st && isTown(m.m?.city)) { if (R.bt !== 'street' && !this.battle('street')) return; R.story = 1; R.city = m.m.city; R.m = { city: R.city, jav: m.m.jav ? 1 : 0 }; return this.push(); }
     if (m.k === 'mi' && own && lobby && m.st && m.m?.k === 'tank') { const q = mission(m.m); if (this.seated.length > 3) return; R.story = 1; R.sd = q.side; if (!this.battle('tank')) return; R.m = q; return this.push(); }
@@ -89,7 +100,10 @@ export class Room {
       if (S.team) { const b = +m.b || 0; if (m.k === 'in') D('INPUT', { x: +m.x || 0, y: +m.y || 0, gun: !!m.g, boost: b & 1, brake: b & 2, hard: b & 4, snap: b & 8, tg: +m.t || 0 }); if (m.k === 'do' && m.t === 'FIRE' && u) { const l = P.lock[+m.i]; if (l?.k > .4) { P.lock = { [+m.i]: { k: 1 } }; D('FIRE'); } } if (m.k === 'do' && m.t === 'CM') D('CM'); return; } if (m.k === 'in') D('INPUT', { x: +m.x || 0, y: +m.y || 0, gun: !!m.g, az: m.az, el: m.el }); if (m.k === 'do' && m.t === 'FIRE') { if (u && Number.isFinite(m.az) && Number.isFinite(m.el) && Math.abs(Math.atan2(Math.sin(m.az - u.az), Math.cos(m.az - u.az))) < .12 && Math.abs(m.el - u.el) < .12) { u.az = m.az; u.el = Math.min(.34, Math.max(-.16, m.el)); } D('FIRE'); } if (m.k === 'do' && m.t === 'CM') D('CM'); if (m.k === 'do' && m.t === 'TAKE') D('TAKE', { mode: S.J ? String(m.m) : 'ARMOR' }); }
   }
   // 換一方：玩法、戰場、座位都換成那一方能用的
-  side(v) { const R = this.R, old = R.nat; R.nat = v; R.jets = {}; if (!this.battle(PLAYS[v].includes(R.bt) ? R.bt : 'air')) { R.nat = old; return; } R.rd = 0; R.site = Object.keys(PLACES[v])[0]; R.city = TOWNS[v][0]; }
+  side(v) { const R = this.R, old = R.nat; this.keep(); R.nat = v; R.jets = {}; if (!this.battle(PLAYS[v].includes(R.bt) ? R.bt : 'air')) { R.nat = old; return; } this.back(); R.site = Object.keys(PLACES[v])[0]; R.city = TOWNS[v][0]; }
+  // 打到第幾場，每個陣營、每種玩法各記各的：換過去再換回來，接著打
+  keep() { const R = this.R, k = R.nat + R.bt; (this.kp ||= {})[k] = [R.ch, R.rd]; return k; }
+  back(k) { const R = this.R, o = this.kp?.[k || R.nat + R.bt]; if (o && chOf(R.bt, o[0]) === o[0]) [R.ch, R.rd] = o; else R.rd = 0; }
   // 坐在不能用的位子上的人重新排，房主先
   reseat() { const R = this.R, S = R.seats, L = Object.entries(S).filter(([r, id]) => id && !(seatOk(R, r) && (id !== R.host || hostOk(R, r)))).map(q => q[1]).sort((a, b) => (b === R.host) - (a === R.host)); for (const r in S) if (L.includes(S[r])) S[r] = ''; for (const id of L) if (!this.sit(id)) { const o = Object.keys(S).find(r => S[r] && S[r] !== R.host && hostOk(R, r) && seatOk(R, r)), q = o && S[o]; if (id === R.host && o) { S[o] = ''; this.sit(id); this.sit(q); } } }
   // 換戰鬥種類：座位不一樣就重新排
@@ -113,7 +127,7 @@ export class Room {
   plan() { const G = this.tri; for (const s of T3) this.fill(s); this.phase('plan', PLAN); }
   fill(s) { const { T } = this.tri; if (this.R.seats[s] || T.ph !== 'plan') return; T.staff(s); T.ok[s] = 1; }
   phase(ph, sec) { const G = this.tri; G.ph = ph; G.until = this.now() + sec * 1e3; G.v = {}; this.tell(); }
-  tell(one) { const G = this.tri; for (const s of T3) { const id = this.R.seats[s]; if (id && (!one || one === id)) this.send(id, { k: 'tr', d: { ...G.T.view(s), ph: G.ph, left: Math.max(0, G.until - this.now()), v: G.v, ...(G.ph === 'fight' && { gid: this.R.gid, lv: G.lv }) } }); } }
+  tell(one) { const G = this.tri; if (G.ph === 'vote') this.real3(); for (const s of T3) { const id = this.R.seats[s]; if (id && (!one || one === id)) this.send(id, { k: 'tr', d: { ...G.T.view(s), ph: G.ph, left: Math.max(0, G.until - this.now()), v: G.v, ...(G.ph === 'fight' && { gid: this.R.gid, lv: G.lv }) } }); } }
   // 揭曉後往下算；算到大戰就問要不要親自打
   go3() { const G = this.tri; if (G.T.run(k => T3.some(s => this.R.seats[s] && (k !== 'land' || s !== 'US')))) { G.v = {}; return this.phase('vote', 20); } if (!G.T.over) return this.phase('show', 30); this.phase('over', 0); this.tri = null; this.R.st = 'lobby'; this.use = this.now(); this.push(); }
   order(s, m) {
@@ -125,15 +139,17 @@ export class Room {
   }
   // 灘頭戰是台灣的戰車，美國玩家沒有自己的裝備可以上場，只看戰果
   in3() { const k = this.tri.T.pend?.k; return T3.filter(s => this.R.seats[s] && (k !== 'land' || s !== 'US')); }
+  // 進戰場後真正會來的數量：真人越多來得越多。投票卡和戰場用同一個數字
+  real3() { const G = this.tri, p = G.T.pend, H = c => this.in3().filter(s => campOf(s) === c).length, b = H('BLUE'), r = H('RED'); if (p?.k === 'land') p.rn = Math.round(p.r * raidX(b, r, G.lv)); if (p?.k === 'air') p.rn = Math.round(p.r * mixX(b, r, G.lv)); }
   fight3() {
-    const R = this.R, G = this.tri, p = G.T.pend, I = this.in3(), H = c => I.filter(s => campOf(s) === c).length, b = H('BLUE'), r = H('RED'), sd = 1 + this.now() % 1e6; R.gid = this.now() % 1e9; if (p.k === 'land') p.nd = raidNd(b, r, G.lv); this.run = { rdy: new Set(), w: 0, t: null, ev: [], sn: 0, sim: p.k === 'all' ? daySim(sd, G.lv, dayPower(b, r, G.lv, p), p) : p.k === 'air' ? airSim(sd, G.lv, mixPower(b, r, G.lv, p), p) : raidSim(sd, raidPower(b, r, G.lv, p), p) };
+    const R = this.R, G = this.tri, p = G.T.pend, I = this.in3(), H = c => I.filter(s => campOf(s) === c).length, b = H('BLUE'), r = H('RED'), sd = 1 + this.now() % 1e6; R.gid = this.now() % 1e9; if (p.k === 'land') { p.nd = raidNd(b, r, G.lv); p.hx = raidHx(b, r, G.lv); } this.real3(); this.run = { rdy: new Set(), w: 0, t: null, ev: [], sn: 0, sim: p.k === 'all' ? daySim(sd, G.lv, dayPower(b, r, G.lv, p), p) : p.k === 'air' ? airSim(sd, G.lv, mixPower(b, r, G.lv, p), p) : raidSim(sd, raidPower(b, r, G.lv, p), p) };
     for (const s of I) this.enter(s, R.seats[s]); G.out = Object.fromEntries(T3.filter(s => !I.includes(s)).map(s => [s, 1])); this.run.skip = T3.filter(s => G.out[s]).map(s => R.seats[s]).filter(Boolean); this.phase('fight', 0);
   }
   // 固定每 dt 秒叫一次。先等大家載入好
   tick(dt) {
     const G = this.run; if (!G) return; if (G.t === null) { G.w += dt; if (G.w < WAIT && this.seated.some(id => !G.rdy.has(id) && !G.skip?.includes(id))) return; G.t = 0; }
     const S = G.core || G.sim; S.step(dt); G.ev.push(...S.ev.splice(0)); G.t += dt; if ((G.sn += dt) < (G.core && !G.str ? .145 : .095) && !S.over) return; G.sn = 0; const ev = G.ev; G.ev = []; if (G.str) { for (const id of this.ps.keys()) this.send(id, { k: 's', g: this.R.gid, d: S.snapFor(this.role(id), ev) }); } else { const d = G.core ? S.snap(ev) : pack(S, ev); if (S.over && G.core && !G.str && this.R.m) d.tl = S.tale(); if (S.over && G.sim && this.R.story && this.R.m) d.tl = { live: S.units.filter(u => u.faction === 'RED' && u.type === 'ifv' && !u.dead).length, lost: S.lostBy }; this.all({ k: 's', g: this.R.gid, d }); }
-    if (S.over && this.tri) { this.run = null; this.use = this.now(); this.tri.T.fought(S.J ? { win: S.over.winner === 'BLUE', ...S.res } : { win: S.over.winner === 'BLUE', b: Math.max(0, S.left?.BLUE ?? 0), r: Math.max(0, S.left?.RED ?? 0) }); return this.go3(); }
+    if (S.over && this.tri) { this.run = null; this.use = this.now(); this.tri.T.fought(S.J ? { win: S.over.winner === 'BLUE', ...S.res } : { win: S.over.winner === 'BLUE', b: Math.max(0, S.left?.BLUE ?? 0), r: Math.round(Math.max(0, S.left?.RED ?? 0) / (this.tri.T.pend.rn ? this.tri.T.pend.rn / this.tri.T.pend.r : 1)) }); return this.go3(); }
     if (S.over) { const R = this.R, up = grow(R), win = G.sim ? S.over.winner && S.over.winner !== up.f : S.over.win; this.run = null; R.st = 'lobby'; this.use = this.now(); if (R.story) R.m = null; else if (G.str && win) R.city = nextTown(R.city); if (R.ch && !R.story && win) this.next(); this.push(); }
   }
 }

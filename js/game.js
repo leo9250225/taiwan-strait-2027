@@ -352,6 +352,7 @@ function step(dt, raw) {
     if (G.mode === 'fly') { foes.forEach(e => updFoe(e, dt)); { const o = HT.tg, t = HT.pick(hunted(), P, G.lock, G.lockT, dt); aimGoal(); if (o !== t) trail.clear(); if (trail.m.visible = !!t && t.k === 'f' ) trail.update(dt, t.m.position.clone().addScaledVector(t.vel, -.05), .4, cam.position); } foes = foes.filter(e => { if (e.gone) scene.remove(e.m); return !e.gone; }); updWing(dt); G.m?.update(dt); } if (G.mode !== 'refuel' && G.mode !== 'land') updMsl(dt); tr.update(dt, bulletHit);
     if (shake > .001) { cam.position.add(v(rnd(shake), rnd(shake), rnd(shake))); shake *= Math.exp(-raw * 5); } world.update(dt, cam, P.pos);
   }
+  if (hm?.s.hill) hm.s.hill.visible = G.mode !== 'fly' && cam.position.z > far - 6500; /* 機場四周的山只在機場看得到 */
   ambient(dt); fx.update(dt);
 }
 // 任務結束：先看清楚贏了還是輸了、打中幾次，按了才回作戰中心
