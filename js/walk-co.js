@@ -6,7 +6,7 @@ import { AMMO, TEAM } from './street-sim.js';
 export const WS = ['b1', 'b2', 'b3'];
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, num = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PH = ['hide', 'go', 'aim', 'fire'];
 // 真人越多，敵兵越強：每條街、每一級、1～3 人各幾倍（大於 1 比較難）。用 tests/walkcotune.mjs 算
-export const WT = { yp: { easy: [1.04, 1.49, 3.1], mid: [.95, 1.38, 1.94], hard: [.88, 1.25, 1.74] }, jm: { easy: [1.07, 1.4, 2.77], mid: [.94, 1.23, 1.94], hard: [.96, 1.27, 2.35] } };
+export const WT = { yp: { easy: [1.04, 1.49, 3.1], mid: [.95, 1.38, 1.94], hard: [.88, 1.25, 1.74] }, jm: { easy: [1.07, 1.4, 2.77], mid: [.94, 1.23, 1.94], hard: [.96, 1.27, 2.35] }, yp_r: { easy: [0.81, 1.23, 2.2], mid: [0.97, 1.08, 1.94], hard: [1.23, 1.31, 1.94] }, jm_r: { easy: [0.8, 1.4, 2.33], mid: [0.83, 1.15, 1.63], hard: [0.97, 1.08, 1.46] } };
 // 朋友越多，每個人帶的越少
 const kit = (lv, n) => n > 2 ? [0, 1, 1, 60, 1] : n > 1 ? [0, 1, 1, 80, 2] : [...AMMO[lv]];
 const CTX = ['dn', 'aim', 'pop', 'safe', 'camp'];
@@ -15,7 +15,7 @@ export class WalkCo extends WalkSim {
   // n、goal、lim、team 和 out（哪幾位已經沒有隊友可以接手）：接在別的關卡後面時帶著前面的傷亡進來
   constructor({ map = 'yp', lv = 'mid', seats = ['b1'], rnd, x = 1, out = [], ...o } = {}) {
     setMap(map); super({ lv, ...o, ...(rnd && { rnd }) }); this.xk = x; this.map = map; const n = Math.max(1, seats.length), S = [MAP.me, ...MAP.mates]; this.P = WS.map((r, i) => body(i, ...S[i], kit(lv, n))); this.in = this.P.map(() => ({ st: 0, g: -1 })); seats.forEach(r => { const a = this.P[WS.indexOf(r)]; if (a) { a.on = 1; a.out = out.includes(r) ? 1 : 0; } });
-    /* 玩家坐掉的位子，電腦隊友就少一名 */ this.mates = S.map(([x, z], i) => ({ num: i, w: [0, 3, 4, 0][i % 4], x, z, st: 0, hp: 100, ms: 1, yaw: 0, t: this.rnd() * 2, path: [] })).filter((q, i) => !this.P[i]?.on).slice(0, Math.max(0, Math.min(4, this.team) - this.P.filter(a => a.on && !a.out).length)); this.L0 = { ...this.L }; this.me = this.P.find(a => a.on) || this.P[0]; this.scale();
+    /* 玩家坐掉的位子，電腦隊友就少一名 */ this.mates = S.map(([x, z], i) => ({ num: i, w: [0, 3, 4, 0][i % 4], x, z, st: 0, hp: 100, ms: 1, yaw: MAP.yaw || 0, t: this.rnd() * 2, path: [] })).filter((q, i) => !this.P[i]?.on).slice(0, Math.max(0, Math.min(4, this.team) - this.P.filter(a => a.on && !a.out).length)); this.L0 = { ...this.L }; this.me = this.P.find(a => a.on) || this.P[0]; this.scale();
   }
   scale() { const n = Math.max(1, this.P.filter(a => a.on).length), x = globalThis.WX ?? (WT[this.map]?.[this.lv]?.[n - 1] ?? 1) * this.xk, B = this.L0; this.L.eh = B.eh * x ** .6; this.L.on = B.on + n - 1 + Math.max(-1, Math.round(Math.log2(x) * .8)); this.L.hp = Math.max(4, Math.round(B.hp * x ** .3)); this.L.aim = B.aim / x ** .2; this.L.dn = B.dn * x ** .4; }
   // 現在算的是哪一位玩家
@@ -33,12 +33,12 @@ export class WalkCo extends WalkSim {
   // 對準誰由手機說，伺服器再看一次方向對不對、有沒有被擋住
   look() { const a = this.cur, I = a && this.in[a.i]; if (!I || I.g < 0) return null; const f = this.foes.find(f => f.id === I.g && f.hp > 0); if (!f) return null; const d = hyp(f.x - a.x, f.z - a.z); if (d > 4 && Math.abs(wrap(Math.atan2(f.x - I.aim.x, -(f.z - I.aim.z)) - I.aim.yaw)) > .2 + 2 / d) return null; return { f, k: I.k, d, e: I.k < 3 ? this.seen({ x: a.x, z: a.z, st: this.pop ? 0 : a.st }, f) : 0 }; }
   // 倒下以後：先接手電腦隊友，沒有隊友就等後面的人趕上來；人都用完就在旁邊看
-  swap() { const m = this.me; if (this.mates.some(q => q.hp > 0)) { super.swap(); m.fix++; return; } if (this.res > 0) { this.res--; const z = Math.min(Z.back - 2, Math.max(...this.us().map(a => a.z), m.z) + 9), x = [-3, 3, 0, 5, -6].find(x => free(x, z)); Object.assign(m, { x: x ?? MAP.me[0], z: x === undefined ? MAP.me[1] : z, hp: 100, mag: MAG, rl: 0, st: 0, ro: 0, quiet: 9, wp: 0 }); m.fix++; this.safe = 2; this.say('swap', {}); return; } m.out = 1; this.say('out1', {}); if (!this.us().length && !this.mates.some(q => q.hp > 0)) { this.over = { win: 0, why: 'men' }; this.ph = 'end'; this.say('lose', {}); } }
+  swap() { const m = this.me; if (this.mates.some(q => q.hp > 0)) { super.swap(); m.fix++; return; } if (this.res > 0) { this.res--; let [x, z] = MAP.yaw ? this.behind(9) : [0, Math.min(Z.back - 2, Math.max(...this.us().map(a => a.z), m.z) + 9)]; if (!MAP.yaw) { x = [-3, 3, 0, 5, -6].find(x => free(x, z)); if (x === undefined) [x, z] = MAP.me; } Object.assign(m, { x, z, hp: 100, mag: MAG, rl: 0, st: 0, ro: 0, quiet: 9, wp: 0 }); m.fix++; this.safe = 2; this.say('swap', {}); return; } m.out = 1; this.say('out1', {}); if (!this.us().length && !this.mates.some(q => q.hp > 0)) { this.over = { win: 0, why: 'men' }; this.ph = 'end'; this.say('lose', {}); } }
   foeHit(f, n, by, how) { const h = f.hp; super.foeHit(f, n, by, how); if (h > 0 && f.hp <= 0 && by?.me) by.kl++; }
   step(dt) {
     setMap(this.map); this.cur = null; if (this.over) { this.me = this.us()[0] || this.me; return this.after(dt); } this.t += dt;
     for (const a of this.P) { if (!a.on || a.out) continue; const I = this.in[a.i]; if (I.aim) a.yaw = I.aim.yaw; this.on(a, () => { if (I.wp !== undefined && I.wp !== a.wp && (!I.wp || a.am[I.wp] > 0)) this.arm(I.wp); this.mine(dt, I.ok ? I : { ...I, px: a.x, pz: a.z, mv: 0, fire: 0 }); }); if (this.over) return; }
-    this.by({ x: 0, z: -40 }); this.world(dt);
+    this.by(MAP.yaw ? { x: MAP.far[0], z: MAP.far[1] } : { x: 0, z: -40 }); this.world(dt);
   }
   /* ---------- 送給手機 ---------- */
   ref(u) { return !u ? 0 : u.me ? ['p', u.i] : u.ms ? ['m', u.num] : u.id !== undefined ? ['f', u.id] : [r1(u.x0 ?? u.x), r1(u.z0 ?? u.z)]; }

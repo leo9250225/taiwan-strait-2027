@@ -2,7 +2,8 @@
 export const PW = 2000, PH = 1125, F = 1500;
 // 圖上的地面點換成公尺。相機在原點、眼高 H，往 -z 看
 // deck 高出地面的平台 [高度, 平台前緣, 階梯底, 左界, 右界]（公尺）；e 這一點的地面高度
-export const gy = (S, x, z) => { const D = S.deck; if (S.lift) return S.lift * Math.min(1, Math.max(0, (z + 13) / 6)); if (!D || x < D[3] || x > D[4] || z > -D[2]) return 0; return z < -D[1] ? D[0] : D[0] * (-z - D[2]) / (D[1] - D[2]); };
+// S.up 敵兵守在高處：每一段 { p 一排人站的線（公尺）, e 腳下多高 }；離開那條線越遠越低，像從樓梯走上來
+export const gy = (S, x, z) => { if (S.up) { let b = 9, e = 0; for (const u of S.up) for (let i = 1; i < u.p.length; i++) { const [a, c] = u.p[i - 1], [g, h] = u.p[i], X = g - a, Z = h - c, k = Math.min(1, Math.max(0, ((x - a) * X + (z - c) * Z) / (X * X + Z * Z || 1))), d = Math.hypot(x - a - X * k, z - c - Z * k); if (d < b) { b = d; e = u.e; } } if (b < 3.4) return e - Math.min(3.2, Math.max(0, b - .8) * 1.5); } const D = S.deck; if (S.lift) return S.lift * Math.min(1, Math.max(0, (z + 13) / 6)); if (!D || x < D[3] || x > D[4] || z > -D[2]) return 0; return z < -D[1] ? D[0] : D[0] * (-z - D[2]) / (D[1] - D[2]); };
 export const gp = (S, px, py, e = 0) => { const d = (S.H - e) * F / (py - S.cy); return [(px - S.cx) * d / F, -d]; };
 // n 名字、img 場景圖、cx/cy 消失點、H 眼高；cov 敵兵的掩體（由遠到近三排，[x, y, 擋多高]）；occ 會擋住人的東西 [底線 y, 外框點]；wall 立起來的牆 [x1, y1, x2, y2, 高]
 export const ST = {
@@ -251,6 +252,22 @@ for (const [k, S] of Object.entries(ST)) {
   if (q[1] && !k.startsWith('ap')) q[2][0] = q[2][2] = q[3][2] = q[3][3] = '';
   P.forEach((p, i) => { const j = i === 0 ? 1 : p.x < 0 ? 0 : 2; if (p.own) return; p.n = CN[q[0][j]] || p.n; p.x = (j - 1) * D; });
 }
+// 紅軍是從街的另一頭打過來的：同一條街左右對調，招牌轉正（圖用 tools/mirror.py 做），看到的就是對面那個方向
+const flip = (k, o = {}) => { const S = ST[k], X = p => [PW - p[0], ...p.slice(1)], r = { ...S, img: S.img.replace('.webp', '_r.webp'), cx: PW - S.cx, sp: S.sp.map(X), cov: S.cov.map(r => r.map(X)), occ: S.occ.map(([b, P]) => [b, P.map(X)]), pos: S.pos.map(p => ({ ...p, x: -p.x })) };
+  if (S.wall) r.wall = S.wall.map(([a, b, c, d, h]) => [PW - a, b, PW - c, d, h]); if (S.hole) r.hole = [PW - S.hole[1], PW - S.hole[0], ...S.hole.slice(2)]; if (S.wallz) r.wallz = S.wallz.map(X).sort((a, b) => a[0] - b[0]); if (S.deck) r.deck = [...S.deck.slice(0, 3), -S.deck[4], -S.deck[3]]; if (S.up) r.up = S.up.map(u => ({ ...u, p: u.p.map(([x, z]) => [-x, z]) })); if (S.yaw0) r.yaw0 = -S.yaw0;
+  if (S.cv) r.cv = S.cv.map((q, i) => i === 3 ? [q[1], q[0], q[3], q[2]] : [...q].reverse()); ST[k + '_r'] = Object.assign(r, o); };
+// 敵兵守在屋頂上，我們在街上往上打。圖上的點由公尺換回去，腳下高度 e
+{ const on = (S, x, z, e, h) => [S.cx + x * F / -z, S.cy + (S.H - e) * F / -z, h, e], hi = (k, b, n, o, U, Q) => { const S = ST[k] = { ...ST[b], ...o, n, up: U.map(([e, ...p]) => ({ e, p })) }; S.cov = Q.map(r => r.map(([x, z, e, h]) => on(S, x, z, e, h))); S.sp = o.sp.map(q => on(S, ...q)); delete S.d; };
+  // 平鎮醫院：台軍守在前棟樓頂和側面的陽台
+  hi('tyhup', 'tyhos', '平鎮醫院樓頂', { yaw0: .42, sp: [[21, -42, 5.3], [21, -36.5, 5.3], [21, -34, 5.3]], wall: [[2000, 741, 1482, 683.6, 9.5]], occ: [...ST.tyhos.occ, [696.7, [[1716, 318], [1716, 299], [1736, 290], [1832, 290], [1832, 300], [1768, 318]]], [692.5, [[1715, 210], [1715, 192], [1736, 181], [1832, 181], [1832, 200], [1738, 210]]]] },
+    [[8.5, [18.7, -27.5], [18.7, -45]], [11.55, [22, -45.6], [25, -45.6]]],
+    [[[22.4, -45.1, 11.55, .6], [23.6, -45.1, 11.55, .6], [24.8, -45.1, 11.55, .6]], [[18.7, -44.5, 8.5, 1], [18.7, -41.5, 8.5, 1], [18.7, -38.5, 8.5, 1], [18.7, -35.5, 8.5, 1]], [[18.7, -43, 8.5, 1], [18.7, -40, 8.5, 1], [18.7, -37, 8.5, 1], [18.7, -34, 8.5, 1]]]);
+  // 街口轉角那棟兩層樓的樓頂
+  hi('tyup', 'tycross', '街口樓頂', { yaw0: .3, sp: [[10, -41.5, 6], [15, -38, 6], [19, -38, 6]], wall: [[1318, 768, 1545, 777, 10.15], [1230, 747, 1318, 768, 10.15], [1545, 777, 2000, 777, 10.15]] },
+    [[9.25, [8.6, -39.4], [12.6, -35.5], [21.5, -35.5]]],
+    [[[8.9, -38.6, 9.25, 1], [10.6, -37, 9.25, 1]], [[12.2, -35.3, 9.25, 1], [14, -35, 9.25, 1], [18.2, -35, 9.25, 1]], [[11.4, -36.2, 9.25, 1], [15.4, -35, 9.25, 1], [20, -35, 9.25, 1]]]); }
+for (const k of ['tyup', 'gate', 'dike', 'lane', 'road', 'ddapt', 'rhtem', 'rhbd', 'rhbx', 'tybr', 'tyold', 'tyshop', 'tyhpk', 'tyhav', 'tyhpg', 'tyhob', 'tyhup', 'apdep', 'aphall']) flip(k);
+ST.rhx_c = { ...ST.rhx, n: '撫遠街口' };
 const EZ = { typz: { easy: 4, mid: 6.5, hard: 2.2 }, dadao: { easy: 5, mid: 3, hard: 1.2 }, nst: { easy: 1, mid: 1.3, hard: 1.35 }, nlane: { easy: 2.6, mid: 2.4, hard: 1.8 }, tyap: { easy: 2.5, mid: 2.6, hard: 1.4 }, tyst: { easy: 4, mid: 6.5, hard: 2.2 }, raohe: { easy: 3.6, mid: 3.5, hard: 1.8 } };
 const DM = { typz: { easy: 1.9, mid: 1.2, hard: 1.3 }, dadao: { easy: 2.6, mid: 1.45 }, nst: { easy: 1, mid: .95, hard: 1.2 }, nlane: { easy: 2.25, mid: 1.2, hard: 1.2 }, tyap: { easy: 1.7, hard: 1.3 }, tyst: { easy: 1.9, mid: 1.2, hard: 1.3 }, raohe: { easy: 1.8, mid: 1.25 } };
 if (globalThis.process?.env?.EZ) { const v = process.env.EZ.split(',').map(Number); for (const k in EZ) EZ[k] = { easy: v[0], mid: v[1], hard: v[2] }; }
@@ -267,22 +284,25 @@ export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dik
   // 平鎮：桃園的另一區，離火車站遠，不相連。前面的大路失守，退到樓頂
   typz: { n: '桃園平鎮', line: [['tyhpk', 'tyhav', 'tyhpg'], ['tyhos', 'tyhob'], ['tyhot', 'tyhop', 'tyhog']], own: ['twr'], img: 'img/ty_hpk.webp', ez: EZ.typz, dm: DM.typz, tl: TL.typz, al: ['紅軍沿大路推進到平鎮', '請留在屋內，遠離窗戶，不要上街。', '「醫院裡還有病患和民眾！守住前面這條路！」'], run: '往海邊撤退' } };
 
-// 紅軍這一邊：先遣部隊已經占住路口，要守到後續部隊上來，對手是反攻的台軍。防線倒過來排，失守就往登陸的方向退。平鎮有醫院，紅軍這邊不打
-const RL = { dadao: [['road', 'ddapt'], ['dike', 'lane'], ['gate']], raohe: [['rhsta'], ['rhbd', 'rhbx'], ['rhtem'], ['rhg', 'rhx'], ['raohe', 'rhin'], ['rhfy']], tyap: [['aphall'], ['apdep'], ['apmrt']], tyst: [['tysta'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tyjmw', 'tyjy', 'tyjmn'], ['tyjc', 'tyjw', 'tyjt', 'tyjf'], ['tyyw', 'tyyz'], ['tyyp', 'tyjp'], ['tybr']] };
+// 紅軍這一邊：從登陸的方向一條一條打進市區，台軍守在對面。由裡到外排，從最外面那一關打起；打不下來就繞到再裡面一條。_r 是同一條街從另一頭看，tyhup、tyup 是台軍守樓頂、我們在街上往上打。饒河街反過來：台軍守夜市時我們在牌樓外，台軍守路口時我們從夜市裡打出去
+const RL = { dadao: [['road_r', 'ddapt_r'], ['dike_r', 'lane_r'], ['gate_r']], raohe: [['rhsta'], ['rhbd_r', 'rhbx_r'], ['rhtem_r'], ['raohe', 'rhin'], ['rhg'], ['rhx_c']], tyap: [['aphall_r'], ['apdep_r'], ['apmrt']], typz: [['tyhup_r'], ['tyhob_r'], ['tyhpk_r', 'tyhav_r', 'tyhpg_r']], tyst: [['tysta'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tyjmw', 'tyjy', 'tyjmn'], ['tyjc', 'tyjw', 'tyjt', 'tyjf'], ['tyyw', 'tyyz'], ['tyyp', 'tyjp'], ['tybr']] };
 // 3D 街（可以自由走，規則在 walk-sim.js）：桃園車站周邊的延平路、金門二街換成照使用者影片做的 3D。一樣七關，一樣輪流
-Object.assign(ST, { yp3: { n: '延平路', w3: 'yp', img: 'img/yp/card.webp', from: '從路口兩頭過來', d: '可以自由走' }, jm3: { n: '金門二街', w3: 'jm', img: 'img/jm/card.webp', from: '沿街衝過來', d: '可以自由走' } });
+Object.assign(ST, { yp3: { n: '延平路', w3: 'yp', img: 'img/yp/card.webp', from: '從路口兩頭過來', d: '可以自由走' }, jm3: { n: '金門二街', w3: 'jm', img: 'img/jm/card.webp', from: '沿街衝過來', d: '可以自由走' },
+  /* 紅軍從街的另一頭進場，面向台軍 */ yp3r: { n: '延平路', w3: 'yp_r', img: 'img/yp/card_r.webp', from: '守在對面店口和路口', d: '可以自由走' }, jm3r: { n: '金門二街', w3: 'jm_r', img: 'img/jm/card_r.webp', from: '守在延平路那一頭', d: '可以自由走' } });
 CITY.tyst.w3 = { hk: 'tyst3', line: [['tybr'], ['yp3'], ['jm3'], ['tyold'], ['tyshop'], ['tyroof', 'tywc'], ['tysta']] };
-const RA = { dadao: ['先遣部隊攻進大稻埕', '台軍從水門那頭衝過來反攻。', '「打退他們，拿下這個路口！」'], raohe: ['先遣部隊推進到松山車站', '台軍從夜市街衝過來反攻。', '「打退他們，拿下這條街！」'], tyap: ['先遣部隊攻進出境大廳', '台軍正往航廈反攻。', '「拿下大廳，運輸機才降得下來！」'], tyst: ['先遣部隊攻到火車站', '台軍從市區反攻過來。', '「拿下車站，切斷鐵路！」'] };
 export const REDC = Object.fromEntries(Object.keys(RL).map(k => ['cn_' + k, k]));
-for (const [r, k] of Object.entries(REDC)) { const C = CITY[k]; CITY[r] = { ...C, of: k, tail: 0, line: RL[k], own: ['cno'], foe: 'twf', al: RA[k], w3: C.w3 && { hk: 'cn_' + C.w3.hk, line: [...C.w3.line].reverse() }, run: '撤回市區', ...(C.duo && { duo: RL[k].findIndex(l => l[0] === C.line[C.duo][0]) }) }; }
+const R3 = { yp3: 'yp3r', jm3: 'jm3r', tywc: 'tyup_r', tyroof: 'tyup' };
+for (const [r, k] of Object.entries(REDC)) { const C = CITY[k]; CITY[r] = { ...C, of: k, tail: 0, line: RL[k], own: ['cno'], foe: 'twf', s1: k === 'typz' ? 0 : undefined, w3: C.w3 && { hk: 'cn_' + C.w3.hk, line: [...C.w3.line].reverse().map(l => l.map(q => R3[q] || (ST[q + '_r'] ? q + '_r' : q))) }, run: '撤回市區', ...(C.duo && { duo: RL[k].findIndex(l => l[0] === C.line[C.duo][0]) }) }; }
 
 // 同一區相通的街，直接跑過去：[到哪裡, 按鈕在哪一邊（-1 左、1 右）, 轉多少（弧度，正的往左；0 是沿著同一條路）]
 export const LINK = { tyyw: [['tyyz', 1, -1]], tyyz: [['tyyw', -1, 1]], tyjf: [['tyjt', 1, -1], ['tyjc', -1, 1]], tyjt: [['tyjw', 1, -1], ['tyjf', -1, 1]], tyjw: [['tyjc', 1, -.8], ['tyjt', -1, 1]], tyjc: [['tyjf', 1, -1], ['tyjw', -1, .8]], tyyp: [['tyjp', 1, -1]], tyjp: [['tyyp', -1, 1]], tyjy: [['tyjmw', 1, 0]], tyjmw: [['tyjy', -1, 0], ['tyjmn', 1, 0]], tyjmn: [['tyjmw', -1, 0]], dike: [['lane', 1, -1]], lane: [['dike', -1, 1]], road: [['ddapt', -1, 1]], ddapt: [['road', 1, -1]], raohe: [['rhin', 1, 0]], rhin: [['raohe', -1, 0]], rhg: [['rhx', 1, 0]], rhx: [['rhg', -1, 0]], rhbd: [['rhbx', 1, 0]], rhbx: [['rhbd', -1, 0]], tyold: [['tyshop', 1, -1]], tyshop: [['tyold', -1, 1]], tyhpk: [['tyhav', 1, -1], ['tyhpg', -1, 1]], tyhav: [['tyhpk', -1, 1]], tyhpg: [['tyhpk', 1, -1]], tyhot: [['tyhop', -1, .9], ['tyhog', 1, -.9]], tyhop: [['tyhot', 1, -.9]], tyhog: [['tyhot', -1, .9]], tyhos: [['tyhob', 1, 0]], tyhob: [['tyhos', -1, 0]] };
+for (const [k, L] of Object.entries(LINK)) if (ST[k + '_r']) LINK[k + '_r'] = L.filter(l => ST[l[0] + '_r']).map(([t, d, a]) => [t + '_r', -d, -a]);
 // 關卡輪流出場：sh 是這個地方已經守過幾關，下一場從下一關開始，繞完一圈再從頭；同一關有好幾處街景的，每繞一圈換下一處。tail：最後幾關只當退路
 export const turn = (C, sh = 0, w3 = 0) => {
-  if (w3 && C.w3) C = { ...C, duo: undefined, l3: undefined, ...C.w3 }; const L = C.line, n = L.length - (C.tail || 0), m = Math.max(0, sh | 0), q = Array.from({ length: n }, (_, j) => [(m + j) % n, Math.floor((m + j) / n)]), d = q.findIndex(([i]) => i === C.duo);
-  const line = [...q.map(([i, c]) => i === C.duo ? L[i] : L[i].map((_, j) => L[i][(j + c) % L[i].length])), ...L.slice(n)], c = q[Math.max(0, d)][1], k = ST[line[0][0]], R = { ...C, line, cnt: n, st: m % n, duo: d < 0 ? undefined : d, dl: c, l3: C.l3 && C.l3.map((_, j) => C.l3[(c + 3 + j) % C.l3.length]).filter(k => d < 0 || !line.slice(d + 1, d + 3).some(l => l[0] === k)).slice(0, 1) };
-  if (line[0][0] !== L[0][0]) Object.assign(R, { img: k.img, al: C.foe ? [k.roof ? `台軍往${k.n}攻上來` : `台軍反攻到${k.n}`, C.al[1], `「打退他們，拿下${k.n}！」`] : [k.roof ? `紅軍往${k.n}攻上來` : `紅軍推進到${k.n}`, C.al[1], k.roof ? '「占住高處，別讓他們上樓！」' : `「他們已經到${k.n}了！守住這裡！」`] }); return R;
+  if (w3 && C.w3) C = { ...C, duo: undefined, l3: undefined, ...C.w3 }; const L = C.line, n = L.length - (C.tail || 0), m = Math.max(0, sh | 0), s1 = C.s1 ?? n - 1, at = C.foe ? j => { const i = s1 - m - j; return [(i % n + n) % n, Math.floor((n - 1 - i) / n)]; } : j => [(m + j) % n, Math.floor((m + j) / n)], q = Array.from({ length: n }, (_, j) => at(j)), d = q.findIndex(([i]) => i === C.duo);
+  const line = [...q.map(([i, c]) => i === C.duo ? L[i] : L[i].map((_, j) => L[i][(j + c) % L[i].length])), ...L.slice(n)], c = q[Math.max(0, d)][1], k = ST[line[0][0]], R = { ...C, line, cnt: n, st: q[0][0], no: q.map(([i]) => C.foe ? n - i : i + 1), duo: d < 0 ? undefined : d, dl: c, l3: C.l3 && C.l3.map((_, j) => C.l3[(c + 3 + j) % C.l3.length]).filter(k => d < 0 || !line.slice(d + 1, d + 3).some(l => l[0] === k)).slice(0, 1) };
+  if (C.foe) Object.assign(R, { img: k.img, al: [`先遣部隊攻向${C.n}${k.n.includes(C.n) || C.n.includes(k.n) ? '' : `・${k.n}`}`, k.up ? '台軍占住樓頂，居高臨下往街上打。' : '台軍在街的對面，躲在掩體後面等我們過去。', k.up ? '「他們在樓上！找掩體，往上打！」' : `「全隊散開，壓上去，拿下${k.n}！」`] });
+  else if (line[0][0] !== L[0][0]) Object.assign(R, { img: k.img, al: [k.roof ? `紅軍往${k.n}攻上來` : `紅軍推進到${k.n}`, C.al[1], k.roof ? '「占住高處，別讓他們上樓！」' : `「他們已經到${k.n}了！守住這裡！」`] }); return R;
 };
 // 後退時跑得到的下一條街；屋頂、3D 街、隔得很遠的地方不行
 export const near = (C, i) => { const a = ST[C.line[i]?.[0]], k = C.line[i + 1]?.[0]; return !k || a.roof || ST[k].roof || a.w3 || ST[k].w3 || C.tail && i + 1 >= C.line.length - C.tail ? null : k; };

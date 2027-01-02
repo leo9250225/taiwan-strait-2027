@@ -4,7 +4,7 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 41, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const VER = 42, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
 // 地對空守的地方：選哪一方就守那一方的。美軍守沖繩的基地；國軍以守為主、不打到對岸，所以紅軍守的是登陸後占住的灘頭、機場、漁港，國軍來反擊
 export const PLACES = { TW: { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, US: { kadena: '嘉手納跑道', kview: '嘉手納展望台', kcoast: '嘉手納海岸', naha: '那霸機場', iwakuni: '岩國基地', osan: '烏山基地' }, CN: { cnbeach: '海湖灘頭', cnair: '桃園機場', cnport: '竹圍漁港' } }, PLACE = { ...PLACES.TW, ...PLACES.US, ...PLACES.CN };
 // 地對空用的飛彈
@@ -40,7 +40,7 @@ export const fieldCfg = (bt, lv, p, map, up = { rd: 0 }) => bt === 'all' ? { mod
 export const seatsOf = (bt, map) => bt === 'tri' ? T3 : bt === 'street' ? SK : bt === 'all' ? Object.hasOwn(JMAP, map) && map !== 'west' ? T10 : T8 : isVs(bt) ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
 // 巷戰可以選的地方；主線帶進來的還有上岸人數、幾點
 // 選哪一方就打那一方的：台灣守自己的城市，美軍守沖繩，紅軍占住台灣的路口、擋國軍反攻
-export const TOWNS = { TW: ['raohe', 'dadao', 'tyst', 'typz', 'tyap'], US: ['nahast', 'nahalane'], CN: ['cn_tyst', 'cn_tyap', 'cn_raohe', 'cn_dadao'] };
+export const TOWNS = { TW: ['raohe', 'dadao', 'tyst', 'typz', 'tyap'], US: ['nahast', 'nahalane'], CN: ['cn_tyst', 'cn_typz', 'cn_tyap', 'cn_raohe', 'cn_dadao'] };
 // 守住一個地方，下一場換下一個
 export const nextTown = k => { const L = Object.values(TOWNS).find(q => q.includes(k)) || TOWNS.TW; return L[(L.indexOf(k) + 1) % L.length]; };
 export const isTown = k => typeof k === 'string' && Object.hasOwn(CITY, k);
@@ -49,10 +49,10 @@ export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return 
 const num = (x, m = 99) => Math.min(m, Math.max(0, Math.floor(+x) || 0)), word = s => typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : '';
 // 主線戰鬥的內容：每一端都檢查。layOK(地點, 小戰場) 由網頁提供
 // 主線的戰車戰：side 哪一方、n 只打上岸的那幾輛（0 是整個灘頭）、lim 最多放過幾輛、p 局勢讓紅軍強多少、m1 cm m60 我軍有幾輛
-const tankM = (m, layOK) => { let site = word(m.site), mini = word(m.mini); if (layOK) { if (!layOK(site)) site = ''; if (!site || !layOK(site, mini)) mini = ''; } const q = { k: 'tank', side: m.side === 'RED' ? 'RED' : 'BLUE', n: num(m.n, 20), lim: num(m.lim, 20), nd: Math.min(1, Math.max(0, +m.nd || 0)), p: Math.min(1.6, Math.max(.6, +m.p || 1)), m1: num(m.m1, 3), cm: num(m.cm, 3), m60: num(m.m60, 4), site, mini, shut: !!m.shut, where: String(m.where || '').replace(/[<>&"']/g, '').slice(0, 16) }; /* 三個人都要有車開 */ if (q.n && q.m1 + q.cm + q.m60 < 3) q.cm = 3 - q.m1 - q.m60; return q; };
+const tankM = (m, layOK) => { let site = word(m.site), mini = word(m.mini); if (layOK) { if (!layOK(site)) site = ''; if (!site || !layOK(site, mini)) mini = ''; } const q = { k: 'tank', side: m.side === 'RED' ? 'RED' : 'BLUE', n: num(m.n, 20), lim: num(m.lim, 20), nd: Math.min(1, Math.max(0, +m.nd || 0)), p: Math.min(1.6, Math.max(.6, +m.p || 1)), m1: num(m.m1, 3), cm: num(m.cm, 3), m60: num(m.m60, 4), site, mini, more: Math.max(-3, Math.min(3, Math.round(+m.more || 0))), shut: !!m.shut, where: String(m.where || '').replace(/[<>&"']/g, '').slice(0, 16) }; /* 三個人都要有車開 */ if (q.n && q.m1 + q.cm + q.m60 < 3) q.cm = 3 - q.m1 - q.m60; return q; };
 // 兩個人打，登陸車多六成，三個人多一倍半；打完照比例折回地圖上的數量
 export const raidN = (m, n) => Math.round(m.n * ([1, 1, 1.6, 2.5][n] || 1));
-export const storyTank = (m, lv, co = { n: 1, q: 1 }) => m.n ? { mode: 'DUEL_ONLY', arm: true, co, lv, bias: { BLUE: .46, RED: +(2 * m.p).toFixed(3) }, raid: raidN(m, co.n), nd: m.nd || .35, own: 'TW', gap: m.mini === 'kbeach' ? 50 : m.site === 'taipei' ? 120 : 230, tanks: { m1a2t: m.m1, cm34: m.cm, ...(m.m60 && { m60a3: m.m60, z: 400 }) } } : fieldCfg('tank', 'mid', null, '', { rd: 0, nat: 'TW', f: 'RED' });
+export const storyTank = (m, lv, co = { n: 1, q: 1 }) => m.n ? { mode: 'DUEL_ONLY', arm: true, co, lv, bias: { BLUE: .46, RED: +(2 * m.p).toFixed(3) }, raid: raidN(m, co.n), nd: m.nd || .35, own: 'TW', gap: m.mini === 'kbeach' ? 50 : m.site === 'taipei' ? 120 : 230, tanks: { m1a2t: m.m1, cm34: m.cm, ...(m.m60 && { m60a3: m.m60, z: 400 }) } } : { ...fieldCfg('tank', 'mid', null, '', { rd: 0, nat: 'TW', f: 'RED' }), more: m.more || 0 };
 export const mission = (m, layOK) => {
   if (m?.k === 'tank') return tankM(m, layOK);
   if (!m || typeof m !== 'object' || !Object.hasOwn(KIT, m.w) || !COKIND.includes(m.kind) || can(m)) return null; let site = word(m.site), mini = word(m.mini); if (layOK) { if (!layOK(site)) site = ''; if (!site || !layOK(site, mini)) mini = ''; }
