@@ -1,4 +1,4 @@
-// 台灣、美國視角的飛行任務：防空、護航、反潛。地面設施是我方的，守住它，也靠它反擊。
+// 台灣、美國視角的飛行任務：防空、護航、反潛。地面設施是我軍的，守住它，也靠它反擊。
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import * as FL from './fleet.js';
@@ -96,8 +96,8 @@ class Sortie extends Blue {
   fire(dt) { this.ac = Math.max(0, this.ac - dt); if (this.vs.length && this.nav > 0 && !this.done && (this.nc -= dt) < 0) { const o = this.vs[this.usedNav % this.vs.length], e = this.air().find(e => e.m.position.distanceTo(o.position) < 3200); this.nc = e ? 11 : 2; if (e) { this.nav--; this.usedNav++; Object.assign(this.x.missile(o.position.clone().add(v(0, 22, 0)), v(0, 1, 0), true, e, false, this.q.tx.nav), { dmg: 26, life: 14 }); this.x.feed(`${this.q.tx.ship}　發射${this.q.tx.nav}`); } } }
   hoursRow() { return null; } arrive() { }
   update(dt) { super.update(dt); if (this.done && (this.end_ += dt) > 3.2 && !this.out) { this.out = 1; this.x.finish(true); } }
-  rows() { return [['敵機', `${Math.max(0, this.need - this.kills)} 架`], ['我方 ' + this.q.tx.jet, `${this.left} 架`, this.left < 2], ...(this.vs.length ? [[this.q.tx.nav, this.nav + ' 枚']] : [])]; }
-  won() { if (!this.done) { this.done = 1; this.x.G().won = 1; this.x.G().emCd = 999; this.x.banner(this.m.side === 'CN' ? '國軍機群撤退' : '紅軍機群撤退', true); this.x.tip('', 0); } return false; }
+  rows() { return [['敵機', `${Math.max(0, this.need - this.kills)} 架`], ['我軍 ' + this.q.tx.jet, `${this.left} 架`, this.left < 2], ...(this.vs.length ? [[this.q.tx.nav, this.nav + ' 枚']] : [])]; }
+  won() { if (!this.done) { this.done = 1; this.x.G().won = 1; this.x.G().emCd = 999; this.x.banner(this.m.side === 'CN' ? '台軍機群撤退' : '紅軍機群撤退', true); this.x.tip('', 0); } return false; }
   result() { return { lost: this.lost, kills: this.kills, sam: this.usedSam, nav: this.usedNav }; }
 }
 
@@ -124,7 +124,7 @@ class Escort extends Blue {
   result() { return { ...super.result(), Global_Alert: Math.min(100, Math.round(this.alert)) }; }
 }
 
-/* 反潛：自己開反潛機，投聲納浮標找潛艦，鎖定滿了投魚雷；戰機在旁邊護航，潛艦會放誘餌、急轉、反擊我方軍艦 */
+/* 反潛：自己開反潛機，投聲納浮標找潛艦，鎖定滿了投魚雷；戰機在旁邊護航，潛艦會放誘餌、急轉、反擊我軍軍艦 */
 const RNG = 1500, TOR = 80; let TID = 0;
 class Hunt extends Blue {
   start() {
@@ -165,9 +165,9 @@ class Hunt extends Blue {
     if (ok) for (const d of [.4, .9]) x.later(d, () => x.fx.splash(this.res.p, 4));
   }
   hit() { this.con = 0; this.hits++; this.fool = 0; this.turn(); this.x.G().pts += 150; const n = this.m.need - this.hits; this.tell('hit', this.sub.position, '打中潛艦！', n > 0 ? `再打中 ${n} 次就能擊退` : '潛艦被擊退了'); if (n <= 0) this.x.win('093B 型核潛艦被逼退'); }
-  shipHit() { this.fl = Math.max(0, this.fl - 22); this.x.G().epts += 60; this.x.banner(`敵方魚雷打中我方軍艦　剩 ${pct(this.fl)}`); if (this.fl <= 0) this.x.lose('護衛艦被潛艦擊沉。潛艦被浮標聽到時不敢開火，浮標不要斷。', '軍艦沉沒'); }
-  // 潛艦反擊：沒有被聽到的時候，對我方軍艦射魚雷
-  strike(dt) { if (!this.dd?.length || (this.sc -= dt * (this.nb ? .25 : 1)) > 0) return; this.sc = 38; const o = this.dd[Math.random() * this.dd.length | 0], m = this.add(torpedo('mk54')), p = this.sub.position; m.position.set(p.x, .3, p.z); m.scale.setScalar(1.6); this.tp.push({ m, t: -30, st: 'run', tg: o, yaw: Math.atan2(p.x - o.position.x, p.z - o.position.z) }); this.x.banner('潛艦發射魚雷，正衝向我方軍艦'); this.x.snd.tone(420, .5, .1); }
+  shipHit() { this.fl = Math.max(0, this.fl - 22); this.x.G().epts += 60; this.x.banner(`敵方魚雷打中我軍軍艦　剩 ${pct(this.fl)}`); if (this.fl <= 0) this.x.lose('護衛艦被潛艦擊沉。潛艦被浮標聽到時不敢開火，浮標不要斷。', '軍艦沉沒'); }
+  // 潛艦反擊：沒有被聽到的時候，對我軍軍艦射魚雷
+  strike(dt) { if (!this.dd?.length || (this.sc -= dt * (this.nb ? .25 : 1)) > 0) return; this.sc = 38; const o = this.dd[Math.random() * this.dd.length | 0], m = this.add(torpedo('mk54')), p = this.sub.position; m.position.set(p.x, .3, p.z); m.scale.setScalar(1.6); this.tp.push({ m, t: -30, st: 'run', tg: o, yaw: Math.atan2(p.x - o.position.x, p.z - o.position.z) }); this.x.banner('潛艦發射魚雷，正衝向我軍軍艦'); this.x.snd.tone(420, .5, .1); }
   // 護航戰機：飛在旁邊，見到敵機就打
   guard(dt) {
     const P = this.x.P(), m = this.esc, s = Math.sin(P.yaw), c = Math.cos(P.yaw), f = 1 - Math.exp(-2.6 * dt), q = P.pos.clone().add(v(58 * c - 105 * s, 16 + Math.sin(this.t * .7) * 5, -58 * s - 105 * c)); q.y = Math.max(q.y, this.x.world().h(q.x, q.z) + 40); m.position.lerp(q, f); m.rotation.set(P.pitch, P.yaw, P.roll * .9);
@@ -197,7 +197,7 @@ class Hunt extends Blue {
     const air = this.x.foes().some(e => !e.dead && !e.T.sf && e.k !== 'm'); if (air) this.qt = 0; else { if (!this.qt) this.x.tip('', 0), this.x.banner('護航機已清空敵機', false, '跟著紅色箭頭飛，到了就投浮標'); this.qt = (this.qt || 0) + dt; if (this.qt > 28 && (this.cov = this.cov || 0) < 3) { this.cov++; this.qt = 0; for (let i = 0; i < 2; i++) this.x.spawn('f', i); this.x.banner('2 架敵機來了，護航機去攔'); } }
     if ((this.gt -= dt) < 0) { this.gt = 22; const r = Math.random() * 6.28, d = 250 + Math.random() * 450; this.guess = v(p.x + Math.cos(r) * d, 40, p.z + Math.sin(r) * d); } if (this.k >= 1) this.x.lose('潛艦通過了防線。在「可疑海域」附近多投幾枚浮標，讓圓圈重疊。', '潛艦穿越');
   }
-  rows() { return [...(this.m.done ? [] : [this.hoursRow()]), ['潛艦航程', pct(this.k * 100), this.k > .7], ['聲納鎖定', pct(this.con)], ['魚雷命中', `${this.hits}/${this.m.need}`], ...(this.dd?.length ? [['我方軍艦', pct(this.fl), this.fl < 50]] : [])]; }
+  rows() { return [...(this.m.done ? [] : [this.hoursRow()]), ['潛艦航程', pct(this.k * 100), this.k > .7], ['聲納鎖定', pct(this.con)], ['魚雷命中', `${this.hits}/${this.m.need}`], ...(this.dd?.length ? [['我軍軍艦', pct(this.fl), this.fl < 50]] : [])]; }
   marks() { const c = this.t - this.heard < 3; return [...this.tp.filter(t => t.own && t.st === 'run').map(t => ({ p: t.m.position.clone().setY(10), f: 1, tor: 1, t: `我的魚雷　${this.left(t)} 公尺` })), ...(c ? [{ p: this.sub.position.clone().add(v(0, 30, 0)), t: '093B 型核潛艦', lab: '敵潛艦', hot: 1 }, ...this.tp.filter(t => !t.own).map(t => ({ p: t.m.position.clone().setY(12), t: '敵魚雷', lab: '敵魚雷' }))] : this.guess ? [{ p: this.guess, foe: 1, lab: '潛艦大約在這', t: '潛艦大約在這' }] : [])]; }
 }
 export const makeMission = (x, m) => new { ...KINDS, shield: Shield, escort: Escort, hunt: Hunt, sortie: Sortie }[m.kind](x, m);

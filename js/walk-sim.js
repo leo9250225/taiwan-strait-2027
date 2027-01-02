@@ -32,7 +32,7 @@ export function route(ax, az, bx, bz) {
   if (FR[s] < 0) return []; const P = []; for (let c = s, i = 0; c !== e && i < 900; i++) { c = FR[c]; P.push([-SIDE + (c % NX + .5) * C, Z.end + ((c / NX | 0) + .5) * C]); } return P; }
 export class WalkSim {
   static route = route;
-  // n 敵兵、goal 要打倒幾人、lim 倒幾人要退、team 我方幾人：接在別的關卡後面時帶著前面的傷亡進來
+  // n 敵兵、goal 要打倒幾人、lim 倒幾人要退、team 我軍幾人：接在別的關卡後面時帶著前面的傷亡進來
   constructor({ lv = 'mid', rnd = Math.random, n = HC[lv][0], goal: g = HC[lv][1], lim: l = HC[lv][2], team = TEAM } = {}) {
     this.team = team; this.md = 0; this.lv = lv; this.L = { ...WL[lv] }; { const k = EK[MAP.id] ?? 1; this.L.eh *= k[lv] ?? k; } this.rnd = rnd; this.n0 = this.pool = n; this.goal = g; this.lim = l; this.kills = this.mk = this.downs = 0; this.ev = []; this.over = null; this.t = 0; this.nx = 1.2; this.id = 0; this.foes = []; this.ph = 'play'; this.res = Math.max(0, team - 4);
     this.me = { me: 1, x: MAP.me[0], z: MAP.me[1], st: 0, hp: 100, mag: MAG, rl: 0, cd: 0, heat: 0, ro: 0, roc: 0, rx: 0, rz: -1, quiet: 9, mv: 0, wp: 0, am: [...AMMO[lv]] }; this.aim = null; this.dn = 0; this.thr = []; this.gt = 14; this.camp = [0, 0, 0];
@@ -78,7 +78,7 @@ export class WalkSim {
     if (u.ph === 'aim') { if (!u.T) return back(); if (u.t <= 0) u.ph = 'fire'; return; }
     if (u.ph === 'fire') { if (u.t > 0) return; const T = u.T; if (!T || u.n-- <= 0) return back(); u.t = WPN[u.w || 0][2]; this.shoot(u, T); }
   }
-  // 打完了畫面不停住：贏了，剩下的敵兵往外撤、隊友追上去；輸了，敵兵往前推、我方退後
+  // 打完了畫面不停住：贏了，剩下的敵兵往外撤、隊友追上去；輸了，敵兵往前推、我軍退後
   after(dt) {
     const m = this.me, w = this.over.win; this.t += dt; if (this.dn > 0 && (this.dn -= dt) <= 0) this.swap(); m.mv = 0; const go = (u, x, z) => { u.path = route(u.x, u.z, x, z); u.aft = 1; }, run = (u, v) => { const p = u.path[0]; u.hit = u.stun = u.run = 0; if (!p) return 0; if (this.to(u, p[0], p[1], v, dt) < .35) { u.path.shift(); this.trim(u); } u.yaw += clamp(wrap(Math.atan2(p[0] - u.x, -(p[1] - u.z)) - u.yaw), -9 * dt, 9 * dt); u.ph = 'go'; u.st = 0; u.run = 1; return 1; };
     for (const f of this.foes) { if (f.hp <= 0) { f.dt = (f.dt || 0) + dt; continue; } if (!f.aft) { if (w) { const S = OKS.filter(q => hyp(q[0] - m.x, q[1] - m.z) > 24).sort((a, b) => hyp(a[0] - f.x, a[1] - f.z) - hyp(b[0] - f.x, b[1] - f.z)), q = S[0] || MAP.far; go(f, q[0], q[1]); } else go(f, m.x + (this.rnd() - .5) * 7, m.z + (f.z > m.z ? 1 : -1) * (4 + this.rnd() * 5)); } if (!run(f, this.L.sp * 1.15)) { if (w) f.gone = 1; else { f.ph = 'aim'; f.T = m; f.yaw = Math.atan2(m.x - f.x, -(m.z - f.z)); } } }

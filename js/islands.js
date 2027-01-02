@@ -17,7 +17,7 @@ const i3 = R => R() * 3 | 0;
 // 原點離海 1250 公尺，正中央沒有大型物件
 export function kbeach({ h, touch }, tank) {
   const g = new THREE.Group(), Q = [], LF = [], R = rng(8231), P = []; for (let r = 0; r < 5; r++) for (let i = 0; i < 100; i++) P.push([-300 + i * 6 + (r % 2) * 3 + R() * 1.4, -1196 + r * 9 + R() * 2, 2 + R() * .35, (R() - .5) * .3]);
-  // 第二道：兩側靠近我方的地方也有，中間留出戰車道
+  // 第二道：兩側靠近我軍的地方也有，中間留出戰車道
   for (const s of both) for (let r = 0; r < 2; r++) for (let i = 0; i < 26; i++) P.push([s * (24 + i * 5 + r * 2.5 + R()), -960 + r * 7 + i * .8 + R(), 2 + R() * .3, (R() - .5) * .3]); rails(g, h, P);
   pillboxes(g, both.flatMap(s => [[78, -1120, -.1], [230, -1110, -.1], [420, -1115, .1], [46, -905, .12]].map(([x, z, a]) => [s * x, h(s * x, z) - .1, z, 1, -s * a])));
   // 海邊聚落和莒光樓在兩側的後方

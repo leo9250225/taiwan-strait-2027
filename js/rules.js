@@ -48,7 +48,7 @@ export const isTown = k => typeof k === 'string' && Object.hasOwn(CITY, k);
 export const can = c => { const K = Object.hasOwn(KIT, c.w) && KIT[c.w]; return c.kind === 'shore' ? '' : !K ? '到「選玩法」找朋友' : K.sup ? '劍翔這一段只能自己打' : K.only ? '改選飛彈，才能一起守' : ''; };
 const num = (x, m = 99) => Math.min(m, Math.max(0, Math.floor(+x) || 0)), word = s => typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : '';
 // 主線戰鬥的內容：每一端都檢查。layOK(地點, 小戰場) 由網頁提供
-// 主線的戰車戰：side 哪一方、n 只打上岸的那幾輛（0 是整個灘頭）、lim 最多放過幾輛、p 局勢讓紅軍強多少、m1 cm m60 我方有幾輛
+// 主線的戰車戰：side 哪一方、n 只打上岸的那幾輛（0 是整個灘頭）、lim 最多放過幾輛、p 局勢讓紅軍強多少、m1 cm m60 我軍有幾輛
 const tankM = (m, layOK) => { let site = word(m.site), mini = word(m.mini); if (layOK) { if (!layOK(site)) site = ''; if (!site || !layOK(site, mini)) mini = ''; } const q = { k: 'tank', side: m.side === 'RED' ? 'RED' : 'BLUE', n: num(m.n, 20), lim: num(m.lim, 20), nd: Math.min(1, Math.max(0, +m.nd || 0)), p: Math.min(1.6, Math.max(.6, +m.p || 1)), m1: num(m.m1, 3), cm: num(m.cm, 3), m60: num(m.m60, 4), site, mini, shut: !!m.shut, where: String(m.where || '').replace(/[<>&"']/g, '').slice(0, 16) }; /* 三個人都要有車開 */ if (q.n && q.m1 + q.cm + q.m60 < 3) q.cm = 3 - q.m1 - q.m60; return q; };
 // 兩個人打，登陸車多六成，三個人多一倍半；打完照比例折回地圖上的數量
 export const raidN = (m, n) => Math.round(m.n * ([1, 1, 1.6, 2.5][n] || 1));

@@ -13,11 +13,11 @@ export function grade(w) {
 export function shots(w) {
   const s = w.s, C = w.C, o = s.over, h = 72 - s.hours, M = s.mem || [], g = grade(w), st = CITY[s.city], city = k => TAKE[k]?.n || CITY[k]?.n, lostJ = s.blueLost ? `${s.blueLost} 架戰機沒有回來。` : '出去的戰機，全部都回來了。', L = [];
   if (C.atk) {
-    const T = Object.keys(s.tk || {}).find(k => s.tk[k] === 1); if (o.win) L.push(['img/bg_landing.webp', clock(h), '灘頭的火光還沒熄，後續部隊一批一批上岸。', 40], [CITY[T]?.img || 'img/bg_city.webp', clock(h), `先遣部隊占住${city(T) || '車站'}。街上沒有人，每一扇窗都關著。`, 50], ['img/room_cn.webp', clock(h), `${lostJ}螢幕上，聯軍艦隊還在往這裡靠近。`, 50], ['img/bg_penghu.webp', '', '搶下來了。但是守不守得住，才剛開始。', 60]);
+    const T = Object.keys(s.tk || {}).find(k => s.tk[k] === 1); if (o.win) L.push(['img/bg_landing.webp', clock(h), '灘頭的火光還沒熄，後續部隊一批一批上岸。', 40], [CITY[T]?.img || 'img/bg_city.webp', clock(h), `先遣部隊占住${city(T) || '車站'}。街上沒有人，每一扇窗都關著。`, 50], ['img/room_cn.webp', clock(h), `${lostJ}螢幕上，聯軍艦隊還在往這裡靠近。`, 50], ['img/bg_penghu.webp', '', '搶下來了。能不能站穩，才剛開始。', 60]);
     else L.push(['img/dogfight.webp', clock(h), `${o.d}`, 88], ['img/bg_kinma.webp', clock(h), w.atkShips > 0 ? `剩下的 ${w.atkShips} 艘登陸艦掉頭，往福建外海退回去。` : '登陸艦隊一艘都沒有回來。', 60], ['img/room_cn.webp', clock(h), `${lostJ}指揮所裡沒有人說話。`, 50]); return L;
   }
   if (C.convoy) {
-    if (o.win) L.push(['img/us_burke.webp', clock(h), s.red.f < 8 ? '福建艦掉頭離開。海面上，只剩我們的船。' : `船團穿過封鎖線，進了花蓮外海。船況剩 ${s.cv}%。`, 42], ['img/us_dog.webp', clock(h), lostJ, 45], s.oki?.hp < 45 ? ['img/nh_run.webp', clock(h), '沖繩的跑道還在冒煙，要好幾個月才修得好。', 50] : ['img/tuo_fire.webp', clock(h), '國軍的軍艦出來接應，一路護著船團進港。', 52], ['img/victory.webp', clock(h), '補給上岸了。岸上的人，一直在揮手。', 70]);
+    if (o.win) L.push(['img/us_burke.webp', clock(h), s.red.f < 8 ? '福建艦掉頭離開。海面上，只剩我們的船。' : `船團穿過封鎖線，進了花蓮外海。船況剩 ${s.cv}%。`, 42], ['img/us_dog.webp', clock(h), lostJ, 45], s.oki?.hp < 45 ? ['img/nh_run.webp', clock(h), '沖繩的跑道還在冒煙，要好幾個月才修得好。', 50] : ['img/tuo_fire.webp', clock(h), '台軍的軍艦出來接應，一路護著船團進港。', 52], ['img/victory.webp', clock(h), '補給上岸了。岸上的人，一直在揮手。', 70]);
     else L.push(['img/title.webp', clock(h), o.d, 72], ['img/us_burke.webp', clock(h), s.cv > 0 && s.dist > 0 ? `船團停在離花蓮 ${s.dist} 公里的地方，不能再往前。` : '運輸船沉沒的地方，只剩下油光。', 42], ['img/room_us.webp', clock(h), `${lostJ}指揮所裡沒有人說話。`, 62]); return L;
   }
   const fell = M.filter(m => !m.w && /失守|灘頭堡/.test(m.t)).at(-1);

@@ -88,7 +88,7 @@ ST.tyhpg = { n: '停車場入口', img: 'img/ty_hpg.webp', from: '穿過公園�
   cov: [[[615, 612, .9], [785, 600, .9], [430, 620, 0], [300, 618, 0]], [[670, 680, .9], [465, 660, .6], [330, 664, 0], [550, 690, .6]], [[830, 727, .9], [620, 722, 0], [1020, 742, 0], [460, 716, 0]]],
   occ: [[628, [[540, 622], [542, 590], [570, 558], [655, 554], [688, 572], [640, 590], [600, 605], [588, 628]]], [608, [[735, 570], [745, 545], [810, 544], [830, 570], [828, 590], [757, 610], [755, 570]]], [705, [[585, 700], [585, 605], [735, 568], [755, 572], [755, 672], [668, 678], [625, 702]]], [762, [[748, 752], [750, 628], [870, 575], [900, 560], [900, 640], [905, 725], [830, 728], [772, 762]]], [600, [[310, 590], [320, 525], [400, 495], [500, 500], [600, 490], [612, 550], [560, 555], [530, 590]]], [672, [[418, 655], [418, 628], [505, 650], [505, 672]]], [697, [[497, 680], [500, 650], [530, 622], [585, 625], [585, 696]]], [912, [[1232, 720], [1232, 578], [1898, 725], [1898, 890], [1815, 912], [1330, 728]]]],
   pos: TP('hatch', '矮牆邊', '大樹旁') };
-// 跨鐵路橋：第一關，橋面窄。lift 相機比較高，我方和沙包跟著墊高
+// 跨鐵路橋：第一關，橋面窄。lift 相機比較高，我軍和沙包跟著墊高
 ST.tybr = { n: '跨鐵路橋', eh: 1.4, img: 'img/ty_br.webp', from: '從彎道衝上橋', narrow: 1, lift: 1.3, fast: 1.25, cx: 1003, cy: 486, H: 3.3, sp: [[1040, 552], [1100, 549], [985, 557], [1070, 550]],
   cov: [[[868, 628, 1], [975, 612, 0], [1055, 616, 0], [1125, 622, 0]], [[745, 728, 1], [1240, 728, 1.4], [930, 745, 0], [1060, 750, 0]], [[632, 818, .6], [1395, 848, .6], [900, 860, 0], [1100, 866, 0]]],
   occ: [[648, [[820, 646], [823, 605], [835, 580], [895, 578], [908, 600], [910, 632], [895, 648]]], [664, [[676, 664], [672, 300], [690, 300], [690, 664]]], [772, [[652, 765], [655, 720], [680, 695], [700, 660], [790, 652], [822, 690], [826, 745], [790, 772], [655, 770]]], [796, [[1152, 745], [1148, 655], [1165, 625], [1290, 618], [1298, 680], [1360, 705], [1360, 760], [1335, 794], [1195, 794], [1160, 765]]], [846, [[563, 800], [575, 770], [608, 720], [660, 770], [700, 815], [690, 822], [640, 846], [590, 840]]], [884, [[1320, 840], [1355, 800], [1410, 775], [1440, 795], [1470, 835], [1435, 884], [1370, 882], [1325, 850]]]],
@@ -257,22 +257,22 @@ if (globalThis.process?.env?.EZ) { const v = process.env.EZ.split(',').map(Numbe
 // 瞄準放寬幾倍：準星晃的新手也打得到，一般玩家差不多。量法 tests/tunest.mjs
 const TL = { typz: { mid: 1.1, hard: 1.15 }, tyst: { easy: 1.25, mid: 1.75, hard: 1.5 }, raohe: { mid: 1.3 }, nst: { mid: 1.5, hard: 1.2 }, nlane: { easy: .84, mid: 1.15 } };
 // 一座城市的防線：失守就往後退一關；兩個名字的那一關由玩家選
-export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dike', 'lane'], ['road', 'ddapt'], ['raohe']], tail: 1, own: ['twr'], img: 'img/dd_gaten.webp', ez: EZ.dadao, dm: DM.dadao, al: ['敵軍小艇接近大稻埕碼頭', '請立刻進入騎樓或地下室，遠離窗戶。', '「民眾先進騎樓！其他人，跟我守住碼頭！」'], run: '撤回小艇' },
+export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dike', 'lane'], ['road', 'ddapt'], ['raohe']], tail: 1, own: ['twr'], img: 'img/dd_gaten.webp', ez: EZ.dadao, dm: DM.dadao, al: ['紅軍小艇接近大稻埕碼頭', '請立刻進入騎樓或地下室，遠離窗戶。', '「民眾先進騎樓！其他人，跟我守住碼頭！」'], run: '撤回小艇' },
   // evac：守到民眾全部進屋（秒），ppl 人數；敵人越少，走得越快
-  nahast: { n: '國際通', line: [['nst']], own: ['usr', 'jpr'], img: 'img/nh_st.webp', evac: 62, ppl: 48, ez: EZ.nst, dm: DM.nst, tl: TL.nst, al: ['敵軍滲透小隊進入國際通', '請立刻進入最近的店家或地下室，遠離窗戶。', '「民眾還在街上！守住路口，等大家都進去！」'], run: '撤回港邊' },
-  nahalane: { n: '石板巷', line: [['nlane']], own: ['usr', 'jpr'], img: 'img/nh_lane.webp', ez: EZ.nlane, dm: DM.nlane, tl: TL.nlane, al: ['敵軍小隊躲進石板巷', '請留在屋內，鎖好門窗，遠離窗戶。', '「巷子窄，一次只來幾個。守住巷口！」'], run: '撤回港邊' },
-  raohe: { n: '饒河街夜市', line: [['rhfy'], ['raohe', 'rhin'], ['rhg', 'rhx'], ['rhtem'], ['rhbd', 'rhbx'], ['rhsta']], own: ['twr'], img: 'img/st_alley.webp', ez: EZ.raohe, dm: DM.raohe, tl: TL.raohe, al: ['敵軍小艇溯基隆河而上，靠近饒河街', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們從牌樓那頭進來了！守住這條街！」'], run: '撤回河邊' },
-  tyap: { n: '桃園機場', line: [['apmrt'], ['apdep'], ['aphall']], own: ['twr'], img: 'img/ap_mrt.webp', ez: EZ.tyap, dm: DM.tyap, sh: { hard: 2 }, al: ['敵軍衝進桃園機場航廈', '旅客請立刻往地下停車場避難，遠離玻璃。', '「他們要把運輸機降進來！守住捷運站，別讓他們進航廈！」'], run: '撤回跑道' },
-  tyst: { n: '桃園車站周邊', duo: 1, l3: ['tyyw', 'tyyz', 'tyjf', 'tyjt', 'tyjc', 'tyjw'], line: [['tybr'], ['tyyp', 'tyjp'], ['tyyw', 'tyyz'], ['tyjf', 'tyjt', 'tyjw', 'tyjc'], ['tyjmw', 'tyjy', 'tyjmn'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tysta']], own: ['twr'], img: 'img/ty_br.webp', ez: EZ.tyst, dm: DM.tyst, tl: TL.tyst, sh: { hard: 2 }, al: ['敵軍從海岸推進到桃園市區', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們要搶火車站，分三路過來！」'], run: '往海邊撤退' },
+  nahast: { n: '國際通', line: [['nst']], own: ['usr', 'jpr'], img: 'img/nh_st.webp', evac: 62, ppl: 48, ez: EZ.nst, dm: DM.nst, tl: TL.nst, al: ['紅軍滲透小隊進入國際通', '請立刻進入最近的店家或地下室，遠離窗戶。', '「民眾還在街上！守住路口，等大家都進去！」'], run: '撤回港邊' },
+  nahalane: { n: '石板巷', line: [['nlane']], own: ['usr', 'jpr'], img: 'img/nh_lane.webp', ez: EZ.nlane, dm: DM.nlane, tl: TL.nlane, al: ['紅軍小隊躲進石板巷', '請留在屋內，鎖好門窗，遠離窗戶。', '「巷子窄，一次只來幾個。守住巷口！」'], run: '撤回港邊' },
+  raohe: { n: '饒河街夜市', line: [['rhfy'], ['raohe', 'rhin'], ['rhg', 'rhx'], ['rhtem'], ['rhbd', 'rhbx'], ['rhsta']], own: ['twr'], img: 'img/st_alley.webp', ez: EZ.raohe, dm: DM.raohe, tl: TL.raohe, al: ['紅軍小艇溯基隆河而上，靠近饒河街', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們從牌樓那頭進來了！守住這條街！」'], run: '撤回河邊' },
+  tyap: { n: '桃園機場', line: [['apmrt'], ['apdep'], ['aphall']], own: ['twr'], img: 'img/ap_mrt.webp', ez: EZ.tyap, dm: DM.tyap, sh: { hard: 2 }, al: ['紅軍衝進桃園機場航廈', '旅客請立刻往地下停車場避難，遠離玻璃。', '「他們要把運輸機降進來！守住捷運站，別讓他們進航廈！」'], run: '撤回跑道' },
+  tyst: { n: '桃園車站周邊', duo: 1, l3: ['tyyw', 'tyyz', 'tyjf', 'tyjt', 'tyjc', 'tyjw'], line: [['tybr'], ['tyyp', 'tyjp'], ['tyyw', 'tyyz'], ['tyjf', 'tyjt', 'tyjw', 'tyjc'], ['tyjmw', 'tyjy', 'tyjmn'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tysta']], own: ['twr'], img: 'img/ty_br.webp', ez: EZ.tyst, dm: DM.tyst, tl: TL.tyst, sh: { hard: 2 }, al: ['紅軍從海岸推進到桃園市區', '請立刻進入騎樓或地下室，遠離窗戶。', '「他們要搶火車站，分三路過來！」'], run: '往海邊撤退' },
   // 平鎮：桃園的另一區，離火車站遠，不相連。前面的大路失守，退到樓頂
-  typz: { n: '桃園平鎮', line: [['tyhpk', 'tyhav', 'tyhpg'], ['tyhos', 'tyhob'], ['tyhot', 'tyhop', 'tyhog']], own: ['twr'], img: 'img/ty_hpk.webp', ez: EZ.typz, dm: DM.typz, tl: TL.typz, al: ['敵軍沿大路推進到平鎮', '請留在屋內，遠離窗戶，不要上街。', '「醫院裡還有病患和民眾！守住前面這條路！」'], run: '往海邊撤退' } };
+  typz: { n: '桃園平鎮', line: [['tyhpk', 'tyhav', 'tyhpg'], ['tyhos', 'tyhob'], ['tyhot', 'tyhop', 'tyhog']], own: ['twr'], img: 'img/ty_hpk.webp', ez: EZ.typz, dm: DM.typz, tl: TL.typz, al: ['紅軍沿大路推進到平鎮', '請留在屋內，遠離窗戶，不要上街。', '「醫院裡還有病患和民眾！守住前面這條路！」'], run: '往海邊撤退' } };
 
-// 紅軍這一邊：先遣部隊已經占住路口，要守到後續部隊上來，對手是反攻的國軍。防線倒過來排，失守就往登陸的方向退。平鎮有醫院，紅軍這邊不打
+// 紅軍這一邊：先遣部隊已經占住路口，要守到後續部隊上來，對手是反攻的台軍。防線倒過來排，失守就往登陸的方向退。平鎮有醫院，紅軍這邊不打
 const RL = { dadao: [['road', 'ddapt'], ['dike', 'lane'], ['gate']], raohe: [['rhsta'], ['rhbd', 'rhbx'], ['rhtem'], ['rhg', 'rhx'], ['raohe', 'rhin'], ['rhfy']], tyap: [['aphall'], ['apdep'], ['apmrt']], tyst: [['tysta'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tyjmw', 'tyjy', 'tyjmn'], ['tyjc', 'tyjw', 'tyjt', 'tyjf'], ['tyyw', 'tyyz'], ['tyyp', 'tyjp'], ['tybr']] };
 // 3D 街（可以自由走，規則在 walk-sim.js）：桃園車站周邊的延平路、金門二街換成照使用者影片做的 3D。一樣七關，一樣輪流
 Object.assign(ST, { yp3: { n: '延平路', w3: 'yp', img: 'img/yp/card.webp', from: '從路口兩頭過來', d: '可以自由走' }, jm3: { n: '金門二街', w3: 'jm', img: 'img/jm/card.webp', from: '沿街衝過來', d: '可以自由走' } });
 CITY.tyst.w3 = { hk: 'tyst3', line: [['tybr'], ['yp3'], ['jm3'], ['tyold'], ['tyshop'], ['tyroof', 'tywc'], ['tysta']] };
-const RA = { dadao: ['先遣部隊占住大稻埕路口', '國軍正在集結，準備反攻。', '「守住這個路口，等後面的部隊上來！」'], raohe: ['先遣部隊推進到松山車站', '國軍正在集結，準備反攻。', '「站穩了！後續部隊還在過河！」'], tyap: ['先遣部隊占住出境大廳', '國軍正往航廈反攻。', '「守住大廳，運輸機才降得下來！」'], tyst: ['先遣部隊占住火車站', '國軍從市區反攻過來。', '「車站不能丟！等後面的裝甲車！」'] };
+const RA = { dadao: ['先遣部隊攻進大稻埕', '台軍從水門那頭衝過來反攻。', '「打退他們，拿下這個路口！」'], raohe: ['先遣部隊推進到松山車站', '台軍從夜市街衝過來反攻。', '「打退他們，拿下這條街！」'], tyap: ['先遣部隊攻進出境大廳', '台軍正往航廈反攻。', '「拿下大廳，運輸機才降得下來！」'], tyst: ['先遣部隊攻到火車站', '台軍從市區反攻過來。', '「拿下車站，切斷鐵路！」'] };
 export const REDC = Object.fromEntries(Object.keys(RL).map(k => ['cn_' + k, k]));
 for (const [r, k] of Object.entries(REDC)) { const C = CITY[k]; CITY[r] = { ...C, of: k, tail: 0, line: RL[k], own: ['cno'], foe: 'twf', al: RA[k], w3: C.w3 && { hk: 'cn_' + C.w3.hk, line: [...C.w3.line].reverse() }, run: '撤回市區', ...(C.duo && { duo: RL[k].findIndex(l => l[0] === C.line[C.duo][0]) }) }; }
 
@@ -282,7 +282,7 @@ export const LINK = { tyyw: [['tyyz', 1, -1]], tyyz: [['tyyw', -1, 1]], tyjf: [[
 export const turn = (C, sh = 0, w3 = 0) => {
   if (w3 && C.w3) C = { ...C, duo: undefined, l3: undefined, ...C.w3 }; const L = C.line, n = L.length - (C.tail || 0), m = Math.max(0, sh | 0), q = Array.from({ length: n }, (_, j) => [(m + j) % n, Math.floor((m + j) / n)]), d = q.findIndex(([i]) => i === C.duo);
   const line = [...q.map(([i, c]) => i === C.duo ? L[i] : L[i].map((_, j) => L[i][(j + c) % L[i].length])), ...L.slice(n)], c = q[Math.max(0, d)][1], k = ST[line[0][0]], R = { ...C, line, cnt: n, st: m % n, duo: d < 0 ? undefined : d, dl: c, l3: C.l3 && C.l3.map((_, j) => C.l3[(c + 3 + j) % C.l3.length]).filter(k => d < 0 || !line.slice(d + 1, d + 3).some(l => l[0] === k)).slice(0, 1) };
-  if (line[0][0] !== L[0][0]) Object.assign(R, { img: k.img, al: C.foe ? [k.roof ? `國軍往${k.n}攻上來` : `國軍反攻到${k.n}`, C.al[1], `「守住${k.n}，等後面的部隊上來！」`] : [k.roof ? `敵軍往${k.n}攻上來` : `敵軍推進到${k.n}`, C.al[1], k.roof ? '「占住高處，別讓他們上樓！」' : `「他們已經到${k.n}了！守住這裡！」`] }); return R;
+  if (line[0][0] !== L[0][0]) Object.assign(R, { img: k.img, al: C.foe ? [k.roof ? `台軍往${k.n}攻上來` : `台軍反攻到${k.n}`, C.al[1], `「打退他們，拿下${k.n}！」`] : [k.roof ? `紅軍往${k.n}攻上來` : `紅軍推進到${k.n}`, C.al[1], k.roof ? '「占住高處，別讓他們上樓！」' : `「他們已經到${k.n}了！守住這裡！」`] }); return R;
 };
 // 後退時跑得到的下一條街；屋頂、3D 街、隔得很遠的地方不行
 export const near = (C, i) => { const a = ST[C.line[i]?.[0]], k = C.line[i + 1]?.[0]; return !k || a.roof || ST[k].roof || a.w3 || ST[k].w3 || C.tail && i + 1 >= C.line.length - C.tail ? null : k; };

@@ -12,7 +12,7 @@ if (globalThis.process?.env?.HDV) globalThis.HDX = +process.env.HDV;
 // hp 中幾發倒下。中彈會頓住 STUN 秒、躲不掉，趁這時候補槍；沒補到，他就縮回掩體
 export const STUN = .45;
 if (globalThis.process?.env?.LVX) for (const [k, v] of Object.entries(JSON.parse(process.env.LVX))) Object.assign(LV[k], v);
-// 人數定勝敗：[敵兵人數, 打倒幾人守住, 我方倒幾人失守]；我方一班 6 人，你倒下由隊友接手
+// 人數定勝敗：[敵兵人數, 打倒幾人守住, 我軍倒幾人失守]；我軍一班 6 人，你倒下由隊友接手
 // 換彈匣幾秒：打完自動換，越難越慢；剩 LOW 發就提醒先躲
 export const RELOAD = { easy: 1.7, mid: 2.2, hard: 2.8 }, LOW = 8;
 export const HC = { easy: [10, 7, 5], mid: [15, 11, 4], hard: [20, 16, 3] }, TEAM = 6;
@@ -31,7 +31,7 @@ const ACT = ['hp', 'mag', 'rl', 'cd', 'heat', 'duck', 'w', 'lock', 'yaw', 'pit',
 export const DOWN = 10, CLIMB = 8; // 衝進樓裡的敵兵幾秒後從樓梯口上來
 // 分頭防守：兩個路口同時打。LF 是每個路口各自一份的狀態，換到另一個路口時整組換掉；倒下、打倒的人數兩邊一起算
 export const XT = 3, HOLD = 10;
-// 兩邊同時打時每個路口的強弱：sh 同時開火人數、eh 打中你的機率、dn 隊友中彈、mk 隊友命中（以上是倍數）、gap 敵兵多久來一個。用 tests/duo.mjs 調；dg 我方多久最多倒一人；co 是連線 1、2、3 位玩家時敵火的倍數
+// 兩邊同時打時每個路口的強弱：sh 同時開火人數、eh 打中你的機率、dn 隊友中彈、mk 隊友命中（以上是倍數）、gap 敵兵多久來一個。用 tests/duo.mjs 調；dg 我軍多久最多倒一人；co 是連線 1、2、3 位玩家時敵火的倍數
 export const DUO = { easy: { dg: 0.521, sh: 1.38, eh: 4.7, dn: 8.1, mk: 0.31, gap: 1.16, co: [.85, .034, .028], more: 3 }, mid: { dg: 0.612, sh: 0.9, eh: 1.78, dn: 1.13, mk: 0.33, gap: 1.2, co: [.22, .095, .075], more: 7 }, hard: { dg: 1, sh: .5, eh: .36, dn: .095, mk: .65, gap: 1.7, co: [.1, .14, .13], more: 9 } };
 if (globalThis.process?.env?.DUO) for (const [k, v] of Object.entries(JSON.parse(process.env.DUO))) Object.assign(DUO[k], v);
 const LF = ['k', 'foes', 'boats', 'rks', 'mates', 'left', 'leg', 'dnt', 'rkT', 'help', 'drag', 't', 'k0', 'sd', 'br', 'fw1', 'bn', 'occ', 'clr', 'ra', 'thr', 'bul', 'nds', 'ndT', 'snT', 'mgT'], ALL = new Set(['win', 'lose', 'rad', 'swap']);
@@ -52,7 +52,7 @@ export class StreetSim {
   // 其他幾條路的同一項
   far(k) { return this.duo && this.lan ? this.lan.filter((_, j) => j !== this.ln).flatMap(o => o[k] ?? []) : []; }
   get leftAll() { return this.left + this.far('left').reduce((a, b) => a + b, 0); }
-  // 兩個路口現在的樣子：敵兵、我方還能打的人、快被占住幾秒
+  // 兩個路口現在的樣子：敵兵、我軍還能打的人、快被占住幾秒
   get duos() { if (!this.duo) return []; const l = this.ln, R = []; for (const j of this.lan.keys()) { this.use(j); R.push({ k: this.k, left: this.left, men: this.liv.length + this.okm.length, occ: this.occ || 0 }); } this.use(l); return R; }
   // 敵兵怎麼分兩路：選路口的時候就看得到
   get spl() { const n = this.left; if (this.sp_?.reduce((a, b) => a + b, 0) !== n) { const m = this.roads.length, a = Array(m).fill(Math.floor(n / m)); for (let i = 0; i < n % m; i++) a[i]++; if (a[m - 1] > 2 && a[0] === a[m - 1]) { a[0]++; a[m - 1]--; } for (let i = m - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } this.sp_ = a; } return this.sp_; }
@@ -119,8 +119,8 @@ export class StreetSim {
   // 前進：只有你自己往前衝，隊友各自決定要不要跟上；靠太近的敵兵會往後退，越往前越早把他們打退
   get canGo() { return this.ph === 'play' && this.tier < 2 && !this.S.roof && !this.mv && !this.fw; }
   forward() { if (!this.canGo || this.near() || this.fell) return false; this.tier++; this.rc++; this.fw = 1; this.stay = 0; this.say({ t: 'fwd', n: this.tier }); if (this.vw || this.tier <= this.fw1) return true; this.fw1 = this.tier; if (!this.nog) this.goal = Math.max(this.kills + 1, this.goal - 1); const z = -this.leg * this.tier - 10.6; for (const f of this.up) if (f.r < 3 && f.z > z || f.r < 3 && f.tz > z) { f.r = this.tier > 1 ? -1 : 0; f.rkt = 0; this.next(f); } return true; }
-  // 再打倒幾人就守住、我方再倒幾人就失守
-  // 我方現在還有幾人：真人加電腦隊友，三路都算
+  // 再打倒幾人就守住、我軍再倒幾人就失守
+  // 我軍現在還有幾人：真人加電腦隊友，三路都算
   get ours() { return this.duo && this.ph === 'play' ? this.duos.reduce((n, d) => n + d.men, 0) : this.P.filter(p => p.on && !p.out && (this.ph !== 'play' || !(p.dn > 0))).length + this.okm.length; }
   get togo() { return Math.max(0, this.goal - this.kills); } get spare() { return Math.max(0, this.lim - this.downs); }
   dir(x, y, z) { z -= this.pz; const X = x - this.px, d = hyp(X, z); return [Math.atan2(X, -z), Math.atan2(y - this.S.H, d), d]; }
@@ -201,7 +201,7 @@ export class StreetSim {
       else if (f.st === 'fire') { f.s -= dt; if (f.s <= 0) { const mg = f.w === 3; f.s = mg ? .1 : .16; const d = hyp(f.x, f.z - this.pz), ok = R() < L.eh * (mg ? .5 : 1) * [1, 1.3, 1.7][this.tier] * (this.S.eh || 1) * clamp(1.25 - d / 90, .6, 1.15) * this.p.ev * (this.mv || this.fw ? .85 : 1 + clamp((this.stay - 10) / 20, 0, .4)) * (this.dg ? .6 : 1); if (f.tg === 'me') this.shoot(f, d, ok, L.dm * (.8 + R() * .4) * (mg ? .8 : 1)); else { this.say({ t: 'in', id: f.id, h: 0, m: 1, w: f.w }); { const q = this.okm[f.id % Math.max(1, this.okm.length)]; if (q) q.dk = 1.3; } if (this.dnt <= 0 && R() < L.dn * .4) { const m = this.okm[0]; if (m && this.mdn(m)) return; } } } if (f.t <= 0) { f.st = 'cov'; f.t = (.8 + R() * 1.4) * L.pz; f.sh = 1; } }
     }
     if (this.C.evac) { this.safe = Math.min(1, this.safe + dt / this.C.evac * (hot > 2 ? .75 : 1.15)); if (this.safe >= 1) return this.win(); }
-    // 我方丟出去的手榴彈、打出去的火箭
+    // 我軍丟出去的手榴彈、打出去的火箭
     for (const q of this.thr) { q.t += dt; if (q.k === 1 && !q.ld && q.t >= q.T) { q.ld = 1; this.A = this.P[q.a || 0]; this.say({ t: 'bounce', x: q.x, z: q.z }); for (const f of this.up) if (!f.rf && f.st !== 'mel' && f.r < 3 && hyp(f.x - q.x, f.z - q.z) < 4.4 && R() < .5) this.flee(f, q); } if (q.t >= q.u) { q.done = 1; this.boom(q); } } if (this.thr.some(q => q.done)) this.thr = this.thr.filter(q => !q.done);
     // 敵兵的子彈：飛到才算。躲在掩體後面被掩體擋下；露出來先由抗彈板擋
     this.snT -= dt; this.ndT -= dt; for (const q of this.bul) if ((q.t += dt) >= q.T) { q.done = 1; this.A = this.P[q.a]; if (!this.up1(this.A)) continue; const op = this.open, hit = q.ok && this.inv <= 0 && R() < op; if (!hit) { this.say({ t: 'by', id: q.id, k: op < .5 && this.hid ? 1 : 0, w: q.w }); continue; } const p = this.arm > 0 ? 1 : 0; if (p) this.arm--; this.hp -= q.dm * (p ? .5 : 1); this.say({ t: 'hurt', id: q.id, p, w: q.w }); if (this.hp <= 0) { this.bul = []; this.fall('hit'); return; } } if (this.bul.some(q => q.done)) this.bul = this.bul.filter(q => !q.done);
@@ -230,10 +230,10 @@ export class StreetSim {
   }
   // 敵兵朝你開槍：子彈飛 T 秒才到，這段時間躲好、趴下或滾開都來得及
   shoot(f, d, ok, dm) { dm = Math.min(dm, 80); const T = Math.min(.34, .07 + d / 240); this.bul.push({ id: f.id, a: this.A.i, t: 0, T, ok, dm, w: f.w }); this.say({ t: 'in', id: f.id, T, w: f.w }); }
-  // 往前一排找空的掩體；第四排就是我方防線
+  // 往前一排找空的掩體；第四排就是我軍防線
   next(f) { const S = this.S; f.r++; while (f.r > 0 && f.r < 3 && !S.cov[f.r].some(c => gp(S, c[0], c[1], c[3])[1] < this.fz - 10.6)) f.r++; if (f.r > 2 && S.roof) { [f.tx, f.tz] = gp(S, ...S.enter[f.x < 0 ? 0 : 1]); f.h = 0; } else if (f.r > 2) { const L = this.liv; if (L.length > 1) f.a = L.sort((a, b) => a.pz - b.pz || a.px - b.px)[Math.floor(this.rnd() * L.length)].i; this.A = this.P[f.a || 0]; f.tx = clamp(f.x * .5, -2.4, 2.4); f.tz = this.pz - 5.9; } else { const T = S.cov[f.r].map(c => [...gp(S, c[0], c[1], c[3]), c[2]]).filter(c => (S.roof || c[1] < this.fz - 10.6) && !this.foes.some(o => o !== f && o.st !== 'down' && o.st !== 'off' && hyp(o.tx - c[0], o.tz - c[1]) < .6)), c = T[Math.floor(this.rnd() * T.length)] || gp(S, 800 + this.rnd() * 400, S.cov[f.r][0][1], S.cov[f.r][0][3]); f.tx = c[0]; f.tz = c[1] - (c[2] ? .5 : 0); f.h = c[2] || 0; } f.st = 'run'; f.t = 9; }
   win() { if (this.duo && this.kills < this.goal) return; this.ph = 'done'; const run = this.alive + this.far('foes').filter(f => f.st !== 'down' && f.st !== 'in').length; if (this.atk) this.took = (this.took || 0) + 1; this.atk = 0; this.over = { win: true, run }; this.hist.push([this.k, 1]); this.say({ t: 'win', run }); }
-  // 隊友倒下：算我方一人，到上限就失守
+  // 隊友倒下：算我軍一人，到上限就失守
   mdn(m) { m.st = 'down'; m.t = BLEED; this.dnt = this.L.gap * (this.duo ? DUO[this.lv].dg : 1); this.drag = 0; this.downs++; this.sd++; this.say({ t: 'mdown', id: m.id }); if (this.downs >= this.lim) { this.lose('men'); return true; } if (this.co && !this.duo && this.sd > 1 && this.i < this.C.line.length - 1) { this.lose('hit'); return true; } return false; }
   // 瞄準玩家還是隊友；有好幾位玩家就挑一位
   tgt(f, k) { const me = this.liv.length && (this.rnd() < k || !this.okm.length); if (me) { f.a = this.pick(); this.A = this.P[f.a]; } return me ? 'me' : 'mate'; }
@@ -242,12 +242,12 @@ export class StreetSim {
   take(a) { const o = this.okm.at(-1), l = this.farl, m = o || this.farm; if (!m) return false; m.st = 'you'; Object.assign(a, { out: 0, dn: 0, hp: 100, inv: 2.5, mag: MAG, arm: this.pl, rl: 0, heat: 0, mv: null, fw: 0, stay: 0, duck: 0, lie: 0 }); if (!o) { this.put2(a, l); return true; } if (this.leg) a.pz = -this.leg * (a.tier || 0) * (this.S?.roof ? 0 : 1); return true; }
   // 連線：玩家倒下先躺著等人來救，時間到才接手隊友；同一條街倒下兩人就退到下一條
   fallco(why) { const A = this.A; this.downs++; this.sd++; this.hp = 0; if (this.downs >= this.lim) return this.lose('men'); if (!this.duo && this.sd > 1 && this.i < this.C.line.length - 1) return this.lose(why); Object.assign(A, { dn: DOWN, mv: null, fw: 0, ro: 0, dg: 0 }); if (A.tier) A.pz = -this.leg * A.tier; for (const f of this.foes) if (f.a === A.i) { if (f.st === 'aim' || f.st === 'fire') { f.st = 'cov'; f.rkt = 0; f.t = 1 + this.rnd(); } } this.say({ t: 'pdown', why }); }
-  // 你倒下：算我方一人。還有人就由隊友接手；前面的街守不住，退到下一條，最後一條就原地接手
+  // 你倒下：算我軍一人。還有人就由隊友接手；前面的街守不住，退到下一條，最後一條就原地接手
   fall(why) {
     if (this.vw) return; if (this.co) return this.fallco(why); this.downs++; this.hp = 0; const o = this.okm.at(-1), l = this.farl, m = o || this.farm; if (this.downs >= this.lim || !m) { this.lost++; return this.lose('men'); } if (this.okm.length > 1 || this.duo) this.saved++; else this.lost++; m.st = 'you'; if (!this.duo && this.i < this.C.line.length - 1) return this.lose(why); if (!o) this.put2(this.A, l);
     this.hp = 100; this.inv = 2.5; this.mag = MAG; this.arm = this.pl; this.rl = 0; this.heat = 0; this.mv = null; this.fw = 0; this.stay = 0; if (o) this.pz = -this.leg * this.tier * (this.S.roof ? 0 : 1); for (const f of this.foes) if (f.tg === 'me' && (f.st === 'aim' || f.st === 'fire')) { f.st = 'cov'; f.t = 1 + this.rnd(); } else if (f.rf && f.st !== 'down') { f.st = 'in'; f.rf = 0; f.up = 4; } else if (f.st === 'mel' || f.st === 'run' && f.r > 2) { f.r = 0; this.next(f); } this.say({ t: 'swap', why });
   }
-  // 這條街守不住：退到下一關；沒有下一關，或我方倒下的人到上限，就是失守
+  // 這條街守不住：退到下一關；沒有下一關，或我軍倒下的人到上限，就是失守
   // 跑到相通的另一條街：體力、子彈、敵兵人數都照舊，敵兵會追過來
   canCross(k) { if (this.duo) return this.ph === 'play' && this.up1(this.A) && k !== this.k && this.opts.includes(k) && this.t > 1.5 && !this.mv && !this.fw && !this.ro && !this.near(); return this.ph === 'play' && !this.co && !this.vw && !!this.opts.includes(k) && this.t > 5 && !this.mv && !this.fw && !this.ro && !this.near() && !this.fell; }
   cross(k) { if (!this.canCross(k)) return false; if (this.duo) { Object.assign(this.A, { xt: XT, to: this.roads.indexOf(k), dg: 0, duck: 0, lie: 0 }); this.say({ t: 'go2' }); return true; } const { hp, mag, w } = this, a = this.atk, Q = this.S.roof && ST[k].roof ? this.foes.filter(f => f.st === 'in' || f.rf && f.st !== 'down').map(f => f.rf ? 2 : f.up) : []; const A = this.A, had = A.sup?.has(k), { am, arm } = A; this.nog = 1; this.xs = 1; this.begin(k, 0); this.xs = 0; this.foes.slice(this.foes.length - Q.length).forEach((f, i) => { f.st = 'in'; f.up = Math.max(1.5, Q[i]); }); Object.assign(this.A, { hp, w, ...(had && { mag, am, arm }) }); this.atk = a; return true; }
@@ -257,11 +257,11 @@ export class StreetSim {
     if (this.duo && this.downs < this.lim) { this.fold(); const m = DUO[this.lv].more; this.left += m; this.n0 += m; this.goal += Math.round(m * .8); this.mor = m; } this.nog = 0; this.a0 = this.atk; this.atk = 0; this.won = null; this.hist.push([this.k, 0]); for (const a of this.P) if (a.on && a.dn > 0) { a.dn = 0; if (why !== 'men') this.saved++; else this.lost++; } for (const m of [...this.mates, ...this.far('mates')]) if (m.st === 'down') { if (why !== 'men') { m.st = 'safe'; this.saved++; } else { m.st = 'lost'; this.lost++; } } this.i++; this.say({ t: 'lose', why }); if (this.i >= this.C.line.length || this.downs >= this.lim) { this.ph = 'done'; this.over = { win: false, why, near: this.part >= .6 ? 1 : 0 }; } else { this.ph = 'pick'; } }
   // 離守住還差多少：打倒的人數，國際通也看民眾進屋
   get part() { return Math.max(this.kills / this.goal, this.C.evac ? this.safe || 0 : 0); }
-  // 重整再打：每場一次。預備隊補上，我方回到 6 人；已經打倒的敵兵不會回來，從失守的那一關接著打
+  // 重整再打：每場一次。預備隊補上，我軍回到 6 人；已經打倒的敵兵不會回來，從失守的那一關接著打
   get canRe() { return this.ph === 'done' && !this.co && !this.re && !!this.over && !this.over.win; }
   regroup() { if (!this.canRe) return false; this.re = 1; this.fold(); this.i--; this.hist.pop(); this.atk = this.a0 || 0; this.d0 = (this.d0 || 0) + this.downs; this.downs = 0; this.over = null; this.ph = 'pick'; for (const m of this.mates) Object.assign(m, { st: 'ok', dk: 0 }); return true; }
   back() { if (!this.duo && this.ph === 'play' && this.i < this.C.line.length - 1) this.lose('back'); }
-  // 3D 街這一關：帶多少人進去。還有下一關時，我方剩最後一人可以倒就先退，不會在同一條街打到輸
+  // 3D 街這一關：帶多少人進去。還有下一關時，我軍剩最後一人可以倒就先退，不會在同一條街打到輸
   w3in(k = this.opts[0]) { const s = this.spare; this.k = k; this.ph = 'w3'; return { n: this.left, goal: Math.min(this.left, this.togo), lim: s > 2 && this.i < this.C.line.length - 1 ? s - 1 : s, team: TEAM - this.downs }; }
   // 出來怎麼算：打倒、倒下的人數接回來。守住就結束，守不住退到下一關
   w3out(r) {

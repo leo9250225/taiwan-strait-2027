@@ -106,16 +106,16 @@ class Clash extends Base {
     this.esc = [[-500, -4300, D.esc[0]], [900, -4200, D.esc[1]], [100, -3900, D.esc[2]]].map(([x, z, n], i) => { const e = this.x.spawn('s', i, n); e.m.position.set(x, 0, z); e.T = { ...e.T, st: 1, spd: 5 }; return e; }); this.cv.guard = m => { const n = this.esc.filter(e => !e.dead).length; if (m.hy || Math.random() > n * .24) return false; this.x.feed(B ? '反艦飛彈遭紅旗-9B 攔截' : '反艦飛彈遭神盾艦攔截'); return true; };
   }
   awacs() { this.kj = this.add(this.D.aew()); this.x.G().lr = 1.3; } ambush() { const e = this.esc.filter(e => !e.dead)[0]; if (e) { this.x.hurt(e, 999, this.D.ally); } }
-  virginia() { const m = FL.buildSub(this.D.sub[0]); this.vs = this.ground(m, v(700, 0, -1300), { n: this.D.sub[1], nat: this.m.blue ? '中國' : '美國', hp: 70, r: 40, pt: 200 }, 6); this.vt = 45; this.x.tip('45 秒內擊沉逼近的核潛艦，否則我方航艦會中魚雷。', 7); }
+  virginia() { const m = FL.buildSub(this.D.sub[0]); this.vs = this.ground(m, v(700, 0, -1300), { n: this.D.sub[1], nat: this.m.blue ? '中國' : '美國', hp: 70, r: 40, pt: 200 }, 6); this.vt = 45; this.x.tip('45 秒內擊沉逼近的核潛艦，否則我軍航艦會中魚雷。', 7); }
   action() { if (this.yj <= 0) return this.x.tip(`${this.D.big} 已經用完。`, 2); if (this.yc > 0) return this.x.tip(`${this.D.by}重新裝填，${Math.ceil(this.yc)} 秒。`, 2); this.yj--; this.yc = 14; this.ammo -= this.m.blue ? 0 : 20; const p = v(-330, 30, -260), m = this.x.missile(p, v(0, 1, -.5), true, this.cv, true, this.D.big); Object.assign(m, { hy: 1, dmg: 95, max: 900, life: 20 }); this.x.banner(`${this.D.by}　${this.D.big} 發射`, true); }
   why() { return this.yj <= 0 ? '用完了' : this.yc > 0 ? `${Math.ceil(this.yc)} 秒` : this.cv.dead ? '沒有目標' : ''; }
   label() { return `${this.D.big} 剩 ${this.yj}${this.yc > 0 ? `　${Math.ceil(this.yc)} 秒` : ''}`; } us() { return Math.max(0, this.cv.hp / 9); }
   tick(dt) {
     if (this.kj) { const a = this.t * .06; this.kj.position.set(Math.cos(a) * 900, 900, 300 + Math.sin(a) * 900); this.kj.rotation.y = Math.PI - a; } this.yc = Math.max(0, this.yc - dt); if (this.x.G().won) return;
     if (this.us() <= this.m.threshold || this.cv.dead) return this.x.win(this.D.win); const n = this.x.foes().filter(e => !e.dead && e.k === 'f').length; this.own -= n * .07 * dt; if ((this.hs = (this.hs || 9) - dt) < 0 && n) { this.hs = 9; this.x.fx.boom(v(20, 22, (Math.random() - .5) * 220), 1); }
-    if (this.vs && !this.vs.dead && (this.vt -= dt) < 0) { this.vs.dead = 1; this.vs.t = 99; this.vs.gone = 1; this.own -= 15; this.x.banner('我方航艦中魚雷'); this.x.fx.splash(v(40, 0, -60), 4); } if (this.own <= this.m.threshold) this.x.lose('我方航艦失去作戰能力。先擊落靠近的艦載機，再去打敵方航艦。', '航艦重創');
+    if (this.vs && !this.vs.dead && (this.vt -= dt) < 0) { this.vs.dead = 1; this.vs.t = 99; this.vs.gone = 1; this.own -= 15; this.x.banner('我軍航艦中魚雷'); this.x.fx.splash(v(40, 0, -60), 4); } if (this.own <= this.m.threshold) this.x.lose('我軍航艦失去作戰能力。先擊落靠近的艦載機，再去打敵方航艦。', '航艦重創');
   }
-  rows() { return [['敵方航艦', pct(this.us())], ['我方航艦', pct(Math.max(0, this.own)), this.own < 60], ['敵護衛艦', this.esc.filter(e => !e.dead).length + ' 艘'], ...(this.vs && !this.vs.dead ? [['核潛艦', Math.ceil(this.vt) + ' 秒', 1]] : [])]; }
+  rows() { return [['敵方航艦', pct(this.us())], ['我軍航艦', pct(Math.max(0, this.own)), this.own < 60], ['敵護衛艦', this.esc.filter(e => !e.dead).length + ' 艘'], ...(this.vs && !this.vs.dead ? [['核潛艦', Math.ceil(this.vt) + ' 秒', 1]] : [])]; }
   won() { return false; } result() { const a = Math.round(this.us()), b = Math.round(Math.max(0, this.own)); return this.m.blue ? { CN_Carrier_HP: a, US_Carrier_HP: b } : { US_Carrier_HP: Math.round(this.us()), CN_Carrier_HP: Math.round(Math.max(0, this.own)), Red_Ammo_Stockpile: Math.max(0, this.ammo) }; }
 }
 export const KINDS = { strike: Strike, blockade: Blockade, diversion: Diversion, clash: Clash };

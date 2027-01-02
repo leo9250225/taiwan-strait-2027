@@ -23,7 +23,7 @@ export const SIDES = {
     }, sea: 'tuo', hog: 1, luck: .5, lead: ['f16v', 'm2000', 'idf'],
     sn: '天弓三型', ss: '天弓', sams: { n: ['北部天弓三型', 121.42, 25.02], c: ['中部天弓三型', 120.5, 24.1], s: ['南部天弓三型', 120.33, 22.78] },
     red: { j16: { k: 'j16', n: '殲-16', q: 1 }, j20: { k: 'j20', n: '殲-20', q: 1.3 } }, fields: { north: ['龍田', 119.45, 25.58], penghu: ['惠安', 118.8, 25.03], south: ['漳州', 117.75, 24.45] }, ace: { me: 'f16v', foe: 'j20' }, rf: 90, size: 9.8,
-    plans: { shield: { n: '台灣之盾', t: '守機場和城市', g: '敵機、飛彈很難進來', b: '陣地固定，會被鎖定', u: '守住桃園機場就較肯來', im: 'tk3_fire' }, porcupine: { n: '刺蝟反擊', t: '開飛彈車打登陸艦', g: '敵軍還沒上岸就先打', b: '防空較弱，城市會受損', u: '每擊沉一艘，早 1 小時', im: 'u_harp' }, resilience: { n: '韌性動員', t: '疏散、搶修、求援', g: '部隊自動打，較省事', b: '損失多，失守要打巷戰', u: '最早到，約 60～66 小時', im: 'rhbx' } },
+    plans: { shield: { n: '台灣之盾', t: '守機場和城市', g: '敵機、飛彈很難進來', b: '陣地固定，會被鎖定', u: '守住桃園機場就較肯來', im: 'tk3_fire' }, porcupine: { n: '刺蝟反擊', t: '開飛彈車打登陸艦', g: '紅軍還沒上岸就先打', b: '防空較弱，城市會受損', u: '每擊沉一艘，早 1 小時', im: 'u_harp' }, resilience: { n: '韌性動員', t: '疏散、搶修、求援', g: '部隊自動打，較省事', b: '損失多，失守要打巷戰', u: '最早到，約 60～66 小時', im: 'rhbx' } },
     steps: [['決策', 'm_camp'], ['部署', 'm_cmd'], ['出擊', 'm_fly'], ['纏鬥', 'm_dog'], ['守灘', 'm_field']], final: 'beach', frAt: 4,
     down: { penghu: '紅軍掌握澎湖上空，海峽的門戶被打開。', north: '台北上空失去掩護，聯軍的北側航線被切斷。', south: '左營與南部機場暴露在紅軍火力下。' }, end: { time: ['聯軍抵達', '你守住了海峽的天空，聯軍艦隊從東側進場。'], red: ['紅軍停止出擊', '紅軍戰機損失過重，暫停空中攻勢。'] }
   },
@@ -40,7 +40,7 @@ export const SIDES = {
     steps: [['決策', 'm_us1'], ['部署', 'm_cmd'], ['出擊', 'm_us3'], ['纏鬥', 'm_us4'], ['決戰', 'm_us5']], final: 'clash', convoy: 290, subAt: 3, okiAt: 1, usAt: 4,
     down: { east: '紅軍控制花蓮外海，船團進不了港。', north: '北側航線被切斷，出雲號被迫後撤。', bashi: '紅軍艦艇穿出巴士海峽，繞到船團後方。' }, end: { time: ['台灣防線瓦解', '船團沒能在 72 小時內趕到。'], red: ['紅軍艦隊撤退', '紅軍艦載機損失過重，航艦退出戰區。'], goal: ['船團抵達花蓮', '封鎖被打開，補給和援軍開始上岸。'], sunk: ['船團被擊潰', '運輸船損失過重，馳援行動中止。'] }
   },
-  // 紅軍：先搶三個空域的制空，登陸艦隊什麼時候出海由玩家決定，聯軍到之前占住一座城市。red 的 j16、j20 欄位放國軍的主力與精銳
+  // 紅軍：先搶三個空域的制空，登陸艦隊什麼時候出海由玩家決定，聯軍到之前占住一座城市。red 的 j16、j20 欄位放藍軍的主力與精銳
   CN: {
     bases: { longtian: ['龍田', 119.45, 25.58], huian: ['惠安', 118.8, 25.03], zhangzhou: ['漳州', 117.75, 24.45], xiamen: ['廈門外海', 118.45, 24.3], pingtan: ['平潭外海', 120.02, 25.3] },
     zones: { penghu: { n: '澎湖空域', x: 119.45, y: 23.62, r: .5, w: .46, k: 1.3, sam: 'c' }, north: { n: '北部海空域', x: 120.95, y: 25.62, r: .46, w: .28, k: 1, sam: 'n' }, south: { n: '西南空域', x: 119.22, y: 22.25, r: .46, w: .26, k: .9, sam: 's' } }, z0: { penghu: 48, north: 38, south: 46 },
@@ -50,9 +50,9 @@ export const SIDES = {
     }, sea: 's055', atk: 1, luck: .4, lead: ['j16', 'j20', 'su35'],
     sn: '紅旗-9B', ss: '紅旗-9B', sams: { n: ['龍田紅旗-9B', 119.55, 25.72], c: ['惠安紅旗-9B', 118.65, 24.88], s: ['漳州紅旗-9B', 117.65, 24.28] },
     red: { j16: { k: 'f16v', n: 'F-16V', q: 1 }, j20: { k: 'm2000', n: '幻象 2000-5', q: .95 } }, fields: { north: ['新竹', 120.94, 24.82], penghu: ['清泉崗', 120.62, 24.26], south: ['台南', 120.2, 22.95] }, ace: { me: 'j16', foe: 'f16v' }, rf: 84, size: 8.6,
-    plans: { blitz: { n: '雷霆斬首', t: '飛彈先打，馬上搶制空', g: '三個空域掌握度 +9', b: '時間少 6 小時', u: '提早到，只剩 66 小時', im: 'u_df16' }, siege: { n: '圍而不打', t: '封鎖港口，等對手變弱', g: '國軍每次少派四分之一', b: '登陸要晚一回合', u: '照原訂時間，72 小時', im: 'u_s055' }, feint: { n: '聲東擊西', t: '佯動東岸，主攻桃園', g: '前三回合敵機少一半', b: '三個空域掌握度 -3', u: '被騙往東岸，晚 6 小時', im: 'u_s071' } }, plU: '聯軍',
+    plans: { blitz: { n: '雷霆斬首', t: '飛彈先打，馬上搶制空', g: '三個空域掌握度 +9', b: '時間少 6 小時', u: '提早到，只剩 66 小時', im: 'u_df16' }, siege: { n: '圍而不打', t: '封鎖港口，等對手變弱', g: '台軍戰機每次少派四分之一', b: '登陸要晚一回合', u: '照原訂時間，72 小時', im: 'u_s055' }, feint: { n: '聲東擊西', t: '佯動東岸，主攻桃園', g: '前三回合敵機少一半', b: '三個空域掌握度 -3', u: '被騙往東岸，晚 6 小時', im: 'u_s071' } }, plU: '聯軍',
     steps: [['決策', 'm_cn1'], ['部署', 'm_cn2'], ['出擊', 'm_cn3'], ['纏鬥', 'm_dog'], ['登陸', 'm_cn5']], final: 'beach',
-    down: { penghu: '澎湖上空壓不住，登陸艦隊過不了海峽。', north: '北部空域被國軍守住，登陸艦隊的北側沒有掩護。', south: '西南空域失守，登陸艦隊的側面沒有保護。' }, end: { time: ['聯軍抵達', '聯軍艦隊進場，登陸行動中止。'], goal: ['搶占成功', '聯軍還沒到，任務完成。'] }
+    down: { penghu: '澎湖上空壓不住，登陸艦隊過不了海峽。', north: '北部空域被台軍守住，登陸艦隊的北側沒有掩護。', south: '西南空域沒有搶下，登陸艦隊的側面沒有保護。' }, end: { time: ['聯軍抵達', '聯軍艦隊進場，登陸行動中止。'], goal: ['搶占成功', '聯軍還沒到，任務完成。'] }
   }
 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -119,7 +119,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     const s = this.s, Z = this.C.zones[b.z]; b.st = how; b.r = r; s.sam[this.sam(b.z)] = Math.max(0, s.sam[this.sam(b.z)] - r.sam); if (r.nav) { let q = r.nav; for (const k of [this.C.sea, ...Object.keys(this.C.units)]) { const u = s.units[k]; if (!this.C.units[k].sea || u.at !== b.z) continue; const d = Math.min(u.am, r.nv ? r.nv[k] || 0 : q); u.am -= d; q -= d; if (q <= 0) break; } } const K = r.kills + (b.kk || 0), hog = this.C.hog, n0 = b.n0 || b.j16 + b.j20;
     for (const [k, n] of Object.entries(r.lost)) { const u = s.units[k], d = Math.min(u.n, n); u.n -= d; s.blueLost += d; if (u.n <= 0) u.at = this.C.units[k].b; } s.red.f = Math.max(0, s.red.f - K); s.red.lost += K;
     const d = b.solo ? r.win ? 5 : -6 : how === 'hold' ? -16 + Math.round(12 * K / n0) : how === 'left' ? -16 : r.win ? 12 : how === 'none' ? K >= n0 * .4 ? -13 : -17 : -18; b.d = d; s.zones[b.z] = clamp(s.zones[b.z] + d, 0, 100); if (this.C.atk) { if (!r.win) s.hours = Math.max(0, s.hours - 1); } else if (r.win) { if (!this.C.convoy) s.hours -= 2; } else if (this.C.convoy) { b.hurt = Math.round(Z.hurt * (s.doc === 'surge' ? 1.25 : 1)); s.cv = Math.max(0, s.cv - b.hurt); } const L = Object.entries(r.lost).map(([k, n]) => `${this.C.units[k].n} ${n} 架`).join('、');
-    s.log.push({ z: b.z, win: r.win, how, t: `${Z.n}：${how === 'left' ? '已撤離' : how === 'hold' ? '你選擇保留戰力' : r.win ? this.C.atk ? '擊退國軍戰機' : '擊退紅軍' : this.C.atk ? '沒有搶下' : '未能守住'}`, d: `擊落 ${K} 架${L ? `，損失 ${L}` : '，我方無損失'}${hog && b.used ? `，用掉${this.usedText(b)}` : ''}${r.sam ? `${hog && b.used ? '、' : '，用掉'}${this.C.sn} ${r.sam} 枚` : ''}${r.nav ? `、${hog ? '艦射防空飛彈' : this.C.units[this.C.sea].w} ${r.nav} 枚` : ''}${hog ? `。掌握度 ${d > 0 ? '+' : ''}${d}` : ''}${b.hurt ? `，船團受損 ${b.hurt}%` : ''}` });
+    s.log.push({ z: b.z, win: r.win, how, t: `${Z.n}：${how === 'left' ? '已撤離' : how === 'hold' ? '你選擇保留戰力' : r.win ? this.C.atk ? '擊退台軍戰機' : '擊退紅軍' : this.C.atk ? '沒有搶下' : '未能守住'}`, d: `擊落 ${K} 架${L ? `，損失 ${L}` : '，我軍無損失'}${hog && b.used ? `，用掉${this.usedText(b)}` : ''}${r.sam ? `${hog && b.used ? '、' : '，用掉'}${this.C.sn} ${r.sam} 枚` : ''}${r.nav ? `、${hog ? '艦射防空飛彈' : this.C.units[this.C.sea].w} ${r.nav} 枚` : ''}${hog ? `。掌握度 ${d > 0 ? '+' : ''}${d}` : ''}${b.hurt ? `，船團受損 ${b.hurt}%` : ''}` });
     if (this.s.battles.every(b => b.st !== 'open')) this.finish();
   }
   auto(b, jets) { if (b.st !== 'open') return null; if (this.C.hog && !jets && !this.side(b).some(a => a.n)) { const r = this.fight(b, () => this.rnd()); this.settle(b, { ...r, win: r.left <= (b.n0 || 1) * .4 }, 'none'); return r; } const r = this.fight(b, () => this.rnd()); this.settle(b, r, jets ? 'jets' : 'staff'); return r; }
@@ -172,7 +172,7 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
   fought(win, how, lost) {
     const s = this.s, all = d => { for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + d, 1, 100); }; s.phase = 'plan'; if (lost) { const u = s.units[this.escort], n = Math.min(u.n, lost); u.n -= n; s.blueLost += n; }
     if (s.what === 'sub') { s.sub = 1; if (win) s.zones.bashi = clamp(s.zones.bashi + 10, 0, 100); else s.cv = Math.max(0, s.cv - 22); s.log = [{ z: 'bashi', win, how, t: win ? '反潛：潛艦被逼退' : '反潛：船團中魚雷', d: win ? '巴士海峽掌握度 +10' : '船團受損 22%' }]; this.judge(); return; }
-    s.land = win ? 1 : 2; if (win) { all(8); s.dist = Math.max(0, s.dist - 30); s.red.f = Math.max(0, s.red.f - 8); } else { all(-16); s.cv = Math.max(0, s.cv - 24); } s.log = [{ z: 'east', win, how, t: win ? '航艦決戰：福建艦退出戰區' : '航艦決戰：我方航艦受創', d: win ? '船團多前進 30 公里，掌握度 +8' : '船團受損 24%，掌握度 -16' }]; this.judge();
+    s.land = win ? 1 : 2; if (win) { all(8); s.dist = Math.max(0, s.dist - 30); s.red.f = Math.max(0, s.red.f - 8); } else { all(-16); s.cv = Math.max(0, s.cv - 24); } s.log = [{ z: 'east', win, how, t: win ? '航艦決戰：福建艦退出戰區' : '航艦決戰：我軍航艦受創', d: win ? '船團多前進 30 公里，掌握度 +8' : '船團受損 24%，掌握度 -16' }]; this.judge();
   }
   finish() {
     const s = this.s; if (s.evp) return this.startEvent(); for (const [k, u] of Object.entries(s.units)) { if (this.C.zones[u.at]) { if (s.tw !== 'shield' || s.turn % 3) u.fat = Math.min(4, u.fat + 1); if (!s.battles.some(b => b.z === u.at)) s.zones[u.at] = Math.min(100, s.zones[u.at] + (this.C.units[k].sea ? 3 : 6)); } else { u.fat = Math.max(0, u.fat - 2); if (this.C.units[k].sea) { u.am = this.C.units[k].am || 0; if (this.C.hog) u.as = this.C.units[k].as || 0; } } }

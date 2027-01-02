@@ -3,6 +3,7 @@ import { preload, MEDIA_US } from './media.js';
 import { live } from './live.js';
 import { flagURL } from './tags.js';
 import { ARSENAL } from './arsenal.js';
+import { seeAs } from './side.js';
 import { CLOSE } from './field-sim.js';
 import { DOGKEYS } from './field.js';
 import { lever, bindLever, getLevel, setLevel } from './lever.js';
@@ -12,7 +13,7 @@ const $ = i => document.getElementById(i);
 const PINS = [['kinma', '馬祖', 46.8, 9.7, 'rt'], ['kinma', '金門', 32.3, 40, 'lf'], ['penghu', '澎湖', 43.3, 55.6, 'lf'], ['city', '台北', 61.2, 29.7, 'rt']];
 export const MODES = {
   cmd: { },
-  fly: { n: '戰機出擊', t: '選一架戰機升空，打完五波敵軍，再平安降落。' },
+  fly: { n: '戰機出擊', t: '選一架戰機升空，打完五波敵人，再平安降落。' },
   field: { n: '聯合戰場', t: '300 秒灘頭攻防，戰機、飛彈陣地、戰車、無人機隨時切換。', go: '進入戰場', bg: 'img/bg_landing.webp' },
   dog: { n: '雙機纏鬥', t: '', go: '開始纏鬥', bg: 'img/dogfight.webp' }
 };
@@ -56,6 +57,7 @@ export class Lobby {
   steps() { const S = this.side, go = CMDS[S].go; $('steps').hidden = !SIDES[S]; if (!SIDES[S]) return go; const sv = this.o.store.get(saveKey(S), null), w = sv && sv.v === 1 && !sv.over ? new War(sv) : null, i = w ? w.step : 0, c = w?.clock; $('steps').innerHTML = SIDES[S].steps.map(([n, im], k) => `<li class="${k === i ? 'on' : k < i ? 'ok' : ''}"${k === i ? ' aria-current="step"' : ''} style="background-image:url(img/${im}.webp)"><i>${k + 1}</i><b>${n}</b></li>`).join(''); return w ? `接著打　第 ${c.day} 天 ${String(c.h).padStart(2, '0')}:00` : go; }
   check(id, a, v) { for (const b of $(id).querySelectorAll('button')) { const c = b.dataset[a] === v; b.setAttribute('aria-checked', c); b.tabIndex = c && !b.ariaHidden ? 0 : -1; if (c && (id === 'jets' || id === 'foes')) { const p = $(id); if (b.offsetLeft < p.scrollLeft || b.offsetLeft + b.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollLeft = b.offsetLeft - 16; } } }
   draw(jet = this.jet, map = this.map, best = this.best) {
+    seeAs(this.side === 'CN');
     this.jet = jet; this.map = map; this.best = best; const m = this.mode === 'cmd' ? CMDS[this.side] : MODES[this.mode], fly = this.mode === 'fly', dog = this.mode === 'dog', D = this.dog, info = k => [k, ARSENAL[k].country, tidy(ARSENAL[k].name)], J = this.o.jets[jet], bar = (n, x) => `<div><dt>${n}</dt><dd><i><u style="width:${Math.max(8, Math.min(100, x))}%"></u></i></dd></div>`;
     $('menu').dataset.mode = this.mode; $('menu').dataset.side = this.side; this.check('fac', 's', this.side); if (this.side === 'US') preload(MEDIA_US.gate); if (m.bg) $('mbg').style.backgroundImage = `url(${m.bg})`; live($('mbg'), m.bg); if (fly) this.strip('jets', Object.entries(this.o.jets).filter(q => !q[1].only && q[1].side === this.side).map(([k, j]) => [k, j.side, j.name, j.role])); if (dog) { this.strip('jets', DOGS.filter(k => ARSENAL[k].country === this.side).map(info)); this.strip('foes', DOGS.filter(k => side(k) !== side(D.me)).map(info)); } $('jets').hidden = $('maps').hidden = !fly && !dog; $('foes').hidden = $('vs').hidden = $('mine').hidden = !dog;
     { const on = this.mode !== 'cmd'; if ($('dlv').hidden === on) { $('dlv').hidden = !on; if (on) $('dlv').innerHTML = lever(getLevel(), { h: 1 }); } }

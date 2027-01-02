@@ -31,7 +31,7 @@ export const DLV = {
   mid: { hurt: 1.3, lk: .75, mc: [3.4, 5.5], dmg: 3.8, six: 5.5, tl: 1.7, turn: .84, cm: 1.8, hold: 1.6, as: 2.5, ac: 4.2, rc: .26, pd: .68, ms: 4, ra: 7, two: 1, fl: 5, near: 700 },
   hard: { hurt: 1.3, lk: .6, mc: [2.8, 4.6], dmg: 4.2, six: 7.5, tl: 1.5, turn: .94, cm: 2.8, hold: .9, as: 2.3, ac: 5, rc: .18, pd: .62, ms: 4, ra: 6, two: 1, fl: 4, near: 700 }
 };
-// 聯合戰場難度：me 我方 AI 傷害、foe 敵方 AI 傷害（red 是玩家選紅軍時的這兩個數）、hurt 玩家受傷、hunt 同時追玩家的敵機、mc 敵機飛彈間隔、cm 敵機躲飛彈。兵力三級都一樣；主線不傳 wl，照原本數值
+// 聯合戰場難度：me 我軍 AI 傷害、foe 敵方 AI 傷害（red 是玩家選紅軍時的這兩個數）、hurt 玩家受傷、hunt 同時追玩家的敵機、mc 敵機飛彈間隔、cm 敵機躲飛彈。兵力三級都一樣；主線不傳 wl，照原本數值
 export const WLV = {
   std: { me: 1, foe: 1, hurt: 1, hunt: 1, mc: 1, cm: 1 },
   easy: { me: .84, foe: 1.17, red: [1.25, .88], hurt: 1, hunt: 1, mc: 1.05, cm: .8 },
@@ -294,7 +294,7 @@ export class FieldSim {
   close(m) { let b = null, k = 400; if (m.by) for (const e of this.units) if (!e.dead && e.faction !== m.fac && !isAir(e) && e.type !== 'sub') { const d = hyp(e.x - m.x, e.z - m.z); if (d < k) { k = d; b = e; } } return b; }
   shR(m, e, q) {
     if (!m.by) return; let w = 0; if (!e && q) { const l = hyp(m.dx, m.dz) || 1, fx = m.dx / l, fz = m.dz / l, ax = m.x - q.x, az = m.z - q.z, f = ax * fx + az * fz, s = az * fx - ax * fz; w = Math.abs(s) > Math.abs(f) * .12 && Math.abs(s) > 4 ? s < 0 ? 3 : 4 : f < 0 ? 1 : 2; }
-    this.emit('shell', { p: m.by, r: e ? e.dead ? 2 : 1 : 0, w, u: e?.id || 0, n: e ? e.type === 'ifv' ? '登陸車' : e.type === 'tank' ? '戰車' : e.type === 'ship' ? '敵艦' : '飛彈車' : 0, d: e ? Math.ceil(Math.max(0, e.hp) / e.maxHp * 100) : 0, x: m.x, y: m.y, z: m.z });
+    this.emit('shell', { p: m.by, r: e ? e.dead ? 2 : 1 : 0, w, u: e?.id || 0, n: e ? e.type === 'ifv' ? e.faction === 'RED' ? '登陸車' : '裝甲車' : e.type === 'tank' ? '戰車' : e.type === 'ship' ? '敵艦' : '飛彈車' : 0, d: e ? Math.ceil(Math.max(0, e.hp) / e.maxHp * 100) : 0, x: m.x, y: m.y, z: m.z });
   }
   torR(m, r, T) { if (m.by) this.emit('torp', { p: m.by, r: !r && m.lost ? 3 : r, n: T ? this.D(T).name : 0, d: T ? Math.ceil(Math.max(0, T.hp) / T.maxHp * 100) : 0, x: m.x, y: 2, z: m.z }); }
   src(m) { return this.units.find(u => u.id === m.own) || { faction: m.fac, id: m.own, ctl: m.by }; }
