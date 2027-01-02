@@ -66,7 +66,7 @@ const setCover = (S, k) => {
     const L = [], put = (q, x, z, f) => q && L.push([q, x, z, f, gy(S, x, z)]), W = q => (PROP[q] || [2])[0];
     S.cv.slice(0, 3).forEach((r, t) => r.forEach((q, j) => put(q, (j - 1) * S.cd + (t ? -1.15 - t * .12 : Math.min(-.5 - W(q) * .24, PROP[q]?.[1] > 1.5 ? -.05 - W(q) / 2 : 0)), -5.3 - g * t - (j === 1 ? 0 : .12), (t + j) % 2)));
     (S.cv[3] || []).forEach((q, i) => put(q, (i % 2 ? 1 : -1) * (S.cd * (i % 2 ? 1.5 : 2) + W(q) / 2 + 1.2 + (i > 1 ? 1 : 0)), -8.2 - g * (i > 1 ? 2.2 : .6), i % 2));
-    G.add(props(L, /^ty(yp|jp|jm|jc)/.test(k) ? .62 : k === 'tyjy' ? .85 : 1)); return G;
+    G.add(props(L, /^ty(yp|yw|yz|jp|jm|jc|jf|jt|jw)/.test(k) ? .62 : k === 'tyjy' ? .85 : 1)); return G;
   }
   if (c === 'jersey') { G.add(covers('jersey', [0, 1, 2].flatMap(t => [[-1.2 + t * .25, -5.25 - g * t, .03 - t * .04, 2], [2.3 + t * .4, -5.7 - g * t, -.09, 2], [-4.6 - t * .3, -5.9 - g * t, .12, 2]]), k.length + k.charCodeAt(k.length - 1))); return G; }
   const m = /^moto/.test(c), o = { motoa: 'motob', motob: 'motoa', pl: 'bush', box: 'motod', jar: 'jar' }[c], ty = /^ty(br|jy|jm|yp|jp)/.test(k), L = [[c, c === 'box' || c === 'jar' ? -1.05 : -1.15, -5.3, 0], ...(n ? [[o, 1.9, -6.1, 1]] : [[o, 2.7, -6.2, 1], [m ? 'motod' : o, -4.3, -6.6, 0]]), [m || c === 'box' ? 'motod' : c, -1.35, -5.35 - g, 1], ...(n ? [] : [[ty ? 'car' : o, 3.5, -7.2 - g, 0]]), [m ? c : o, -1.45, -5.4 - g * 2, 0]];

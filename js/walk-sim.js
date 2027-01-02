@@ -1,10 +1,10 @@
 // 自由走動巷戰的規則：不碰畫面，測試用同一份
-import { BOX, NODE, Z, SIDE, free } from './walk-map.js';
+import { BOX, NODE, Z, SIDE, MAP, free, useMap } from './walk-map.js';
 import { HC, TEAM, RELOAD } from './street-sim.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), hyp = Math.hypot, PI = Math.PI;
 export const MAG = 30, ROF = .11, DOWNT = 2.2, ROLL = .62, ROLLC = 1.1;
 // on 同時在街上的敵兵、hp 中幾發倒下、aim 舉槍幾秒才開火、eh 每發打中你的機率、dm 傷害、mk 隊友命中、dn 隊友中彈、sp 跑多快
-export const WL = { easy: { on: 6, hp: 6, aim: .55, eh: 1.3, dm: 20, mk: .15, dn: .09, sp: 3 }, mid: { on: 6, hp: 7, aim: .5, eh: .8, dm: 16, mk: .15, dn: .04, sp: 3.4 }, hard: { on: 7, hp: 7, aim: .5, eh: .6, dm: 15, mk: .15, dn: .04, sp: 3.6 } };
+export const WL = { easy: { on: 6, hp: 6, aim: .55, eh: 1.3, dm: 20, mk: .15, dn: .09, sp: 3 }, mid: { on: 5, hp: 7, aim: .5, eh: .8, dm: 14.5, mk: .15, dn: .04, sp: 3.4 }, hard: { on: 4, hp: 7, aim: .5, eh: .65, dm: 13, mk: .15, dn: .04, sp: 3.6 } };
 if (globalThis.process?.env?.WL) for (const [k, v] of Object.entries(JSON.parse(process.env.WL))) Object.assign(WL[k], v);
 // 姿勢：0 站 1 蹲 2 趴。眼睛高度、身上幾個點
 export const EYE = [1.52, 1, .32], BODY = [[1.62, 1.25, .85, .45], [1.02, .72, .35], [.3]], MID = [1.15, .68, .25];
@@ -17,9 +17,10 @@ export function clear(ax, ay, az, bx, by, bz) {
 // 這條線多遠會撞到東西（畫彈著點、鏡頭不穿牆）
 export function cast(x, y, z, dx, dy, dz, far = 120) { let best = dy < -1e-4 ? Math.min(far, -y / dy) : far; for (const w of BOX) { let t0 = 0, t1 = best; for (const [o, d, a, b] of [[x, dx, w[0], w[2]], [z, dz, w[1], w[3]], [y, dy, 0, w[4]]]) { if (Math.abs(d) < 1e-7) { if (o < a || o > b) { t1 = -1; break; } continue; } const p = (a - o) / d, q = (b - o) / d; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } if (t0 < t1 && t0 < best) best = t0; } return best; }
 // 找路：半公尺一格
-const C = .5, NX = Math.ceil(SIDE * 2 / C), NZ = Math.ceil((Z.back - Z.end) / C), G = new Uint8Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) G[j * NX + i] = free(-SIDE + (i + .5) * C, Z.end + (j + .5) * C, .34) ? 1 : 0;
+const C = .5; let NX, NZ, G, FR, Q, N8, GK; const grid = () => { if (GK === MAP.id) return; GK = MAP.id; NX = Math.ceil(SIDE * 2 / C); NZ = Math.ceil((Z.back - Z.end) / C); G = new Uint8Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) G[j * NX + i] = free(-SIDE + (i + .5) * C, Z.end + (j + .5) * C, .34) ? 1 : 0; FR = new Int32Array(NX * NZ); Q = new Int32Array(NX * NZ); N8 = [1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -NX - 1]; };
+// 換街道：地圖和找路的格子一起換
+export const setMap = k => { useMap(k); grid(); return MAP; }; grid();
 const cell = (x, z) => { const i = clamp((x + SIDE) / C | 0, 0, NX - 1), j = clamp((z - Z.end) / C | 0, 0, NZ - 1); if (G[j * NX + i]) return j * NX + i; for (let r = 1; r < 5; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const p = i + a, q = j + b; if (p >= 0 && q >= 0 && p < NX && q < NZ && G[q * NX + p]) return q * NX + p; } return -1; };
-const FR = new Int32Array(NX * NZ), Q = new Int32Array(NX * NZ); const N8 = [1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -NX - 1];
 export function route(ax, az, bx, bz) {
   const s = cell(ax, az), e = cell(bx, bz); if (s < 0 || e < 0) return []; FR.fill(-1); let h = 0, t = 0; Q[t++] = e; FR[e] = e; while (h < t) { const c = Q[h++]; if (c === s) break; for (let k = 0; k < 8; k++) { const n = c + N8[k]; if (n < 0 || n >= G.length || !G[n] || FR[n] >= 0) continue; const di = Math.abs(n % NX - c % NX); if (di > 1) continue; if (k > 3 && (!G[c - c % NX + n % NX] || !G[n - n % NX + c % NX])) continue; FR[n] = c; Q[t++] = n; } }
   if (FR[s] < 0) return []; const P = []; for (let c = s, i = 0; c !== e && i < 900; i++) { c = FR[c]; if (i % 3 === 2 || c === e) P.push([-SIDE + (c % NX + .5) * C, Z.end + ((c / NX | 0) + .5) * C]); } return P; }
@@ -27,16 +28,16 @@ export class WalkSim {
   static route = route;
   constructor({ lv = 'mid', rnd = Math.random } = {}) {
     const [n, g, l] = HC[lv]; this.lv = lv; this.L = WL[lv]; this.rnd = rnd; this.n0 = this.pool = n; this.goal = g; this.lim = l; this.kills = this.mk = this.downs = 0; this.ev = []; this.over = null; this.t = 0; this.nx = 1.2; this.id = 0; this.foes = []; this.ph = 'play'; this.res = TEAM - 4;
-    this.me = { me: 1, x: 2.6, z: 4, st: 0, hp: 100, mag: MAG, rl: 0, cd: 0, heat: 0, ro: 0, roc: 0, rx: 0, rz: -1, quiet: 9, mv: 0 }; this.aim = null; this.dn = 0;
-    this.mates = [[-2.5, 2], [5.6, 1], [.2, 7]].map(([x, z], i) => ({ num: i + 1, x, z, st: 0, hp: 100, ms: 1, yaw: 0, t: rnd() * 2, path: [] }));
+    this.me = { me: 1, x: MAP.me[0], z: MAP.me[1], st: 0, hp: 100, mag: MAG, rl: 0, cd: 0, heat: 0, ro: 0, roc: 0, rx: 0, rz: -1, quiet: 9, mv: 0 }; this.aim = null; this.dn = 0;
+    this.mates = MAP.mates.map(([x, z], i) => ({ num: i + 1, x, z, st: 0, hp: 100, ms: 1, yaw: 0, t: rnd() * 2, path: [] }));
   }
   get left() { return this.pool + this.foes.filter(f => f.hp > 0).length; } get togo() { return Math.max(0, this.goal - this.kills); } get ours() { return TEAM - this.downs; } get spare() { return this.lim - this.downs; }
   say(t, o) { this.ev.push({ t, ...o }); }
   // 露出多少：0 完全躲住，1 全身都看得到
   seen(a, b) { const y = EYE[a.st], L = BODY[b.st]; let n = 0; for (const h of L) if (clear(a.x, y, a.z, b.x, h, b.z)) n++; return n / L.length; }
   walk(u, dx, dz, r = .34) { const k = Math.ceil(hyp(dx, dz) / .15) || 1; for (let i = 0; i < k; i++) { if (free(u.x + dx / k, u.z, r)) u.x += dx / k; if (free(u.x, u.z + dz / k, r)) u.z += dz / k; } }
-  // 從哪裡進來：老街盡頭、兩條巷子、路口兩頭；離你夠遠而且你看不到
-  spawn() { const m = this.me, S = [[-3, -166], [3, -166], [-19, -119.4], [19, -112], [-19.5, -66], [19.5, -66], [0, -150], [-6.9, -140], [6.9, -128]].filter(([x, z]) => { const d = hyp(x - m.x, z - m.z); return d > 26 && free(x, z) && !clear(m.x, 1.5, m.z, x, 1.2, z); }).sort((a, b) => hyp(a[0] - m.x, a[1] - m.z) - hyp(b[0] - m.x, b[1] - m.z)); const [x, z] = S[Math.min(S.length - 1, this.rnd() * 3 | 0)] || [3, -166]; this.pool--; this.foes.push({ id: this.id++, x, z, st: 0, hp: this.L.hp, yaw: PI, t: 0, path: [], ph: 'go', k: 0 }); }
+  // 從哪裡進來：地圖上列的路口、巷子；離你夠遠而且你看不到
+  spawn() { const m = this.me, S = MAP.spawn.filter(([x, z, lo]) => { if (m.z < lo) return 0; const d = hyp(x - m.x, z - m.z); return d > 26 && free(x, z) && !clear(m.x, 1.5, m.z, x, 1.2, z); }).sort((a, b) => hyp(a[0] - m.x, a[1] - m.z) - hyp(b[0] - m.x, b[1] - m.z)); const [x, z] = S[Math.min(S.length - 1, this.rnd() * 3 | 0)] || MAP.far; this.pool--; this.foes.push({ id: this.id++, x, z, st: 0, hp: this.L.hp, yaw: PI, t: 0, path: [], ph: 'go', k: 0 }); }
   // 敵兵和隊友挑掩體：敵兵往你這邊靠，隊友待在你附近、不擋在正前方
   pick(u) {
     const m = this.me, foe = !u.ms, T = foe ? [m, ...this.mates.filter(q => q.hp > 0)].sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[0] : this.foes.filter(f => f.hp > 0).sort((a, b) => hyp(a.x - m.x, a.z - m.z) - hyp(b.x - m.x, b.z - m.z))[0]; let best = null, bs = 1e9;

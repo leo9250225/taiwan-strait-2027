@@ -5,7 +5,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), hyp = Math.hypot;
 // sh 同時開火人數、aim 舉槍到開火幾秒、eh 每發打中機率、dm 傷害、go 前進多快、mk 隊友命中、dg 敵兵被打偏時閃開的機率、dn 隊友中彈機率、ml 衝到面前幾秒出手、rk 火箭筒 [每幾人一具, 兩發最少隔幾秒, 瞄準幾秒, 傷害]
 export const LV = { easy: { hp: 6, sh: 7, aim: .7, eh: 3, dm: 58, go: 1.8, mk: .022, dg: .5, dn: .12, ml: 1.2, rk: [6, 13, 2.8, 30] }, mid: { hp: 7, sh: 7, aim: .65, eh: 1.5, dm: 35, go: 1.6, mk: .036, dg: .4, dn: .09, ml: 1, rk: [5, 10, 2.3, 36] }, hard: { hp: 6, sh: 7, aim: .7, eh: .85, dm: 30, go: 1.35, mk: .044, dg: .4, dn: .1, ml: .85, rk: [4, 8, 1.9, 42] } };
 // 每座城市、每級再乘多少難度：普通玩家約 65、40、15% 勝。用 TUNE=1 tests/streetlv.mjs 量
-export const HD = { dadao: { easy: 15.59, mid: 9.6, hard: 7.6 }, raohe: { easy: 13.18, mid: 13.18, hard: 4.56 }, nahast: { easy: 8.47, mid: 5.2, hard: 1.29 }, nahalane: { easy: 22.13, mid: 9.8, hard: 3.96 }, tyap: { easy: 9.6, mid: 5.16, hard: 2.05 }, typz: { easy: 11.41, mid: 5.52, hard: 2.16 }, tyst: { easy: 8.49, mid: 3.83, hard: 1.73 }, cn_dadao: { easy: 11.41, mid: 7.15, hard: 5.95 }, cn_raohe: { easy: 10.4, mid: 8.45, hard: 2.66 }, cn_tyap: { easy: 9.4, mid: 4.39, hard: 2.27 }, cn_tyst: { easy: 9.07, mid: 12.5, hard: 5.82 } };
+export const HD = { dadao: { easy: 15.59, mid: 9.6, hard: 7.6 }, raohe: { easy: 13.18, mid: 13.18, hard: 4.56 }, nahast: { easy: 8.47, mid: 5.2, hard: 1.29 }, nahalane: { easy: 22.13, mid: 9.8, hard: 3.96 }, tyap: { easy: 9.6, mid: 5.16, hard: 2.05 }, typz: { easy: 11.41, mid: 5.52, hard: 2.16 }, tyst: { easy: 5, mid: 1.9, hard: 1.85 }, cn_dadao: { easy: 11.41, mid: 7.15, hard: 5.95 }, cn_raohe: { easy: 10.4, mid: 8.45, hard: 2.66 }, cn_tyap: { easy: 9.4, mid: 4.39, hard: 2.27 }, cn_tyst: { easy: 13.5, mid: 12.5, hard: 7 } };
 if (globalThis.process?.env?.HDV) globalThis.HDX = +process.env.HDV;
 // hp 中幾發倒下。中彈會頓住 STUN 秒、躲不掉，趁這時候補槍；沒補到，他就縮回掩體
 export const STUN = .45;
@@ -30,7 +30,7 @@ export const DOWN = 10, CLIMB = 8; // 衝進樓裡的敵兵幾秒後從樓梯口
 // 分頭防守：兩個路口同時打。LF 是每個路口各自一份的狀態，換到另一個路口時整組換掉；倒下、打倒的人數兩邊一起算
 export const XT = 3, HOLD = 10;
 // 兩邊同時打時每個路口的強弱：sh 同時開火人數、eh 打中你的機率、dn 隊友中彈、mk 隊友命中（以上是倍數）、gap 敵兵多久來一個。用 tests/duo.mjs 調；dg 我方多久最多倒一人；co 是連線 1、2、3 位玩家時敵火的倍數
-export const DUO = { easy: { dg: 0.521, sh: 1.38, eh: 3.43, dn: 4.78, mk: 0.403, gap: 1.16, co: [.85, .034, .028], more: 3 }, mid: { dg: 0.612, sh: 0.828, eh: 1.17, dn: 0.561, mk: 0.471, gap: 1.2, co: [.22, .095, .075], more: 7 }, hard: { dg: 1, sh: .5, eh: .37, dn: .1, mk: .65, gap: 1.7, co: [.1, .14, .13], more: 9 } };
+export const DUO = { easy: { dg: 0.521, sh: 1.38, eh: 4.7, dn: 8.1, mk: 0.31, gap: 1.16, co: [.85, .034, .028], more: 3 }, mid: { dg: 0.612, sh: 0.9, eh: 1.78, dn: 1.13, mk: 0.33, gap: 1.2, co: [.22, .095, .075], more: 7 }, hard: { dg: 1, sh: .5, eh: .36, dn: .095, mk: .65, gap: 1.7, co: [.1, .14, .13], more: 9 } };
 if (globalThis.process?.env?.DUO) for (const [k, v] of Object.entries(JSON.parse(process.env.DUO))) Object.assign(DUO[k], v);
 const LF = ['k', 'foes', 'boats', 'rks', 'mates', 'left', 'leg', 'dnt', 'rkT', 'help', 'drag', 't', 'k0', 'sd', 'br', 'fw1', 'bn', 'occ', 'clr', 'ra', 'thr', 'bul', 'nds', 'ndT', 'snT', 'mgT'], ALL = new Set(['win', 'lose', 'rad', 'swap']);
 export class StreetSim {
