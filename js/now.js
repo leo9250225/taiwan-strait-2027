@@ -5,7 +5,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), far = (d, r) => `還差 
 let was = 0, el = null, ob = null, ot = '', st = '', nt = '', nu = 0;
 const box = () => el ||= document.body.appendChild(Object.assign(document.createElement('p'), { id: 'now', hidden: true }));
 // 按鈕的字直接讀畫面上的，電腦版換成按鍵
-const DK = { gun: '按住滑鼠左鍵', fire: '按 F', hard: '按 Q', cm: '按 X', boost: '按住 Shift', sk: '按 E' };
+const DK = { gun: '按住滑鼠左鍵', fire: '按 F', hard: '按 Q', cm: '按 X', boost: '按住 Shift', sk: '按 E', zoom: '按 V' };
 const put = (root, touch) => (k, hold) => { const b = root.querySelector(`[data-a=${k === 'fire' && !root.querySelector('[data-a=fire]') ? 'msl' : k === 'cm' && !root.querySelector('[data-a=cm]') ? 'flare' : k}]`); return { b, s: touch ? `${hold ? '按住' : '按'}「${(b?.querySelector('span')?.textContent || b?.getAttribute('aria-label') || '').trim()}」` : DK[k] }; };
 // 畫面上只有這一句：最急的是來襲，再來是剛發生的事（note），最後是下一步
 const say = () => { const e = box(), ug = /來襲|發現/.test(st), t = !ug && nt && performance.now() < nu ? nt : st; if (t === ot) return; ot = t; e.innerHTML = t ? `${WAVE}<span>${em(t)}</span>` : ''; e.classList.toggle('ug', ug); e.hidden = !t; };
@@ -35,6 +35,7 @@ export function jet(s, root, touch) {
   if (s.lock >= 1) return s.ammo < 1 ? T.d < s.grng ? go('機砲對準敵機') : go(`飛彈用完，機砲${far(T.d, s.grng)}`, k('boost')) : s.cd > 0 ? go('裝填中') : go(`打得到，${f.s}`, f);
   if (s.snap) return go('正在轉向敵機'); if (s.lock >= 0) return go('鎖定中，讓敵機留在畫面中間');
   if (a > .6 && s.lk) return go(s.hard ? `被敵機鎖定，${h.s}甩開` : `被敵機鎖定，往${side(T.yaw)}轉`, s.hard ? h : null);
+  if (a > 1.2 && s.alt) { const v = k('zoom'); if (v.b) return go(`前面有別架，${v.s}`, v); }
   if (a > .6) return s.hard ? go(`敵機在${a > 2.2 ? '後面' : side(T.yaw) + '邊'}，${h.s}`, h) : go(`敵機在${side(T.yaw)}${a > 1.9 ? '後方' : '邊'}，往${side(T.yaw)}轉`);
   if (T.d > s.rng) { const b = k('boost'); return go(`太遠，${far(T.d, s.rng)}，${b.s}`, b); } return go(a > .12 ? `往${side(T.yaw)}一點，對準敵機` : T.pitch > .1 ? '往上一點，對準敵機' : T.pitch < -.1 ? '往下一點，對準敵機' : '讓敵機留在畫面中間');
 }

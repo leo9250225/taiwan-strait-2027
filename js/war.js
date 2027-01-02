@@ -2,7 +2,7 @@
 import { Hog, ARMS } from './hog.js';
 import { Oki } from './oki.js';
 import { Front } from './front.js';
-import { AidMix } from './aid.js';
+import { AidMix, FrdMix, TwpMix } from './aid.js';
 import { OpsMix } from './ops.js';
 import { RedMix } from './redars.js';
 import { Atk } from './cnline.js';
@@ -35,8 +35,8 @@ export const SIDES = {
       f35b: { n: 'F-35B', b: 'izumo', c: 0, join: 5, q: 1.2, w: 'AIM-120', img: 'img/j_f35b.webp' }, f15j: { n: 'F-15J', b: 'naha', c: 0, join: 6, q: 1, w: 'AAM-4B', img: 'img/j_f15j.webp' }, burke: { n: '伯克級', b: 'cvn', c: 2, sea: 1, q: 0, w: '標準二型', am: 24, img: 'img/u_burke.webp' }
     }, sea: 'burke', luck: .25, lead: ['fa18e', 'f35c'],
     sn: '標準六型', ss: 'SM-6', sams: { n: ['北翼護衛艦', 123.68, 25.2], c: ['船團護衛艦', 123.48, 23.95], s: ['南翼護衛艦', 122.18, 22.12] },
-    red: { j16: { k: 'j15r', n: '殲-15T', q: 1 }, j20: { k: 'j35r', n: '殲-35', q: 1.25 } }, fields: { north: ['福建艦', 124.85, 26.05], east: ['福建艦', 124.85, 26.05], bashi: ['山東艦', 119.3, 21.55] }, ace: { me: 'fa18e', foe: 'j15t' }, rf: 108, size: 9,
-    plans: { surge: { n: '雷霆馳援', t: '航艦全速前出', d: '船團走得更快，但中彈損傷較重' }, denial: { n: '外圍拒止', t: '核潛艦先出手', d: '紅軍機隊減少，船團走得稍慢' }, global: { n: '全球聯動', t: '同步制裁', d: '紅軍戰機每回合減少，多 1 份補給' } },
+    red: { j16: { k: 'j15r', n: '殲-15T', q: 1 }, j20: { k: 'j35r', n: '殲-35', q: 1.25 } }, fields: { north: ['福建艦', 124.85, 26.05], east: ['福建艦', 124.85, 26.05], bashi: ['山東艦', 119.3, 21.55] }, ace: { me: 'fa18e', foe: 'j15t' }, rf: 108, size: 10,
+    plans: { surge: { n: '雷霆馳援', t: '航艦全速前出', g: '船團走得更快', b: '中彈時損傷較重', im: 'u_cvn73' }, denial: { n: '外圍拒止', t: '核潛艦先出手', g: '紅軍機隊一開始就變少', b: '船團走得稍慢', im: 'u_ssn774' }, global: { n: '全球聯動', t: '找各國一起制裁', g: '紅軍每回合變弱，補給 +1', b: '效果慢，前幾回合最難', im: 'u_typhoon' } }, plU: '台灣',
     steps: [['決策', 'm_us1'], ['部署', 'm_cmd'], ['出擊', 'm_us3'], ['纏鬥', 'm_us4'], ['決戰', 'm_us5']], final: 'clash', convoy: 290, subAt: 3, okiAt: 1, usAt: 4,
     down: { east: '紅軍控制花蓮外海，船團進不了港。', north: '北側航線被切斷，出雲號被迫後撤。', bashi: '紅軍艦艇穿出巴士海峽，繞到船團後方。' }, end: { time: ['台灣防線瓦解', '船團沒能在 72 小時內趕到。'], red: ['紅軍艦隊撤退', '紅軍艦載機損失過重，航艦退出戰區。'], goal: ['船團抵達花蓮', '封鎖被打開，補給和援軍開始上岸。'], sunk: ['船團被擊潰', '運輸船損失過重，馳援行動中止。'] }
   },
@@ -175,8 +175,8 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     s.land = win ? 1 : 2; if (win) { all(8); s.dist = Math.max(0, s.dist - 30); s.red.f = Math.max(0, s.red.f - 8); } else { all(-16); s.cv = Math.max(0, s.cv - 24); } s.log = [{ z: 'east', win, how, t: win ? '航艦決戰：福建艦退出戰區' : '航艦決戰：我方航艦受創', d: win ? '船團多前進 30 公里，掌握度 +8' : '船團受損 24%，掌握度 -16' }]; this.judge();
   }
   finish() {
-    const s = this.s; if (s.evp) return this.startEvent(); for (const [k, u] of Object.entries(s.units)) { if (this.C.zones[u.at]) { u.fat = Math.min(4, u.fat + 1); if (!s.battles.some(b => b.z === u.at)) s.zones[u.at] = Math.min(100, s.zones[u.at] + (this.C.units[k].sea ? 3 : 6)); } else { u.fat = Math.max(0, u.fat - 2); if (this.C.units[k].sea) { u.am = this.C.units[k].am || 0; if (this.C.hog) u.as = this.C.units[k].as || 0; } } }
-    const rec = this.has('rec'); s.turn++; this.aidTick(); this.redTick(); this.raidTick(rec); if (this.C.convoy) { s.adv = Math.min(s.dist, Math.round(clamp(16 + (this.air - 40) * .58, 7, 40) * ({ surge: 1.13, denial: .95 }[s.doc] || 1))); s.dist -= s.adv; if (s.doc === 'global') s.red.f = Math.max(0, s.red.f - 2); } s.hours = Math.max(0, s.hours - STEP); if (s.turn % 2 === 0) s.supply = Math.min(9, s.supply + 1); s.phase = 'plan'; this.judge();
+    const s = this.s; if (s.evp) return this.startEvent(); for (const [k, u] of Object.entries(s.units)) { if (this.C.zones[u.at]) { if (s.tw !== 'shield' || s.turn % 3) u.fat = Math.min(4, u.fat + 1); if (!s.battles.some(b => b.z === u.at)) s.zones[u.at] = Math.min(100, s.zones[u.at] + (this.C.units[k].sea ? 3 : 6)); } else { u.fat = Math.max(0, u.fat - 2); if (this.C.units[k].sea) { u.am = this.C.units[k].am || 0; if (this.C.hog) u.as = this.C.units[k].as || 0; } } }
+    const rec = this.has('rec'); s.turn++; this.aidTick(); this.redTick(); this.raidTick(rec); this.frdTick(); if (this.C.convoy) { s.adv = Math.min(s.dist, Math.round(clamp(16 + (this.air - 40) * .58, 7, 40) * ({ surge: 1.13, denial: .95 }[s.doc] || 1) * (s.tw === 'porcupine' ? 1.07 : 1))); s.dist -= s.adv; if (s.doc === 'global') s.red.f = Math.max(0, s.red.f - 2); } s.hours = Math.max(0, s.hours - STEP); if (s.turn % 2 === 0) s.supply = Math.min(9, s.supply + 1); s.phase = 'plan'; this.judge();
   }
   // 判定勝敗；最後階段一定會先遇到登陸戰
   judge() {
@@ -188,4 +188,4 @@ adopt(k) { const s = this.s; if (s.doc || !this.C.plans[k]) return; s.doc = k; i
     if (s.over) s.phase = 'over'; else this.plan();
   }
 }
-Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors({ ...Hog, ...Oki, ...AidMix })); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(OpsMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Front)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(RedMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Atk));
+Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors({ ...Hog, ...Oki, ...AidMix })); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(OpsMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(FrdMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(TwpMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Front)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(RedMix)); Object.defineProperties(War.prototype, Object.getOwnPropertyDescriptors(Atk));

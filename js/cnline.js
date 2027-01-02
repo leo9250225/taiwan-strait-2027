@@ -8,6 +8,7 @@ import { AASim } from './aa-sim.js';
 import { RED } from './redars.js';
 import { svg } from './icons.js';
 import { cut } from './media.js';
+import { FRD, TWA } from './aid.js';
 // 第一波要幾艘登陸艦才夠載一個營
 export const NEED = 3;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), FIELD3 = { north: ['longtian', '龍田機場', 119.45, 25.58], penghu: ['huian', '惠安機場', 118.8, 25.03], south: ['zhangzhou', '漳州機場', 117.75, 24.45] };
@@ -47,10 +48,10 @@ export const Atk = {
   atkFoe() { const n = lvN(this.s.what === 'esc' ? 8 : 7, this.s.lv), e = Math.round(n * .3); return { n, j16: n - e, j20: e }; },
   atkOdds() {
     const s = this.s, D = LVP[s.lv] * 1.4, sea = s.units.s055.n * 5 + s.units.s052.n * 3; if (s.what === 'base') return Math.round(clamp(60 + D, 10, 90)); if (s.what === 'conv') return Math.round(clamp(42 + sea + D, 10, 90)); if (s.what === 'esc') return Math.round(clamp(20 + sea + this.air * .45 + D, 10, 92));
-    if (s.what === 'street') return Math.round(clamp({ easy: 62, mid: 48, hard: 34 }[s.lv] + (TAKE[s.city]?.k || 0) * 1.5, 10, 90)); return Math.round(clamp(this.air * .78 + Math.min(8, this.atkShips) * 2 - 6 + D, 10, 88));
+    if (s.what === 'street') return Math.round(clamp({ easy: 62, mid: 48, hard: 34 }[s.lv] + (TAKE[s.city]?.k || 0) * 1.5, 10, 90)); return Math.round(clamp(this.air * .78 + Math.min(8, this.atkShips) * 2 - 6 + (this.frd.done.para ? 6 : 0) + D, 10, 90));
   },
   // 登陸戰雙方火力：制空越高、登陸艦越多，越容易上岸
-  get atkPunch() { const a = clamp(this.air, 35, 90) - 60, q = clamp(this.atkShips - 5, -3, 3); return { BLUE: +(.45 - a * .003 - q * .012).toFixed(3), RED: +(1.6 + a * .012 + q * .05).toFixed(3) }; },
+  get atkPunch() { const a = clamp(this.air, 35, 90) - 60, q = clamp(this.atkShips - 5, -3, 3); return { BLUE: +(.45 - a * .003 - q * .012).toFixed(3), RED: +(1.6 + a * .012 + q * .05 + (this.frd.done.para ? .12 : 0)).toFixed(3) }; },
   atkWorld() { const s = this.s; return { Initial_Air_Control: this.air, Taiwan_Air_Defense: s.red.f < this.C.rf * .35 ? 'DAMAGED' : s.red.f < this.C.rf * .65 ? 'FATIGUED' : 'INTACT', Red_Ammo_Stockpile: clamp(Math.round(s.rs.phl / this.redCap('phl') * 100), 40, 100), Coalition_Response_Hours: s.hours }; },
   atkDone(win, how = 'self', r = {}) {
     const s = this.s, w = s.what, all = d => { for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + d, 1, 100); }, log = (z, t, d, k = []) => { s.log = [{ z, win, how, t, d }, ...k]; }; if (s.phase !== 'land') return; s.phase = 'plan';
@@ -80,7 +81,7 @@ export const AtkUI = {
   atkAmmo() { const q = this.war.atkFoe(), K = q.n; return Math.max(Math.round(K * 2.4), AASim.least?.('hq9b', 'air', K, K) || 0); },
   atkLook() { const B = this.atkB(); return this.look(B.p, this.war.s.what === 'street' ? this.wide ? 1.6 : 2.2 : this.wide ? 1.12 : 1.45); },
   atkAct(a, v) {
-    const w = this.war, s = w.s, k = s.what; if (a === 'ars') { this.hact(a, v); return 1; } if (a === 'go' || a === 'advise') this.ars = 0; if (a === 'launch') { if (w.atkLaunch()) { this.ars = 0; this.o.snd.tone(150, .5, .14, 'sawtooth'); this.after(); } return 1; } if (s.phase !== 'land') return 0; if (a === 'atc') { this.ck = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
+    const w = this.war, s = w.s, k = s.what; if (a === 'ars' || a === 'aid' || a === 'aask') { this.hact(a, v); return 1; } if (a === 'go' || a === 'advise') this.ars = 0; if (a === 'launch') { if (w.atkLaunch()) { this.ars = 0; this.o.snd.tone(150, .5, .14, 'sawtooth'); this.after(); } return 1; } if (s.phase !== 'land') return 0; if (a === 'atc') { this.ck = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
     if (a === 'atstaff') { const B = this.atkB(); if (k === 'street') s.city = this.ck; w.atkStaff(); this.save(); this.cutting = 1; cut(document.body, B.src || this.K.M[B.im], () => { this.cutting = 0; this.after(); }, B.cap, this.tag(k === 'beach' || k === 'street' ? 4 : 2)); return 1; }
     if (a !== 'atgo' && a !== 'atco') return 0; this.atkGo(a === 'atco'); return 1;
   },
@@ -100,5 +101,10 @@ export const AtkUI = {
   // 登陸按鈕：制空夠了才建議，不夠也可以硬上
   atkBtn() { const w = this.war, y = w.atkWhy; return `<button class="lnch${y ? '' : ' on'}" data-a="launch" ${y ? 'disabled' : ''}>${svg('ship')}<b>登陸艦隊出海</b><small>${y || (w.air >= 60 ? '制空夠了，可以登陸' : `制空 ${w.air}%，到 60% 較有把握`)}</small></button>`; },
   // 紅軍彈藥：打掉一個少一個
-  atkArs() { return `<div class="atab"><button aria-pressed="true">${svg('msl')}紅軍彈藥</button><button class="btn ax" data-a="ars" data-v="x" aria-label="關閉">✕</button></div>${this.redUI()}`; }
+  atkArs() { const t = (k, i, n) => `<button data-a="${k}" aria-pressed="${this.ars === k}">${svg(i)}${n}</button>`; return `<div class="atab">${t('ars', 'msl', '彈藥庫')}${t('aid', 'aid', '友邦支援')}<button class="btn ax" data-a="${this.ars}" data-v="x" aria-label="關閉">✕</button></div>${this.ars === 'aid' ? this.frdUI() : this.redUI()}`; },
+  // 友邦支援：由易到難，只能牽制；下面寫台灣那邊談成了什麼
+  frdUI() {
+    const w = this.war, f = w.frd, r = this.aidR, best = w.frdBest(), T = Object.keys(TWA).filter(k => f.tw[k]);
+    return `${pill(best ? `友邦只幫忙牽制，這回合先找<b>${FRD[best].n}</b>` : '友邦只幫忙牽制，<b>每回合請求一次</b>')}<ul class="ars aid frd">${Object.entries(FRD).map(([k, A], i) => { const why = w.frdWhy(k), p = w.frdOdds(k), me = r?.k === k, wait = me && !r.end, done = f.done[k]; return `<li data-k="${k}" class="${wait ? 'wait' : me ? r.ok ? 'yes' : 'no' : ''}${done ? ' done' : ''}${why && !me && !done ? ' off' : ''}"><i class="fic">${i + 1}</i><b>${A.n}</b><span>${A.d}</span>${wait ? '<em class="wvs"><i></i><i></i><i></i><i></i><i></i></em><em class="st">呼叫中</em>' : me ? `<em class="st">${r.ok ? '同意' : '這次沒談成'}</em>` : why ? `<em class="st">${done ? '支援中' : why}</em>` : `<button class="btn ask${best === k ? ' rec' : ''}" data-a="aask" data-v="${k}">請求<small>成功率 ${p}%</small></button>`}</li>`; }).join('')}</ul>${T.length ? `<div class="ht"><h3>台灣找到的盟軍</h3></div><ul class="ars aid frd">${T.map(k => `<li class="off"><i class="fic b">盟</i><b>${TWA[k].n}</b><span>${TWA[k].d}</span></li>`).join('')}</ul>` : ''}<p class="fine">聯軍還有 ${w.s.hours} 小時到。成功率是遊戲設定。</p>`;
+  }
 };

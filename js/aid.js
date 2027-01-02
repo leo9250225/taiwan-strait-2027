@@ -39,3 +39,40 @@ export const AidMix = {
   aidFleet(e) { const a = this.s.aid; if (this.s.tpr) { this.s.tpr = 0; this.tpCut(e); } if (!a?.sub) return; a.sub = 0; this.aidCut(e); },
   aidCut(e) { let n = 0; e.usl = 0; for (const t of ['l', 'e']) { const i = e.v.findIndex(v => v.t === t); if (i >= 0 && e.v.length > 2) { e.v.splice(i, 1); n++; if (t === 'l') e.usl = 1; } } e.usn = n; }
 };
+// 紅軍的友邦支援：查證後只留四項，只能幫忙牽制，不會上場打。每回合請求一次，每項只有一次。p 是遊戲設定
+export const FRD = {
+  say: { n: '俄羅斯公開聲援', d: '歐洲制裁晚到，補給 +1', p: 90, ic: 'aid' },
+  para: { n: '俄製空降裝備', d: '登陸時多一批空降兵', p: 60, ic: 'msl' },
+  sea: { n: '俄羅斯轟炸機牽制', d: '日本分心，聯軍晚 3 小時', p: 45, ic: 'exit' },
+  nk: { n: '北韓試射飛彈', d: '美軍分心，聯軍晚 6 小時', p: 25, ic: 'msl' }
+};
+// 你打紅軍時，台灣也在找盟軍：每兩回合一次，由易到難
+export const TWA = {
+  intel: { n: '美國把衛星情報給台灣', d: '三個空域掌握度 -2', no: '美國還沒給台灣衛星情報', p: 90 },
+  air: { n: '美國空運零件到台灣', d: '國軍多 4 架戰機能升空', no: '美國的空運還沒成行', p: 50 },
+  base: { n: '日本開放基地給美軍', d: '聯軍早 3 小時到', no: '日本還沒開放基地', p: 35 }
+};
+export const FrdMix = {
+  get frd() { const s = this.s; return s.frd ??= { done: {}, fail: {}, at: -1, tw: {}, news: null }; },
+  frdOdds(k) { const f = this.frd; return Math.round(Math.min(95, FRD[k].p + Math.min(20, this.s.turn * 2 + (f.fail[k] || 0) * 6))); },
+  frdWhy(k) { const s = this.s, f = this.frd; return f.done[k] ? '已經支援' : s.phase !== 'plan' || s.over ? '交戰結束後再請求' : f.at === s.turn ? '下一回合再請求' : ''; },
+  frdBest() { return ['nk', 'sea', 'para', 'say'].filter(k => !this.frdWhy(k)).sort((a, b) => FV[b] * this.frdOdds(b) - FV[a] * this.frdOdds(a))[0] || ''; },
+  frdAsk(k) {
+    const s = this.s, f = this.frd; if (!FRD[k] || this.frdWhy(k)) return null; const p = this.frdOdds(k), ok = this.rnd() * 100 < p; f.at = s.turn; if (!ok) { f.fail[k] = (f.fail[k] || 0) + 1; return { k, ok, p }; }
+    f.done[k] = 1; if (k === 'say') s.supply = Math.min(9, s.supply + 1); if (k === 'sea') s.hours += 3; if (k === 'nk') s.hours += 6; return { k, ok, p };
+  },
+  frdTick() {
+    const s = this.s, f = this.frd; f.news = null; if (!this.C.atk || s.turn % 2 || s.over) return; const k = Object.keys(TWA).find(k => !f.tw[k]); if (!k) return; const ok = this.rnd() * 100 < TWA[k].p - (k === 'base' && f.done.sea ? 15 : 0);
+    if (ok) { f.tw[k] = 1; if (k === 'intel') for (const z in s.zones) s.zones[z] = Math.max(1, s.zones[z] - 2); if (k === 'air') s.red.f += 4; if (k === 'base') s.hours = Math.max(1, s.hours - 3); } f.news = { k, ok: +ok };
+  }
+};
+const FV = { nk: 6, sea: 4, para: 5, say: 2 };
+// 美國線：台灣自己選的戰術會影響馳援。best 是最合的美軍計畫，選對了補給多 1
+export const TWP = {
+  shield: { n: '台灣之盾', d: '守住機場，美軍戰機能落地休息', e: '美軍戰機較不疲勞', best: 'surge' },
+  porcupine: { n: '刺蝟反擊', d: '台灣先打沉敵艦，航道比較好走', e: '船團每回合多走一點', best: 'denial' },
+  resilience: { n: '韌性動員', d: '美軍最早出發，但台灣損失較多', e: '船團近 30 公里，但少撐 6 小時', best: 'global' }
+};
+export const TwpMix = {
+  twSet(k) { const s = this.s; if (!this.C.convoy || s.tw || !TWP[k]) return; s.tw = k; if (k === 'resilience') { s.dist -= 30; s.hours -= 6; } if (TWP[k].best === s.doc) { s.supply = Math.min(9, s.supply + 1); s.twb = 1; } }
+};
