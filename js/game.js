@@ -2,6 +2,7 @@ import { keyTags, KEYJ } from './keytag.js';
 import { lvN } from './scale.js';
 import { dkm, zoom, airK } from './reach.js';
 import { card } from './guide.js';
+import { noZoom } from './nozoom.js';
 import { fastTap, pressFx, holder, toggles, HOLD } from './tap.js';
 import * as NOW from './now.js';
 import { turnTip } from './media.js';
@@ -449,7 +450,7 @@ function pauseCam(dt) {
   else { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) pzT += dt * .16; const a = P.yaw + pzT, d = tall ? 40 : 27; e = o.clone().add(v(-Math.sin(a) * d, d * .22, -Math.cos(a) * d)); l.y += tall ? 0 : -1.9; }
   e.y = Math.max(e.y, Math.max(0, world.h(e.x, e.z)) + 3); cam.position.lerp(e, 1 - Math.exp(-7 * dt)); cam.up.set(0, 1, 0); cam.lookAt(l); cam.fov = f; cam.updateProjectionMatrix();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && G.mode === 'fly') pauseT(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && G.mode === 'fly') pauseT(); }); document.addEventListener('zoomed', () => { if (!paused && G.mode === 'fly') pauseT(); }); noZoom();
 function act(k) { ({ 1: () => manoeuvre('alpha'), 2: () => manoeuvre('skim'), 3: () => manoeuvre('bank'), 4: () => manoeuvre('inv'), 5: () => manoeuvre('brk'), 6: () => manoeuvre('zoom'), R: refuel, L: land, F: shootMissile })[k]?.(); }
 addEventListener('keydown', e => { if (FIELD?.on || CMD.active || CAMP?.active || G.mode === 'camp' || G.mode === 'menu' || G.mode === 'over') return; if (/^(Space|Arrow|Tab)/.test(e.code) && !paused) e.preventDefault(); if (e.repeat) return; key[e.code] = true; if (e.code === 'KeyP' || e.code === 'Escape') return pauseT(); if (paused || hold) return; if (e.code === 'Space') launch(); const d = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (d) act(d[1]); ({ KeyF: shootMissile, KeyX: flare, KeyE: skill, KeyR: refuel, KeyL: land, KeyT: supSwitch, Tab: nextTg, KeyC: duoT })[e.code]?.(); });
 addEventListener('keyup', e => { key[e.code] = false; }); addEventListener('blur', () => { for (const k in key) key[k] = false; fire = false; });

@@ -1225,3 +1225,6 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 #stb button.dg{animation:stdg .22s steps(2,jump-none) infinite alternate}@keyframes stdg{from{background:#d3301a;color:#fff}to{background:rgba(8,20,30,.75)}}
 #stb [data-a=wpn].sup::after{content:"補滿";position:absolute;left:50%;top:100%;transform:translate(-50%,3px);padding:0 6px;border-radius:4px;background:#1f7a3c;color:#fff;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#stlp i.r,#stb button.dg{animation:none}#stb button.dg{background:#d3301a}}
+/* 在瀏覽器玩不會被不小心放大：整頁只准捲動，不准捏、不准連點放大；輸入框字至少 16px，iPhone 才不會自動放大 */
+html{touch-action:pan-x pan-y!important}#fjets select{font-size:16px}
+html.zmd,html.zmd *{touch-action:auto!important}#zmb{position:fixed;inset:0;z-index:99999;background:rgba(5,12,18,.72)}#zmb[hidden]{display:none}#zmb div{position:absolute;display:grid;gap:8px;text-align:center;white-space:nowrap;padding:22px 26px;border-radius:16px;background:rgba(10,24,34,.94);border:1.5px solid rgba(160,214,246,.55);color:#eaf4fa}#zmb b{font-size:20px}#zmb span{font-size:16px;color:#cfe4f2}

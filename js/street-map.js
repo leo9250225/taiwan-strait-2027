@@ -231,7 +231,7 @@ for (const [k, S] of Object.entries(ST)) {
   P.forEach((p, i) => { const j = i === 0 ? 1 : p.x < 0 ? 0 : 2; if (p.own) return; p.n = CN[q[0][j]] || p.n; p.x = (j - 1) * D; });
 }
 const EZ = { typz: { easy: 4, mid: 6.5, hard: 2.2 }, dadao: { easy: 5, mid: 3, hard: 1.2 }, nst: { easy: 1, mid: 1.3, hard: 1.35 }, nlane: { easy: 2.6, mid: 2.4, hard: 1.8 }, tyap: { easy: 2.5, mid: 2.6, hard: 1.4 }, tyst: { easy: 4, mid: 6.5, hard: 2.2 }, raohe: { easy: 3.6, mid: 3.5, hard: 1.8 } };
-const DM = { typz: { easy: 1.9, mid: 1.2, hard: 1.3 }, dadao: { easy: 2.6, mid: 1.45 }, nst: { easy: 1, mid: .95, hard: 1.2 }, nlane: { easy: 1.35, mid: 1.2, hard: 1.2 }, tyap: { easy: 1.7, hard: 1.3 }, tyst: { easy: 1.9, mid: 1.2, hard: 1.3 }, raohe: { easy: 1.8, mid: 1.25 } };
+const DM = { typz: { easy: 1.9, mid: 1.2, hard: 1.3 }, dadao: { easy: 2.6, mid: 1.45 }, nst: { easy: 1, mid: .95, hard: 1.2 }, nlane: { easy: 1.8, mid: 1.2, hard: 1.2 }, tyap: { easy: 1.7, hard: 1.3 }, tyst: { easy: 1.9, mid: 1.2, hard: 1.3 }, raohe: { easy: 1.8, mid: 1.25 } };
 if (globalThis.process?.env?.EZ) { const v = process.env.EZ.split(',').map(Number); for (const k in EZ) EZ[k] = { easy: v[0], mid: v[1], hard: v[2] }; }
 // 瞄準放寬幾倍：準星晃的新手也打得到，一般玩家差不多。量法 tests/tunest.mjs
 const TL = { typz: { mid: 1.1, hard: 1.15 }, tyst: { easy: 1.25, mid: 1.75, hard: 1.5 }, raohe: { mid: 1.3 }, nst: { mid: 1.5, hard: 1.2 }, nlane: { mid: 1.15 } };

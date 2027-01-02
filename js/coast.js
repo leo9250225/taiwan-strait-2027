@@ -1,6 +1,6 @@
 // 聯合作戰的花蓮、沖繩：灘頭旁邊的街道與聚落，照參考照片簡化。招牌只有一般行業名稱，不放真實店名與標誌
 import * as THREE from 'three';
-import { at, box, cyl, ball, cone } from './aircraft.js';
+import { at, box, cyl, ball, cone, prim } from './aircraft.js';
 import { cityMat } from './world.js';
 import { put, skin, bush, car, rng, village } from './sites.js';
 const PI = Math.PI, W = '#ffffff', CARS = ['#e8e8e4', '#d5d8d8', '#2e3438', '#33506e', '#8f2f28', '#b9bfc2'];
@@ -18,7 +18,9 @@ const strip = (h, pts, w, c, up, k = 1) => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); const N = g.attributes.normal; if (N.getY(0) < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.setIndex(I); g.computeVertexNormals(); } return g;
 };
 const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), road = (g, geo) => { const m = new THREE.Mesh(geo, flat); m.receiveShadow = true; g.add(m); };
-const palm = (x, y, z, s, a) => { const Q = [cyl(.22 * s, .34 * s, 9 * s, '#6d5a45', at(x, y + 4.2 * s, z, 0, 0, .05), 6)]; for (let i = 0; i < 8; i++) { const b = a + i * PI / 4; Q.push(box(3.8 * s, .1, .7 * s, i % 2 ? '#4c6d30' : '#5d7f38', at(x + Math.cos(b) * 1.7 * s, y + (8.5 - i % 2 * .5) * s, z - Math.sin(b) * 1.7 * s, 0, b, -.35))); } return Q; };
+// 棕櫚樹：微彎的灰褐樹幹、往外垂的鋸齒羽葉
+const frond = (() => { const V = [], N = 7, P = i => { const t = i / N; return [t * 4.3, .9 * Math.sin(t * 2.1) - 2.3 * t * t, .62 * Math.sin(Math.PI * Math.min(1, t * .9 + .12))]; }; for (let i = 0; i < N; i++) { const [a, b, w] = P(i), [c, d, u] = P(i + 1); for (const s of [-1, 1]) V.push(a, b, 0, c, d, 0, c + .1, d - u * .5, s * u, a, b, 0, c + .1, d - u * .5, s * u, (a + c) / 2 - .05, (b + d) / 2 - w * .55, s * w * 1.05); } const g = new THREE.BufferGeometry(), B = V.slice(); for (let i = 0; i < V.length; i += 9) B.push(...V.slice(i + 6, i + 9), ...V.slice(i + 3, i + 6), ...V.slice(i, i + 3)); g.setAttribute('position', new THREE.Float32BufferAttribute(B, 3)); g.computeVertexNormals(); return g; })();
+const palm = (x, y, z, s, a) => { const Q = [], bx = k => .9 * s * (k / 4) ** 2; for (let i = 0; i < 4; i++) { const p = bx(i), q = bx(i + 1); Q.push(cyl((.21 - i * .022) * s, (.25 - i * .022) * s, 2.24 * s, i % 2 ? '#94866f' : '#887a64', at(x + (p + q) / 2, y + (1.05 + i * 2.1) * s, z, 0, 0, -Math.atan2(q - p, 2.1 * s)), 7)); } const X = x + bx(4), Y = y + 8.5 * s; Q.push(ball(.34 * s, '#6f7f3c', at(X, Y, z))); for (let i = 0; i < 13; i++) Q.push(prim(frond.clone(), ['#4f7434', '#5f8740', '#436530', '#6d9148'][(i * 3) % 4], at(X, Y + .1 * s, z, 0, a + i * 2.4, i % 3 === 0 ? .38 : i % 3 === 1 ? .05 : -.3, s * (.86 + i % 4 * .07)))); return Q; };
 const shopM = () => shopM.m ||= cityMat(3.4, 3.2, { color: '#fff', vertexColors: true, roughness: .86, metalness: .02 });
 
 // 花蓮：筆直四線道一路通到海，兩邊三四層老街屋、密密的直式招牌，路底是磚紅色拱窗大樓

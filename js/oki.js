@@ -12,6 +12,13 @@ export const NAHA = {
   st: { n: '國際通', at: 45, img: 'img/nh_st.webp', u: '人', k: '敵兵', d: '守到 48 名民眾都進屋', go: '守國際通', city: 'nahast' },
   lane: { n: '石板巷', at: 60, img: 'img/nh_lane.webp', u: '人', k: '敵兵', d: '擋住滲透小隊', go: '守石板巷', city: 'nahalane' }
 };
+// 嘉手納三個小戰場：自己守一處，另外兩處由守軍打。hit 是每漏一枚（架）基地受損多少
+export const KAD = {
+  run: { n: '跑道', mini: 'krun', img: 'img/kd_run.webp', u: '枚', k: '東風-16', w: 'pac3u', arm: '愛國者三型', im: 'img/u_pac3.webp', kind: 'bm', hit: 9, d: '飛機還排在跑道上，來不及起飛' },
+  coast: { n: '海岸公路', mini: 'kcoast', img: 'img/kd_coast.webp', u: '枚', k: '長劍-10', w: 'ave', arm: '復仇者', im: 'img/u_avenger.webp', kind: 'drone', cj: 1, hit: 4, d: '巡弋飛彈貼著海面飛來' },
+  view: { n: '展望台', mini: 'kview', img: 'img/kd_view.webp', u: '架', k: '無人機', w: 'ave', arm: '復仇者', im: 'img/u_avenger.webp', kind: 'drone', hit: 3, d: '無人機要撞停機坪上的戰機' }
+};
+const KK = Object.keys(KAD);
 const NK = Object.keys(NAHA);
 // 顯示用：三種兵力分配
 export const SPLIT = {
@@ -32,8 +39,10 @@ export const Oki = {
     const o = this.s.oki, half = o.side === 'both', jp = o.st === 'jp', C = this.C, n = lvN(jp ? 7 : 6, this.s.lv), need = Math.min(n, lvN(jp ? 5 : 4, this.s.lv)), types = Array.from({ length: need }, (_, i) => i % 3 === 2 ? jp ? 'j20' : C.red.j20.k : jp ? 'j16' : C.red.j16.k), k = jp ? 'f15ex' : this.s.units[me]?.n > 0 ? me : this.escort;
     return { me: k, n, need, types, held: 0, jets: jp ? half ? 2 : 4 : Math.min(half ? 2 : 4, this.s.units[k].n), sam: jp ? half ? 3 : 6 : this.s.sam.c, ships: jp ? 0 : 1, nav: jp ? 0 : 8, hours: this.s.hours, h: this.clock.h, tx: { jet: jp ? 'F-15EX' : C.units[k].n, sam: jp ? '愛國者三型' : C.sn, nav: '標準二型', ship: '舒普號' } };
   },
-  // 第一階段：東風-16。每落地一枚，基地受損 9%
-  okiBm(leak) { const o = this.s.oki; o.leak = leak; o.hp = Math.max(28, 100 - leak * 9); o.step = 2; },
+  // 第一階段：嘉手納三處同時遭攻擊。自己守一處，其餘由守軍打，漏掉的合計成基地受損
+  kdN(k) { const lv = this.s.lv; return k === 'run' ? this.s.oki.bm : lvN(k === 'coast' ? 5 : 7, lv); },
+  kdAmmo(k) { const n = this.kdN(k); return k === 'run' ? this.okiPacN() : n * 2 + 4; },
+  okiBm(leak, k = 'run') { const o = this.s.oki, p = { easy: .1, mid: .16, hard: .24 }[this.s.lv] || .16; o.kd = {}; for (const q of KK) { if (q === k) { o.kd[q] = leak; continue; } let m = 0; for (let i = 0; i < this.kdN(q); i++) m += this.rnd() < p; o.kd[q] = m; } o.leak = leak; o.hp = Math.max(28, 100 - KK.reduce((a, q) => a + o.kd[q] * KAD[q].hit, 0)); o.step = 2; },
   // 自己打完一邊，另一邊由參謀接手，兩邊結果一起寫回戰局
   okiEnd(front, win, how = 'self', r = {}) {
     const s = this.s, o = s.oki, other = front === 'jp' ? 'tw' : 'jp', w2 = this.rnd() * 100 < this.okiOdds(other), R = { [front]: win, [other]: w2 }, U = s.units, C = this.C, own = front === 'jp' && how === 'self';
@@ -73,23 +82,29 @@ export const OkiUI = {
       const L = w.nhLeft(); if (!L.includes(this.oks)) this.oks = L[0]; const k = this.oks, N = NAHA[k], sk = L.slice(0, L.indexOf(k));
       return `${versus([N.k, w.nhN(k), N.u, `${N.at} 分鐘後到${N.n}`], ['守軍勝算', w.nhOdds(k) - 15, '%', `還剩 ${L.length} 處要守`])}${pill(sk.length ? `先守<b>${N.n}</b>，前面 ${sk.length} 處交給守軍` : k === 'run' && w.nhJets() < 4 ? '跑道被炸，只能起飛 <b>2 架</b>' : N.d)}${cards(NK.map(q => { const Q = NAHA[q], r = o.nh[q], dn = q in o.nh; return { a: 'oks', v: q, im: Q.img, n: Q.n, d: dn ? r ? '守住了' : '失守' : `${Q.at} 分　守 ${w.nhOdds(q) - 15}%`, on: k === q, no: dn }; }))}${lvs()}${dock({ a: 'nhstaff', p: w.nhOdds(k) }, { a: 'okgo', t: N.go }, k === 'run' ? '' : this.okCo())}`;
     }
-    const p = w.okiOdds(o.st); if (o.st === 'jp' && o.step === 1) return `${versus(['東風-16', o.bm, '枚', '飛向嘉手納基地'], ['愛國者三型', w.okiPacN(), '枚', '落地一枚受損 9%'])}${pill('一枚一枚攔，用<b>愛國者三型</b>')}${cards([{ a: 'okp', v: 'pac3', im: 'img/u_pac3.webp', n: '愛國者三型', d: `剩 ${w.okiPacN()} 枚`, on: 1 }])}${lvs()}${dock({ a: 'okstaff', p }, { a: 'okgo', t: '親自迎戰' }, this.okCo())}`;
+    const p = w.okiOdds(o.st); if (o.st === 'jp' && o.step === 1) { const k = this.oks = KAD[this.oks] ? this.oks : 'run', q = KAD[k]; return `${versus([q.k, w.kdN(k), q.u, `飛向嘉手納${q.n}`], [q.arm, w.kdAmmo(k), '枚', `漏一${q.u}基地受損 ${q.hit}%`])}${pill(k === 'run' ? '<b>跑道</b>最要緊，另外兩處由守軍打' : `${q.d}，另外兩處由守軍打`)}${cards(KK.map(v => ({ a: 'oks', v, im: KAD[v].img, n: KAD[v].n, d: `${KAD[v].k} ${w.kdN(v)} ${KAD[v].u}`, on: v === k, rec: v === 'run' })))}${lvs()}${dock({ a: 'okstaff', p }, { a: 'okgo', t: `去守${q.n}` }, this.okCo())}`; }
     const q = w.okiSortie(this.okj), jp = o.st === 'jp', J = jp ? [] : this.C.lead.filter(k => w.s.units[k].n > 0);
     return `${versus(['敵機', q.n, '架', jp ? '殲-16、殲-20 飛向嘉手納' : '撲向補給船'], [jp ? 'F-15EX' : this.U[q.me].n, jp ? q.jets : Math.min(o.side === 'both' ? 2 : 4, w.s.units[q.me].n), '架', `擊退 <u class="g">${q.need}</u> 架就贏`])}${pill(`開<b>${q.tx.jet}</b>，擊退 ${q.need} 架就贏`)}${jp ? `${o.note ? `<p class="okd">${o.note}</p>` : ''}${cards([{ a: 'okp', v: 'f15', im: 'img/j_f15ex.webp', n: 'F-15EX', d: `${q.jets} 架，F-15J 同行`, on: 1 }])}${bar('嘉手納', o.hp)}` : cards(J.map(k => ({ a: 'okj', v: k, im: this.U[k].img, n: this.U[k].n, d: `${Math.min(o.side === 'both' ? 2 : 4, w.s.units[k].n)} 架出動`, on: q.me === k })))}${dock({ a: 'okstaff', p }, { a: 'okgo', t: '親自迎戰' })}`;
   },
   okiLook() { const o = this.war.s.oki, k = this.wide ? 1.12 : 1.35; return o.step === 3 ? this.look(SPOT.nh, k * 1.5) : o.st === 'jp' ? this.look(SPOT.jp, k) : o.st === 'tw' ? this.look(SPOT.tw, k) : this.look(SPOT.mid, this.wide ? .82 : .92); },
   okCo() { const C = this.o.coop?.(); return C ? k2('okco', C.badge() || '找朋友一起守') : ''; },
   okiAct(a, v) {
-    const w = this.war, o = w.s.oki; if (a === 'okco') { if (o.step === 3) { this.nhPlay(this.oks, 1); return 1; } if (o.st === 'ask' || o.st === 'pick') { if (!(o.st === 'ask' ? w.okiChoose('jp') : w.okiPick('jp'))) return 1; this.oks = ''; this.save(); } this.okBm(1); return 1; } if (a === 'oks') { this.oks = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; } if (a === 'okj') { this.okj = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
+    const w = this.war, o = w.s.oki; if (a === 'okco') { if (o.step === 3) { this.nhPlay(this.oks, 1); return 1; } if (o.st === 'ask' || o.st === 'pick') { if (!(o.st === 'ask' ? w.okiChoose('jp') : w.okiPick('jp'))) return 1; this.oks = ''; this.save(); if (o.st === 'jp' && o.step === 1) return this.okPick(); } this.okBm(1); return 1; } if (a === 'oks') { this.oks = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; } if (a === 'okj') { this.okj = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
     if (a === 'okstaff') { const f = o.st === 'jp' || o.st === 'tw' ? o.st : 'jp'; w.okiStaff(); this.oks = ''; this.save(); this.cutting = 1; this.cutTo(f); return 1; }
     if (a === 'nhstaff') { const k = this.oks; w.nhSet(k, w.rnd() * 100 < w.nhOdds(k)); this.nhBack(k); return 1; }
     if (a === 'okgo' && o.step === 3) { this.nhPlay(this.oks); return 1; }
-    if (a !== 'okgo') return 0; if (o.st === 'ask' || o.st === 'pick') { if (!(o.st === 'ask' ? w.okiChoose(this.oks) : w.okiPick(this.oks))) return 1; const jp = o.st === 'jp'; this.oks = ''; this.save(); if (!jp) { this.ui(); this.size(); this.glide(this.okiLook(), 1.2); this.o.snd.tone(300, .3, .12); return 1; } }
+    if (a !== 'okgo') return 0; if (o.st === 'ask' || o.st === 'pick') { if (!(o.st === 'ask' ? w.okiChoose(this.oks) : w.okiPick(this.oks))) return 1; const jp = o.st === 'jp'; this.oks = ''; this.save(); if (!jp || o.step === 1) return this.okPick(); }
     if (o.st === 'jp' && o.step === 1) { this.okBm(); return 1; }
     const q = w.okiSortie(this.okj), f = o.st; this.save(); this.cutting = 1; this.glide(this.look(SPOT[f], 2.4), .7); setTimeout(() => this.flyTo(this.okiMission(q, f), `${q.tx.jet} 飛往${f === 'jp' ? '沖繩' : '花蓮外海'}`), 380); return 1;
   },
-  // 東風-16 打嘉手納：自己守，或找朋友一人開一輛發射車
-  okBm(co) { const w = this.war, o = w.s.oki, cap = '愛國者三型　嘉手納基地', c = { aa: { go: 1, w: 'pac3', kind: 'bm', n: o.bm, n0: o.bm, ammo: w.okiPacN(), where: '嘉手納', nogun: 1 }, done: r => { const k = r.leak + (r.why === 'clear' ? 0 : r.left); w.okiBm(k); o.note = k ? `攔下 ${o.bm - k} 枚，${k} 枚落在基地。` : '東風-16 全部攔下，基地完好。'; this.show(SPOT.jp); } }; if (co) this.o.coop().story(c, cap); else this.away(this.K.M.sam, cap, 2, c); },
+  // 決定守沖繩之後，先選嘉手納的哪一處
+  okPick() { this.ui(); this.size(); this.glide(this.okiLook(), 1.2); this.o.snd.tone(300, .3, .12); return 1; },
+  // 嘉手納：自己守一處，或找朋友一人開一輛發射車
+  okBm(co) {
+    const w = this.war, o = w.s.oki, k = KAD[this.oks] ? this.oks : 'run', q = KAD[k], n = w.kdN(k), at = `嘉手納　${q.n}`, cap = `${q.arm}　${at}`;
+    const c = { aa: { go: 1, w: q.w, kind: q.kind, n, n0: n, ammo: w.kdAmmo(k), where: at, site: 'kadena', mini: q.mini, ...(q.cj && { cj: 1 }), ...(k === 'run' && { nogun: 1 }) }, done: r => { const m = r.leak + (r.why === 'clear' ? 0 : r.left); w.okiBm(m, k); this.oks = ''; const x = KK.filter(v => v !== k).map(v => `${KAD[v].n}漏 ${o.kd[v]} ${KAD[v].u}`).join('、'); o.note = `${q.n}${m ? `漏掉 ${m} ${q.u}` : '全部攔下'}。守軍那邊：${x}。`; this.show(SPOT.jp); } };
+    if (co) this.o.coop().story(c, cap); else this.away(q.img, cap, 2, c);
+  },
   // 打完一處：回到那霸地圖選下一處
   nhBack(k) { this.oks = ''; const o = this.war.s.oki, r = o.nh[k]; this.save(); this.o.snd.tone(r ? 660 : 200, .25, .1); this.show(SPOT.nh); },
   nhPlay(k, co) {

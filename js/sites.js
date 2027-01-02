@@ -13,6 +13,7 @@ import * as WS from './west.js';
 import * as IS from './islands.js';
 import * as NH from './naha.js';
 import * as JP from './japan.js';
+import * as KD from './kadena.js';
 const PI = Math.PI, both = f => [-1, 1].flatMap(f), rng = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const glass = new THREE.MeshStandardMaterial({ color: '#4f7390', roughness: .12, metalness: .75 }), dark = new THREE.MeshStandardMaterial({ color: '#1d2a30', roughness: .2, metalness: .6 }), matte = () => M.plain;
 // 場景裡綠色的球代表一棵樹：記下位置，組裝時換成照片樹
@@ -25,6 +26,9 @@ const SK = {
   stone: 'if(abs(n.y)<.7){vec2 q=vec2(u,sP.y)/vec2(1.25,.72);float row=floor(q.y);q.x=q.x*(.8+h2(vec2(row,3.))*.5)+h2(vec2(row,9.))*7.;vec2 c=floor(q),f=fract(q),w=fwidth(q);float fd=1.-smoothstep(.25,.9,max(w.x,w.y));vec2 e=min(f,1.-f);float ln=smoothstep(.02,.09,min(e.x*1.3,e.y));float k=.72+h2(c)*.5;k*=mix(.45,1.,ln);k*=1.+(smoothstep(.75,.95,f.y)-smoothstep(.3,.05,f.y))*.16;col*=mix(.93,k,fd);col=mix(col,col*vec3(.86,.93,1.06),h2(c+5.)*.6*fd);}col*=.78+.44*fb(vec2(u,sP.y+sP.x*.3)*.55);',
   // 瓦片：一排排弧面，逐片深淺不同
   tile: 'if(n.y>.25&&n.y<.985){float v=sP.y/max(.2,sqrt(1.-n.y*n.y));vec2 q=vec2(u,v)/vec2(.62,.8);vec2 c=floor(q),f=fract(q),w=fwidth(q);float fd=1.-smoothstep(.2,.8,max(w.x,w.y));float k=(.55+.62*sin(f.x*3.1416))*(.72+.4*smoothstep(0.,.3,f.y))*(.8+h2(c)*.42);col*=mix(.92,k,fd);if(col.r>col.b*1.5&&col.r>col.g*1.35)col=mix(col,pT_roof(vec2(u,v)/5.2)*(.75+.5*fb(sP.xz*.08))*1.15,pK_roof);}col*=.74+.5*fb(vec2(u,sP.y)*.7+sP.z*.2);',
+  // 粉刷牆：雨水往下流的痕跡、深淺不一的舊漆；柏油路：粗粒、補過的痕跡、細裂縫
+  plast: 'float a=fb(vec2(u*.35,sP.y*.5)+3.),b=fb(vec2(u*2.6,sP.y*.2)+9.),w=1.-step(.6,abs(n.y));col*=.84+.24*a;col=mix(col,col*mix(vec3(.84,.82,.77),vec3(1.04),smoothstep(.3,.62,b)),w*.55);float fw=max(fwidth(u),fwidth(sP.y))*9.;col*=mix(.96+.08*h2(floor(vec2(u,sP.y+sP.x*.01)*9.)),1.,clamp(fw,0.,1.));',
+  road: 'float a=fb(sP.xz*.13),b=fb(sP.xz*1.6),cr=smoothstep(.0,.03,abs(fb(sP.xz*.3+7.)-.5)),fw=clamp(max(fwidth(sP.x),fwidth(sP.z))*8.,0.,1.);col*=(.74+.34*a+.16*b)*mix(.93,1.,cr)*mix(.9+.2*h2(floor(sP.xz*12.)),1.,fw);',
   // 岩石：裂紋與粗細兩層斑駁
   rock: 'float a=fb(sP.xz*.9+sP.y*.7),b=fb(vec2(u,sP.y)*2.3);float cr=smoothstep(.0,.09,abs(fb(vec2(u*.5,sP.y*.9)+4.)-.5));col*=(.5+a*.55+b*.45)*mix(.55,1.,cr);',
   // 草地與植被：大塊明暗加細草，夾著露出的土
@@ -239,12 +243,13 @@ const comb0 = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4
 // 陣地四周的草叢
 const TG = (() => { const v = [], c = []; for (let i = 0; i < 11; i++) { const a = i * 2.4, r = (i % 4) * .13, X = Math.cos(a) * r, Z = Math.sin(a) * r, l = .45 + (i * 7 % 5) * .13; v.push(X - .05 * Math.sin(a), 0, Z + .05 * Math.cos(a), X + .05 * Math.sin(a), 0, Z - .05 * Math.cos(a), X + Math.cos(a) * .3, l, Z + Math.sin(a) * .3); c.push(.45, .45, .45, .45, .45, .45, 1.3, 1.3, 1.1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => +(i % 3 === 1)), 3)); return g; })(), TMt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: 2 });
 function tufts(g, ox, oz, y0, f1, q0, n, night) { const R = rng(99), q = new THREE.InstancedMesh(TG, TMt, n), o = new THREE.Object3D(), c = new THREE.Color(), C = night ? ['#8a9a55', '#77894a', '#a39c62'] : ['#76863f', '#8b9150', '#66793a']; q.userData.keep = 1; for (let i = 0; i < n; i++) { const a = R() * 6.28, d = (q0 > 20 ? 14 : 6.5) + R() ** .7 * 52, x = Math.cos(a) * d, z = Math.sin(a) * d; o.position.set(ox + x, y0 + f1(x, z) - .1, oz + z); o.rotation.y = R() * 6; o.scale.setScalar(.5 + R() * .65); o.updateMatrix(); q.setMatrixAt(i, o.matrix); q.setColorAt(i, c.set(C[R() * 3 | 0])); } q.receiveShadow = true; q.frustumCulled = false; g.add(q); }
-export const siteWorld = (k, mini) => LAY[k]?.night ? 'beach_n' : k === 'hualien' && mini !== 'base' ? 'beach_hl' : k === 'naha' || k === 'kadena' || k === 'yonaguni' ? 'beach_oki' : k === 'taipei' && mini !== 'gov' && mini !== 'stn' ? 'beach_s' : 'beach';
+export const siteWorld = (k, mini) => LAY[k]?.night ? 'beach_n' : k === 'hualien' && mini !== 'base' ? 'beach_hl' : k === 'naha' || /^(kadena|kview|kcoast)$/.test(k) || k === 'yonaguni' ? 'beach_oki' : k === 'taipei' && mini !== 'gov' && mini !== 'stn' ? 'beach_s' : 'beach';
 const touch0 = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, V = rng(4242), T = (x, z, w, d, h, c) => ({ x, z, r: 22, make: () => tower(w, d, h, c) });
 // x、z 是離我方陣地的距離（負 z 往海的方向）。flat 是貼著地面的田、路、跑道
 // 沖繩和福建的空軍基地：跑道、機堡、塔台一樣的擺法，停的飛機和後面的地形不同
 const airbase = (jet, ...more) => ({ top: 24, spot: [0, 1700], aim: [40, 1, -330], items: [{ x: 0, z: 0, r: 0, make: q => HL.base(q, { jet, cave: 0, shut: !jet }) }, ...(jet ? [{ x: 0, z: 0, r: 0, make: q => WS.alert(jet)(q) }] : []), { x: 74, z: -450, r: 0, make: ctower }, { x: 0, z: -520, r: 860, make: () => new THREE.Group() }, ...more], flat: [] }), hills = (k, x) => ({ x, z: 0, r: 0, make: () => { const g = HL.range(); g.scale.y = k; return g; } });
 const inland = (...m) => ({ top: 24, spot: [0, 1700], aim: [40, 1, -330], items: [...m.map(make => ({ x: 0, z: 0, r: 0, make })), { x: 0, z: -520, r: 860, make: () => new THREE.Group() }], flat: [] }), quay = make => ({ top: 40, spot: [0, 66], items: [{ x: 0, z: 0, r: 0, make }, { x: 0, z: 0, r: 900, make: () => new THREE.Group() }], flat: [] }), far = make => ({ x: 0, z: 0, r: 0, make });
+const KVIEW = { ...inland(q => KD.viewdeck(q)), aim: [10, 3, -330] }, KCOAST = quay(q => KD.coastroad(q));
 // 美國線：與那國島、日本本土、韓國
 const US3 = {
   yonaguni: { ...quay(q => JP.kubura(q)), mini: { ykub: {}, yrad: { own: inland(q => JP.radar(q)) }, yair: { own: inland(q => JP.airstrip(q)) } } },
@@ -253,7 +258,8 @@ const US3 = {
 };
 export const LAY = {
   ...US3, iwakuni: { ...US3.japan, mini: undefined }, osan: US3.korea.mini.osan.own,
-  kadena: airbase('f15ex', { x: 0, z: -830, r: 0, make: downtown(touch0 ? 150 : 240, 1600, 260, 733, 1, 1) }),
+  // 嘉手納：跑道集結、展望台、海岸公路
+  kadena: { top: 26, spot: [0, 1700], aim: [20, 3, -330], items: [far(q => KD.runway(q)), { x: 0, z: -520, r: 900, make: () => new THREE.Group() }, { x: 0, z: -1100, r: 800, make: () => new THREE.Group() }], flat: [], mini: { krun: {}, kview: { own: KVIEW }, kcoast: { own: KCOAST } } }, kview: KVIEW, kcoast: KCOAST,
   longtian: airbase('j16', { x: 0, z: 0, r: 0, make: q => WS.paddies(q) }), huian: airbase('j16', { x: 0, z: -820, r: 0, make: downtown(touch0 ? 120 : 190, 1400, 220, 611, 0, 1) }, hills(.16, 500)), zhangzhou: airbase('j16', { x: 0, z: 0, r: 0, make: q => WS.paddies(q) }, hills(.34, -900)),
   hsinchu: { top: 18, aim: [-150, 14, -345], items: [{ x: -205, z: -345, r: 150, a: .12, make: fab }, { x: 235, z: -330, r: 84, a: -.22, make: terrace }, { x: 78, z: -235, r: 30, make: obelisk }, ...[[-560, -640, 24, 20, 78, '#c9b7a0'], [-505, -690, 22, 20, 92, '#d6cbb9'], [-60, -700, 26, 20, 70, '#c9b7a0'], [0, -730, 24, 22, 88, '#bfa88f'], [58, -700, 24, 20, 76, '#dcd6ca'], [120, -745, 28, 22, 98, '#c9b7a0'], [400, -690, 24, 20, 84, '#bfa88f'], [455, -730, 26, 22, 104, '#d6cbb9'], [520, -700, 24, 20, 80, '#c9b7a0']].map(q => T(...q)), ...[-20, 130].map(x => ({ x, z: -520, r: 10, make: pylon }))], flat: [[0, -470, 1300, 14, '#4c5052'], [30, -190, 12, 560, '#4c5052']], mini: { fab: {},
     hbase: { own: { top: 24, spot: [0, 1700], items: [{ x: 0, z: 0, r: 0, make: q => HL.base(q, { jet: 'm2000', cave: 0 }) }, { x: 0, z: 0, r: 0, make: q => WS.alert('m2000')(q) }, { x: 74, z: -430, r: 0, make: ctower }, { x: 0, z: 0, r: 0, make: q => WS.paddies(q) }, { x: 0, z: 0, r: 0, make: q => WS.mills([-900, -620, -340, -60, 220, 500, 780].map((x, i) => [x, -1560 - i % 2 * 50, 1.7]))(q) }, { x: 0, z: -520, r: 860, make: () => new THREE.Group() }], flat: [] } },
