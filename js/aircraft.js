@@ -120,6 +120,7 @@ export function jetMat({ rough = .58, metal = .08, stealth = 0, camo = '', scale
         c*=.955+.07*t+.05*(h21(i2)-.5);c*=.88+.24*big;c*=1.-.16*smoothstep(.45,.85,fl);c*=.985+.03*sp;
         c=mix(c,c*1.22+.02,smoothstep(.25,-.65,vON.y)*.75);c*=1.-.06*smoothstep(.4,1.,vON.y);
         c=mix(c,c*.42,ln*${stealth ? '.55' : '.8'});c=mix(c,c*.6,riv*${stealth ? '0.' : '.55'});c=mix(c,c*vec3(.72,.66,.6),smoothstep(5.2,8.8,vOP.z)*.42*smoothstep(1.8,.4,abs(vOP.x)-.4)*fl);
+        ${stealth ? `{float zz=abs(fract(q.y*2.6)-.5)*.34,u=(q.x+zz)/3.1+.27,d=abs(fract(u)-.5)*3.1,kp=step(.34,h21(vec2(floor(u),floor(q.y*.7+3.))));float tp=(1.-smoothstep(.028,.028+w*1.4,d))*kp*(1.-smoothstep(.03,.16,w));c=mix(c,c*1.3+.012,tp*.8);float y2=abs(fract(q.y/1.9+.5)-.5)*1.9;float t2=(1.-smoothstep(.02,.02+w*1.3,abs(y2-.52)))*step(.55,h21(vec2(floor(q.x/2.3),floor(q.y/1.9+.5)+7.)))*(1.-smoothstep(.03,.16,w));c=mix(c,c*1.24+.01,t2*.7);c*=.93+.16*smoothstep(.3,.72,fb(q*vec2(.5,.9)+4.));}` : ''}
         diffuseColor.rgb=c;gR=(big-.5)*.28+(fl-.5)*.14+ln*.2;gH=-ln*.012-riv*.004+big*.004; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gR,.22,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -130,6 +131,8 @@ export const M = {};
 export function initMats() {
   M.j15 = jetMat();
   M.j35 = jetMat({ rough: .52, metal: .14, stealth: 1 });
+  // F-35 的琥珀色鍍膜座艙罩
+  M.amber = new THREE.MeshPhysicalMaterial({ color: '#7a5f38', roughness: .05, metalness: .35, transparent: true, opacity: .46, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: .03 });
   M.foe = jetMat();
   M.j20 = jetMat({ rough: .56, metal: .1, stealth: 1, camo: '#5a6063', scale: .26, cut: .52 }); M.f16 = jetMat({ camo: '#757d81', scale: .24, cut: .54 }); M.su35 = jetMat({ camo: '#587084', scale: .3, cut: .5 }); M.m2000 = jetMat({ camo: '#7a8f9d', scale: .34, cut: .52 }); M.idf = jetMat({ camo: '#7f8689', scale: .36, cut: .54 });
   M.ship = hullMat({ rough: .72, metal: .12, size: 7, panel: .5 });
