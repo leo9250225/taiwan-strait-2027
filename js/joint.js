@@ -37,7 +37,7 @@ const mix = B => class extends B {
     const nb = Math.min(3, C.b), nr = Math.min(3, C.r), nt = Math.min(2, C.tuo), nv = Math.min(4, C.veh), nz = Math.min(3, C.van); this.stock = { BLUE: { jet: C.b - nb, ship: C.tuo - nt, veh: C.veh - nv }, RED: { jet: C.r - nr, ship: C.s052 - 2, veh: C.van - nz, land: C.land } }; this.back = [];
     // jk：聯軍戰機的機種順序，美軍有派就輪流上
     this.jk = this.J.k && Array.from({ length: C.b }, (_, i) => i % 2 === 1 && i >> 1 < C.us || i >= 2 * (C.b - C.us) ? 'fa18e' : 'f16v');
-    for (let i = 0; i < nb; i++) this.put(this.jk ? this.jk.shift() : M.jet[0][i % M.jet[0].length], (i - 1) * 700, 300 + i * 120, 620 + i * 60); for (let i = 0; i < nr; i++) this.put(M.jet[1][i % M.jet[1].length], (1 - i) * 700, -3700 - i * 120, 640 + i * 60);
+    for (let i = 0; i < nb; i++) this.put(this.jk ? this.jk.shift() : M.jet[0][i % M.jet[0].length], (i - 1) * 700, 300 + i * 120, 620 + i * 60); for (let i = 0; i < nr; i++) this.put(M.jet[1][i % M.jet[1].length], (1 - i) * 700, -2500 - i * 420, 640 + i * 60);
     for (const s of [-1, 1]) { if (s < 0 || nt > 1) this.put(M.ship[+(s > 0)], s * 650, -760); this.put('s052', s * 800, -3350); if (s < 0 || C.sam > 1) this.put(M.sam[+(s > 0)], s * 790, 1660); if (!M.sea) this.put('hq9b', s * 780, FAR - 1150); }
     // 潛艦各一艘，另外各有一艘可以補
     if (M.sea) { this.put('s055', 0, FAR + 620); this.put('ssn774', 1500, -1150); this.put('sub093', -1500, -2900); this.stock.BLUE.sub = this.stock.RED.sub = 1; }

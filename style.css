@@ -1166,3 +1166,9 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 #aali strong.wn{font-size:34px;line-height:1.25;white-space:nowrap}#aali strong.wn em{font-size:20px}
 @media(max-height:520px) and (max-width:780px){#aal{gap:10px 16px;padding-inline:max(14px,env(safe-area-inset-left))}#aal .lb{gap:22px}#aal h2 b{font-size:36px}#aali{width:150px}}
 @media(max-height:520px){#aawv{top:calc(env(safe-area-inset-top) + 84px)}#aawv>div{padding:5px 14px 5px;gap:1px}}
+
+/* 電腦版：按鈕旁邊的鍵盤標示 */
+:is(#btns,#fbtns,#stb) button>kbd{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:0 5px;border-radius:5px;background:rgba(6,14,21,.92);color:#ffd98a;font:700 11px/16px var(--n),"Noto Sans TC",sans-serif;white-space:nowrap;box-shadow:0 0 0 1px rgba(214,232,242,.35);pointer-events:none}
+.pc :is(#stick,#fstick,#stj,#aaj){cursor:grab}.pc :is(#stick,#fstick,#stj,#aaj):active{cursor:grabbing}
+.pc #stb :is([data-a=roll],[data-a=prone]){overflow:visible}.pc #stb :is([data-a=roll],[data-a=prone])>kbd{bottom:-9px}
+.pc #stb [data-a=roll] i{border-radius:0 0 25px 25px}

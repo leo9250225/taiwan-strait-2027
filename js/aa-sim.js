@@ -91,11 +91,11 @@ export const EZ = {
   heli: [1.1, 1.1, 0.95]
 };
 // 全部防空戰的節奏：分三波，每一波先預警倒數，倒數完剛好進射程，中間有空檔。三個數字是初級、中級、高級
-// pre 預警幾秒、rest 空檔幾秒、ov 剩幾架就來下一波、tw 最久隔幾秒來下一波、wv 三波各佔多少、v 進射程後多快、gap 同一波隔幾秒來一架（沒寫就照武器鎖定加裝填的時間）
+// pre 預警幾秒（開場就是等這麼久，倒數完要能馬上發射，所以鎖定的時間算在倒數裡）、rest 空檔幾秒、ov 剩幾架就來下一波、tw 最久隔幾秒來下一波、wv 三波各佔多少、v 進射程後多快、gap 同一波隔幾秒來一架（沒寫就照武器鎖定加裝填的時間）
 // ps 敵機攻擊幾趟就返航、gun 快砲打直升機的效果、dmg 火箭多痛
 // 刺針是真實節奏：發射前冷卻約 3～5 秒、換彈約 10 秒內，打一架大約 6 秒，所以兩架之間不能只隔一兩秒
 export const PACE = {
-  base: { pre: [6, 4, 3], rest: [3, 2.5, 2], ov: [1, 2, 2], tw: [12, 10, 8], wv: [.25, .35, .4], v: [1, 1, 1] },
+  base: { pre: [2.6, 2.2, 1.8], rest: [3, 2.5, 2], ov: [1, 2, 2], tw: [12, 10, 8], wv: [.25, .35, .4], v: [1, 1, 1] },
   heli: { fs: [1.5, 1.6, 1.8], v: [1.2, 1.4, 1.6], gun: [.5, .5, .5], dmg: [.5, .6, .7] },
   drone: { v: [1.4, 1.6, 1.7], gun: [.6, .6, .6] },
   air: { ps: [2, 1, 1], tw: [8, 7, 6], v: [1, 1.15, 1.25] },
@@ -104,7 +104,7 @@ export const PACE = {
   'drone tc2': { gun: [.4, .5, .5] },
   'air pac3': { v: [1.05, 1.25, 1.25] },
   // 艦隊：同一波一起出現。sh 登陸艦出現後幾秒靠岸、st 同一波下一艘再晚幾秒靠岸、v 船速幾倍、am 帶幾倍的飛彈、gp 敵艦隔多久射一次的倍數
-  fleet: { pre: [6, 5, 4], rest: [3, 2.5, 2], ov: [0, 1, 1], tw: [20, 16, 13], v: [2.6, 3, 3.4], sh: [24, 20, 19], st: [6, 5, 4.5], am: [2.4, 2.1, 1.8], gp: [.7, .6, .55] },
+  fleet: { pre: [2.8, 2.4, 2], rest: [3, 2.5, 2], ov: [0, 1, 1], tw: [20, 16, 13], v: [2.6, 3, 3.4], sh: [24, 20, 19], st: [6, 5, 4.5], am: [2.4, 2.1, 1.8], gp: [.7, .6, .55] },
   'fleet tuoS': { sh: [18, 17, 17], gp: [.35, .4, .5] }, 'fleet harp': { sh: [20, 19, 19], gp: [.5, .6, .55] }, 'fleet hms': { sh: [18, 16, 17], gp: [.6, 1.15, .9] }, 'fleet lt2': { sh: [34, 32, 30], gp: [1, 1, 1.2] },
   'fleet keeS': { sh: [18, 17, 17], gp: [.35, .4, .5] }, 'fleet kh6S': { sh: [20, 19, 19], gp: [.45, .5, .55] }, 'fleet sm6u': { sh: [16, 15, 15], gp: [.35, .4, .5] }, 'fleet yj18s': { sh: [16, 15, 15], gp: [.35, .4, .5] }, 'air pac3u': { v: [1.05, 1.25, 1.25] },
   'fleet jf1': { sh: [36, 34, 32], gp: [1, 1, 1.2] }, 'fleet kq': { sh: [15, 14, 14], gp: [.4, .5, .7], am: [3, 2.6, 2.3] }
@@ -166,8 +166,11 @@ export class AASim {
   far(e) { return e.F.spd * this.fs * this.P.v[this.li] * 3; }
   eta(e) { return Math.max(0, (len(e) - this.range(e)) / this.far(e)); }
   // 倒數的時候敵人已經在飛，倒數完剛好進射程，不會看得到卻打不到。長程飛彈一看到就打得到，所以倒數完才出現
+  // 第一波第一個敵人提早出現幾秒，讓玩家在倒數裡就鎖定好
+  near0(e) { const need = Math.max(.1, this.pre - this.hot0), D = len(e), R = this.range(e), g = (D - R) / this.far(e); if (g <= need) return; const k = (R + need * this.far(e)) / D; e.x *= k; e.z *= k; }
+  get hot0() { return this.wv || this.K.only ? 0 : this.K.lock * 1.15 + .15; }
   flow(dt) {
-    const P = this.P, li = this.li; if (this.pre > 0) { if (this.sch !== this.wv) { this.sch = this.wv; this.tl = 0; for (const e of this.wave) { if (e.F.ship) { e.at = this.t + this.pre; e.due = this.mn(e) ? e.at + P.sh[li] + e.wi * P.st[li] : 0; this.tl = e.at; continue; } const x = this.pre + e.wi * (this.kind === 'air' && e.k === 'drone' ? 3.5 : this.iv * this.gk); this.tl = Math.max(this.tl, this.t + x); e.at = Math.max(this.t, this.t + x - this.eta(e)); } } if ((this.pre -= dt) <= 0) { this.pre = 0; this.ev.push({ t: 'wave', n: this.wv }); } return; }
+    const P = this.P, li = this.li; if (this.pre > 0) { if (this.sch !== this.wv) { this.sch = this.wv; this.tl = 0; for (const e of this.wave) { if (e.F.ship) { const o = this.t + this.pre; e.at = Math.max(this.t, o - this.hot0); e.due = this.mn(e) ? o + P.sh[li] + e.wi * P.st[li] : 0; this.tl = o; continue; } if (!this.wv && !e.wi) this.near0(e); const x = this.pre + e.wi * (this.kind === 'air' && e.k === 'drone' ? 3.5 : this.iv * this.gk); this.tl = Math.max(this.tl, this.t + x); e.at = Math.max(this.t, this.t + x - Math.max(this.eta(e), e.wi ? 0 : this.hot0)); } } if ((this.pre -= dt) <= 0) { this.pre = 0; this.ev.push({ t: 'wave', n: this.wv }); } return; }
     if (this.wv >= this.wn - 1) return; const A = this.wave, M = A.filter(e => e.F.ship && this.mn(e) && !e.jam), W = M.length ? M : A; if (W.filter(e => e.hp > 0 && !e.gone).length <= Math.min(P.ov[li], W.length - 1) || this.t > this.tl + P.tw[li]) { this.wv++; this.pre = P.rest[li]; this.ev.push({ t: 'rest', n: this.wv }); }
   }
   note(k, e, c) { if (!this.log) return; if (e.F.ship) { this.log.push({ k, t: this.t, m: this.mn(e), x: `${sideOfFoe(e)}${k === 'kill' ? `擊沉${shipN(e, this)}` : `${shipN(e, this)}靠岸，${missT(c, this)}`}` }); return; } const n = this.log.filter(q => q.k === k).length + 1, u = this.cj ? '枚' : e.F.u || '架'; this.log.push({ k, t: this.t, x: `${sideOfFoe(e)}${k === 'kill' ? `${e.k === 'bm' ? '攔下' : '打下'}第 ${n} ${u}` : `${this.kind === 'air' && e.k !== 'drone' ? '放走' : '漏掉'}第 ${n} ${u}，${missT(c, this)}`}` }); }
