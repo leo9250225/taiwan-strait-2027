@@ -68,7 +68,7 @@ export const Atk = {
 export const AtkUI = {
   atkB() { const s = this.war.s, B = CNB[s.what]; if (s.what === 'base') { const f = FIELD3[s.bz], t = { north: [120.94, 24.82], penghu: [120.62, 24.26], south: [120.2, 22.95] }[s.bz]; return { ...B, p: { x: f[2] + .5, y: f[3] - .15 }, from: t, to: [f[2], f[3]], n: '國軍戰機', cap: B.cap + f[1] }; } if (s.what === 'street') { const c = TAKE[this.ck]; return { ...B, to: c ? c.p : TAKE.cn_tyap.p, im: '', src: c?.im, cap: B.cap + (c?.n || '') }; } return B; },
   atkUI() {
-    const w = this.war, s = w.s, k = s.what, B = this.atkB(), p = w.atkOdds(), q = w.atkFoe(), go = (t, on = 1) => dock({ a: 'atstaff', p }, { a: 'atgo', on, t }, k === 'beach' ? '' : k2('atco', '找朋友一起打'));
+    const w = this.war, s = w.s, k = s.what, B = this.atkB(), p = w.atkOdds(), q = w.atkFoe(), go = (t, on = 1) => dock({ a: 'atstaff', p }, { a: 'atgo', on, t }, k2('atco', '找朋友一起打'));
     const last = s.log.map(l => `<div class="lg ${l.win ? 'ok' : 'bad'}"><b>${l.t}</b></div>`).join(''), H = `<h2 class="r">${B.h}</h2>`;
     if (k === 'base') return `${H}${versus(['敵機', q.n, '架', `飛向${FIELD3[s.bz][1]}`], ['紅旗-9B', this.atkAmmo(), '枚', '沒守住，少 4 架戰機'])}${pill('守住機場，<b>戰機才起得來</b>')}${lvs()}${go('親自守機場')}`;
     if (k === 'conv') return `${H}${versus(['運補船隊', 5, '艘', '油輪、運輸船，兩艘護衛'], ['鷹擊-18', 24, '枚', `055 驅逐艦 ${s.units.s055.n} 艘`])}${pill('攔下來，聯軍<b>晚 6 小時</b>到')}${lvs()}${go('親自攔船隊')}`;
@@ -93,6 +93,7 @@ export const AtkUI = {
   },
   atkGo(co) {
     const w = this.war, s = w.s, k = s.what, B = this.atkB(), at = B.p; if (k === 'street') s.city = this.ck; this.save();
+    if (k === 'beach' && co) return this.o.coop().story({ tank: { side: 'RED', p: w.atkPunch.RED / 1.6, where: '台灣西岸' }, done: win => { w.atkDone(!!win); this.show(at); } }, B.cap);
     if (k === 'beach') return this.away(this.K.M.land, B.cap, 4, { side: 'RED', mode: 'DUEL_ONLY', world: w.atkWorld(), bias: w.atkPunch, lead: 'z05', done: win => { w.atkDone(!!win); this.show(at); } });
     const c = { ...this.atkCfg(), done: r => { const win = r ? !!r.win : w.rnd() * 100 < w.atkOdds(); w.atkDone(win, r ? 'self' : 'staff'); this.show(at); } }; if (co) return this.o.coop().story(c, B.cap); this.away(B.src || this.K.M[B.im], B.cap, k === 'street' ? 4 : 2, c);
   },
