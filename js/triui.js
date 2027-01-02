@@ -16,7 +16,7 @@ export class TriUI {
   get sit() { return this.me === 'US' && this.d?.pend?.k === 'land'; }
   get blue() { return campOf(this.me) === 'BLUE'; }
   zn(z) { return ZONE[z]?.n || ''; }
-  open() { if (this.live) return; this.live = 1; this.d = null; this.sel = this.co.role === 'US' ? 'east' : 'north'; this.n = this.t0 = 0; this.log = []; this.bye = 0; this.e.hidden = false; if (!this.img.src) this.img.src = MAP.src; this.size(); }
+  open() { if (this.live) return; this.live = 1; this.d = null; this.sel = this.co.role === 'US' ? 'east' : 'north'; this.n = this.t0 = 0; this.log = []; this.bye = 0; this.e.hidden = false; if (!this.img.src) { this.img.src = MAP.src; this.img.width = MAP.w; this.img.height = MAP.h; } this.size(); }
   close() { this.live = 0; this.e.hidden = true; this.f.innerHTML = ''; clearTimeout(this.tm); this.tl = null; this.d = null; this.ss = {}; }
   // 伺服器的資料
   take(d) {
