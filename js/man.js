@@ -32,7 +32,7 @@ const TV = new THREE.Vector3(), TR = new THREE.Vector3(), TZ = new THREE.Vector3
 export function gunTo(st, { k, n, F, sc = 1, w, T, cam, W, H, snap }) {
   TZ.setFromMatrixPosition(cam.matrixWorld).sub(w).setY(0).normalize(); TR.set(TZ.z, 0, -TZ.x); const s = GUN.gs, scr = v => { TU.copy(v).project(cam); return [(TU.x + 1) / 2 * W, (1 - TU.y) / 2 * H]; };
   s.value = 1; const g = gunAt(k, n, 0), L = Math.abs(g[2] - g[0]); TS.copy(w).addScaledVector(TR, g[0] * F * sc); TS.y += g[1] * sc; const a = scr(TS), b = scr(T), c = scr(TV.copy(TS).addScaledVector(TR, -F * L * sc)), dx = (b[0] - a[0]) * -F, dy = a[1] - b[1], full = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, far = Math.hypot(Math.max(0, dx), dy);
-  const t = clamp(Math.atan2(dy, Math.max(4, dx)), -.7, 1.3), p = clamp(far * .72 / full, .4, .78); st.ga = snap ? t : st.ga + (t - st.ga) * .4; st.gp = snap || !st.gp ? p : st.gp + (p - st.gp) * .3; s.value = st.gp; const z = Math.sqrt(1 - s.value * s.value); TV.copy(T).sub(TS).normalize(); GUN.gd.value.set(TV.dot(TR) * F * z, TV.y * z, TV.dot(TZ) * z); const q = gunAt(k, n, st.ga, 1), D = L * sc * z;
+  (st.sho ||= new THREE.Vector3()).copy(TS); const t = clamp(Math.atan2(dy, Math.max(4, dx)), -.7, 1.3), p = clamp(far * .72 / full, .4, .78); st.ga = snap ? t : st.ga + (t - st.ga) * .4; st.gp = snap || !st.gp ? p : st.gp + (p - st.gp) * .3; s.value = st.gp; const z = Math.sqrt(1 - s.value * s.value); TV.copy(T).sub(TS).normalize(); GUN.gd.value.set(TV.dot(TR) * F * z, TV.y * z, TV.dot(TZ) * z); const q = gunAt(k, n, st.ga, 1), D = L * sc * z;
   TS.copy(w).addScaledVector(TR, q[2] * F * sc).addScaledVector(TV, D); TS.y += q[3] * sc; return [TS.x, TS.y, TS.z];
 }
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
