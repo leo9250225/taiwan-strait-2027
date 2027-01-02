@@ -28,7 +28,7 @@ const SHOT = { pac3u: ['pac3m'], hq9b: ['hq9m'], hq9s: ['hq9m'], yj18s: ['長劍
 // 鏡頭：後退、高度、側移；另外擺快砲的裝備給快砲位置
 const VIEW = { pac3u: [58, 14, 9], hq9b: [58, 14, 9], s055: [225, 48, 23], tk3: [58, 14, 9], pac3: [58, 14, 9], ls2: [27, 8, 5], stingTW: [9.5, 4, 1.6], sting: [9.5, 4, 1.6], gdf: [15, 5, 3], tuo: [104, 25, 9], himars: [30, 9, 5], lt2000: [34, 10, 6], harp: [34, 10, 6], avenger: [17, 5.6, 3], tk2: [58, 14, 9], kee: [235, 50, 24], burke: [200, 44, 20], kh6: [66, 15, 7], kq: [30, 8, 5], jf1: [19, 5.4, 3], ch: [20, 5.6, 3] }, GUNAT = { himars: [13, 0, -4], lt2000: [14, 0, -4], harp: [14, 0, -4], ls2: [10, 0, -3], stingTW: [6, 0, -7], sting: [6, 0, -7], jf1: [11, 0, -6], ch: [11, 0, -6] };
 // 無人載具出發前排成一排；船艦火砲的位置
-const ROW = { jf1: 4.6, ch: 5, kq: 11 }, SEAGUN = { s055: [0, 20, -14], kee: [0, 22, 40], kh6: [0, 7, 9], kq: [0, 4, -2] };
+const ROW = { jf1: 4.6, ch: 5, kq: 11 }, SEAGUN = { tuo: [0, 9.8, -1], burke: [0, 18, -2], s055: [0, 20, -14], kee: [0, 22, 40], kh6: [0, 7, 9], kq: [0, 4, -2] };
 const row = k => { const r = new THREE.Group(); for (const i of [0, -1, 1]) { const u = picUnit(k); u.position.set(i * ROW[k], k === 'kq' ? 0 : 2.6, Math.abs(i) * 2.4); r.add(u); if (k !== 'kq') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.035, .05, 2.4, 8), M.rail ||= new THREE.MeshStandardMaterial({ color: '#59614a', roughness: .9 })); m.position.set(i * ROW[k], 1.2, Math.abs(i) * 2.4 + .1); r.add(m); } } return r; };
 export class AA {
   constructor(f) {
