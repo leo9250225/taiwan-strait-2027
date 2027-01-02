@@ -26,7 +26,7 @@ MAP.CN = MAP.TW; const tone = c => c >= 55 ? '#6fd0ff' : c >= 30 ? '#ffc65a' : '
 const SKIN = {
   TW: { room: '衡山指揮所', goal: '守住 72 小時，撐到聯軍抵達。先決定這一仗怎麼打。', M: MEDIA, wall: [.085, -.06], home: [120.75, 120.3, 120, 4.6], sky: 'penghu', arena: { north: 'city', south: 'ocean' }, again: '再守一次' },
   US: { room: '五角大廈', goal: '把船團護送到花蓮，趕在台灣防線瓦解之前。先決定介入方式。', M: MEDIA_US, wall: [.1, -.14], home: [122.9, 122.9, 123, 6.3, 23.85], sky: 'ocean', arena: { east: 'ocean', north: 'ocean', bashi: 'ocean' }, again: '再打一次' },
-  CN: { room: '紅色指揮所', goal: '搶下制空，讓登陸艦隊過海峽，在聯軍抵達前占住一座城市。先決定怎麼打。', M: MEDIA_CN, wall: [.02, -.02], home: [120.75, 120.3, 120, 4.6], sky: 'penghu', arena: { north: 'ocean', south: 'ocean' }, again: '再打一次' }
+  CN: { room: '紅色指揮所', goal: '搶下制空，讓登陸艦隊過海峽，在聯軍抵達前占住一座城市。先決定怎麼打。', M: MEDIA_CN, wall: [.02, .25], home: [120.75, 120.3, 120, 4.6], sky: 'penghu', arena: { north: 'ocean', south: 'ocean' }, again: '再打一次' }
 };
 // 三場特殊戰鬥：地圖位置、紅軍箭頭起點與說明
 const LEAD = [['m1a2t', 'M1A2T'], ['cm34', '雲豹'], ['tk3', '天弓三型'], ['f16v', 'F-16V']];

@@ -3,8 +3,8 @@ import { live } from './live.js';
 export const MEDIA = { map: 'img/map_tw.webp', mapv: '', room: 'img/room_tw.webp', roomv: '', entrance: 'img/entrance.webp', gate: 'video/gate_tw', gate0: 'img/gate_tw.webp', scramble: 'img/scramble.webp', win: 'img/victory.webp', lose: 'img/defeat.webp', sam: 'img/tk3_fire.webp', ship: 'img/tuo_fire.webp', dog: 'img/dogfight.webp', land: 'img/bg_landing.webp' };
 // 美國線換掉的畫面
 export const MEDIA_US = { ...MEDIA, room: 'img/room_us.webp', entrance: 'img/gate_us.webp', gate: 'video/gate_us', gate0: 'img/gate_us.webp', scramble: 'img/title.webp', lose: 'img/room_us.webp', sam: 'img/us_burke.webp', ship: 'img/us_burke.webp', dog: 'img/us_dog.webp', sub: 'img/us_burke.webp', clash: 'img/title.webp' };
-// 紅軍線：入場影片還沒有，直接淡入指揮所
-export const MEDIA_CN = { ...MEDIA, room: 'img/room_cn.webp', entrance: '', gate: '', gate0: '', scramble: 'img/dogfight.webp', win: 'img/bg_landing.webp', lose: 'img/room_cn.webp', sam: 'img/sp_cnbeach.webp', ship: 'img/u_s055.webp' };
+// 紅軍線：入場影片 10 秒，最後一格就是指揮所的底圖
+export const MEDIA_CN = { ...MEDIA, room: 'img/room_cn.webp', entrance: 'img/gate_cn.webp', gate: 'video/gate_cn', gate0: 'img/gate_cn.webp', scramble: 'img/dogfight.webp', win: 'img/bg_landing.webp', lose: 'img/room_cn.webp', sam: 'img/sp_cnbeach.webp', ship: 'img/u_s055.webp' };
 // 在 el 裡放一段循環影片，圖片當墊底
 // 直式螢幕會裁掉左右，這裡指定要留下的水平位置
 const POS = { 'img/victory.webp': '70%', 'img/tk3_fire.webp': '80%', 'img/tuo_fire.webp': '52%', 'img/scramble.webp': '40%', 'img/title.webp': '72%', 'img/room_us.webp': '62%' }, at = (el, u) => { el.style.backgroundPosition = `${POS[u] || '50%'} 50%`; };
@@ -16,13 +16,13 @@ export async function preload(k) { if (!k || got[k]) return; got[k] = k + ext();
 function gate(d, k, end, fail) {
   const q = document.createElement('video'); let ok = 0, no = 0; const bad = () => { if (ok || no++) return; q.remove(); fail(); }, url = k + ext();
   Object.assign(q, { playsInline: true, preload: 'auto', muted: !cut.on?.(), src: got[k] || url, onended: end }); q.onplaying = () => { ok = 1; q.classList.add('on'); }; q.onerror = () => { if (q.src.startsWith('blob:')) { got[k] = q.src = url; go(); } else ok ? end() : bad(); };
-  const go = () => q.play().catch(e => { if (e.name !== 'NotAllowedError') return; if (q.muted) return bad(); q.muted = true; q.play().catch(bad); }); d.append(q); go(); setTimeout(bad, 1800); setTimeout(() => ok && end(), 7500);
+  const go = () => q.play().catch(e => { if (e.name !== 'NotAllowedError') return; if (q.muted) return bad(); q.muted = true; q.play().catch(bad); }); d.append(q); go(); setTimeout(bad, 1800); /* 影片卡住也不會一直等：照影片長度多給 2 秒 */ setTimeout(() => { const f = () => ok && end(), n = (q.duration || 0) * 1e3 + 2000 - 7500; n > 0 ? setTimeout(f, n) : f(); }, 7500);
   // 播到一半停住超過 1.2 秒就直接進指揮所，不讓人乾等
   let at = -1, n = 0; const w = setInterval(() => { if (!q.isConnected || q.ended) return clearInterval(w); if (!ok) return; if (q.currentTime - at > .1) { at = q.currentTime; n = 0; } else if (++n >= 3) { clearInterval(w); end(); } }, 400); return q;
 }
 // 播一次就結束的過場；沒有畫面、讀取失敗或點一下就直接往下走。then 先把下一個場景準備好，過場再淡出，中間不會黑畫面
 export function cut(host, src, then, cap, step) {
-  if (!src) return then(); const still = /\.(webp|jpe?g|png)$/.test(src), K = src && [MEDIA, MEDIA_US].find(m => m.entrance === src), walk = !!K, vid = walk && K.gate, d = document.createElement('div'); let ok = 0; d.className = 'cut' + (walk ? ' walk' : '') + (vid ? ' v' : '');
+  if (!src) return then(); const still = /\.(webp|jpe?g|png)$/.test(src), K = src && [MEDIA, MEDIA_US, MEDIA_CN].find(m => m.entrance === src), walk = !!K, vid = walk && K.gate, d = document.createElement('div'); let ok = 0; d.className = 'cut' + (walk ? ' walk' : '') + (vid ? ' v' : '');
   const end = () => { if (ok++) return; then(); setTimeout(() => { const v = d.querySelector('video'); if (vid && v) { const a = v.volume, t0 = Date.now(), i = setInterval(() => { const k = 1 - (Date.now() - t0) / 650; try { v.volume = Math.max(0, a * k); } catch { } if (k <= 0) { clearInterval(i); v.pause(); } }, 50); } if (!walk || vid) d.classList.add('out'); setTimeout(() => d.remove(), 750); }, walk ? 0 : 160); }; d.onclick = end;
   if (vid) { d.style.backgroundImage = `url("${K.gate0}")`; host.append(d); gate(d, vid, end, () => { if (ok) return; d.classList.remove('v'); d.style.backgroundImage = `url("${src}")`; live(d, src); setTimeout(end, 2600); }); return; }
   if (still) { d.style.backgroundImage = `url("${src}")`; at(d, src); setTimeout(end, walk ? 2600 : 1100); } else { const q = document.createElement('video'); Object.assign(q, { muted: true, playsInline: true, autoplay: true, src, onended: end, onerror: end }); d.append(q); q.play?.().catch(end); }

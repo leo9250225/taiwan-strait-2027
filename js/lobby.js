@@ -1,5 +1,5 @@
 // 大廳：預設是一條五步相連的主線；原本的單場玩法收在「單場練習」
-import { preload, MEDIA_US } from './media.js';
+import { preload, MEDIA_US, MEDIA_CN } from './media.js';
 import { live } from './live.js';
 import { flagURL } from './tags.js';
 import { ARSENAL } from './arsenal.js';
@@ -59,7 +59,7 @@ export class Lobby {
   draw(jet = this.jet, map = this.map, best = this.best) {
     seeAs(this.side === 'CN');
     this.jet = jet; this.map = map; this.best = best; const m = this.mode === 'cmd' ? CMDS[this.side] : MODES[this.mode], fly = this.mode === 'fly', dog = this.mode === 'dog', D = this.dog, info = k => [k, ARSENAL[k].country, tidy(ARSENAL[k].name)], J = this.o.jets[jet], bar = (n, x) => `<div><dt>${n}</dt><dd><i><u style="width:${Math.max(8, Math.min(100, x))}%"></u></i></dd></div>`;
-    $('menu').dataset.mode = this.mode; $('menu').dataset.side = this.side; this.check('fac', 's', this.side); if (this.side === 'US') preload(MEDIA_US.gate); if (m.bg) $('mbg').style.backgroundImage = `url(${m.bg})`; live($('mbg'), m.bg); if (fly) this.strip('jets', Object.entries(this.o.jets).filter(q => !q[1].only && q[1].side === this.side).map(([k, j]) => [k, j.side, j.name, j.role])); if (dog) { this.strip('jets', DOGS.filter(k => ARSENAL[k].country === this.side).map(info)); this.strip('foes', DOGS.filter(k => side(k) !== side(D.me)).map(info)); } $('jets').hidden = $('maps').hidden = !fly && !dog; $('foes').hidden = $('vs').hidden = $('mine').hidden = !dog;
+    $('menu').dataset.mode = this.mode; $('menu').dataset.side = this.side; this.check('fac', 's', this.side); { const V = { US: MEDIA_US, CN: MEDIA_CN }[this.side]; if (V) preload(V.gate); } if (m.bg) $('mbg').style.backgroundImage = `url(${m.bg})`; live($('mbg'), m.bg); if (fly) this.strip('jets', Object.entries(this.o.jets).filter(q => !q[1].only && q[1].side === this.side).map(([k, j]) => [k, j.side, j.name, j.role])); if (dog) { this.strip('jets', DOGS.filter(k => ARSENAL[k].country === this.side).map(info)); this.strip('foes', DOGS.filter(k => side(k) !== side(D.me)).map(info)); } $('jets').hidden = $('maps').hidden = !fly && !dog; $('foes').hidden = $('vs').hidden = $('mine').hidden = !dog;
     { const on = this.mode !== 'cmd'; if ($('dlv').hidden === on) { $('dlv').hidden = !on; if (on) $('dlv').innerHTML = lever(getLevel(), { h: 1 }); } }
     this.check('modes', 'o', this.mode); this.check('jets', 'j', dog ? D.me : jet); this.check('foes', 'j', D.foe); this.check('maps', 'm', dog ? D.map : map);
     $('mname').textContent = fly ? J.name : dog ? info(D.me)[2] : m.n; $('mrole').innerHTML = fly ? `<img src="${flagURL(J.side)}" alt="" width="24" height="16">${NAT[J.side]}　${J.role}` : dog ? `對決 <img src="${flagURL(ARSENAL[D.foe].country)}" alt="${NAT[ARSENAL[D.foe].country]}" width="24" height="16">${info(D.foe)[2]}<i class="sp"></i><br>180 秒內先擊落對手兩次獲勝` : m.t; $('spec').hidden = $('best').hidden = !fly;
