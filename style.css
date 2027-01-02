@@ -1180,3 +1180,5 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 
 /* 漏掉敵人的說明縮小、變淡，不擋住後面的飛彈 */
 #aawv>.l{padding:4px 12px 5px;gap:0;background:rgba(84,18,12,.62);font-size:12.5px;line-height:1.35}#aawv>.l b{font-size:15px}
+
+@media(max-width:350px){#title h1{font-size:37px;white-space:nowrap}}

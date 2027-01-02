@@ -88,7 +88,7 @@ export class Coop {
   // 記住下一個要守的地方，下次開房間從那裡開始
   keep(k) { try { localStorage.setItem('fs_town', k); } catch { } }
   get town() { try { const k = localStorage.getItem('fs_town'); return isTown(k) ? k : ''; } catch { return ''; } }
-  async share() { const url = `${location.origin}${location.pathname}?room=${this.room}`, text = `海峽72小時　${NAME}，房號 ${this.room}`; try { if (this.o.touch && navigator.share) await navigator.share({ title: '海峽72小時', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); this.msg = '已複製連結，貼給朋友'; this.note(); } } catch (e) { if (e?.name !== 'AbortError') { this.msg = `把房號 ${this.room} 告訴朋友`; this.note(); } } }
+  async share() { const url = `${location.origin}${location.pathname}?room=${this.room}`, text = `JH海峽72小時　${NAME}，房號 ${this.room}`; try { if (this.o.touch && navigator.share) await navigator.share({ title: 'JH海峽72小時', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); this.msg = '已複製連結，貼給朋友'; this.note(); } } catch (e) { if (e?.name !== 'AbortError') { this.msg = `把房號 ${this.room} 告訴朋友`; this.note(); } } }
   /* ---------- 房間 ---------- */
   connect(room) { this.net?.close(); this.room = room; this.t0 = Date.now(); this.pc = 0; this.bad = 0; this.net = new Net(room, this.id, m => this.recv(m), s => { if (s === 'off') this.bad++; if (s === 'on') { this.bad = 0; this.t0 = Date.now(); this.hi(); } this.draw(); }); }
   hi() { this.net?.send('hi', { v: VER, mk: this.making ? 1 : 0, lv: getLevel() }); }
