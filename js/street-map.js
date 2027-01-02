@@ -257,7 +257,7 @@ if (globalThis.process?.env?.EZ) { const v = process.env.EZ.split(',').map(Numbe
 // 瞄準放寬幾倍：準星晃的新手也打得到，一般玩家差不多。量法 tests/tunest.mjs
 const TL = { typz: { mid: 1.1, hard: 1.15 }, tyst: { easy: 1.25, mid: 1.75, hard: 1.5 }, raohe: { mid: 1.3 }, nst: { mid: 1.5, hard: 1.2 }, nlane: { mid: 1.15 } };
 // 一座城市的防線：失守就往後退一關；兩個名字的那一關由玩家選
-export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dike', 'lane'], ['road', 'ddapt'], ['raohe']], own: ['twr'], img: 'img/dd_gaten.webp', ez: EZ.dadao, dm: DM.dadao, al: ['敵軍小艇接近大稻埕碼頭', '請立刻進入騎樓或地下室，遠離窗戶。', '「民眾先進騎樓！其他人，跟我守住碼頭！」'], run: '撤回小艇' },
+export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dike', 'lane'], ['road', 'ddapt'], ['raohe']], tail: 1, own: ['twr'], img: 'img/dd_gaten.webp', ez: EZ.dadao, dm: DM.dadao, al: ['敵軍小艇接近大稻埕碼頭', '請立刻進入騎樓或地下室，遠離窗戶。', '「民眾先進騎樓！其他人，跟我守住碼頭！」'], run: '撤回小艇' },
   // evac：守到民眾全部進屋（秒），ppl 人數；敵人越少，走得越快
   nahast: { n: '國際通', line: [['nst']], own: ['usr', 'jpr'], img: 'img/nh_st.webp', evac: 62, ppl: 48, ez: EZ.nst, dm: DM.nst, tl: TL.nst, al: ['敵軍滲透小隊進入國際通', '請立刻進入最近的店家或地下室，遠離窗戶。', '「民眾還在街上！守住路口，等大家都進去！」'], run: '撤回港邊' },
   nahalane: { n: '石板巷', line: [['nlane']], own: ['usr', 'jpr'], img: 'img/nh_lane.webp', ez: EZ.nlane, dm: DM.nlane, tl: TL.nlane, al: ['敵軍小隊躲進石板巷', '請留在屋內，鎖好門窗，遠離窗戶。', '「巷子窄，一次只來幾個。守住巷口！」'], run: '撤回港邊' },
@@ -271,9 +271,15 @@ export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dik
 const RL = { dadao: [['road', 'ddapt'], ['dike', 'lane'], ['gate']], raohe: [['rhsta'], ['rhbd', 'rhbx'], ['rhtem'], ['rhg', 'rhx'], ['raohe', 'rhin'], ['rhfy']], tyap: [['aphall'], ['apdep'], ['apmrt']], tyst: [['tysta'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tyjmw', 'tyjy', 'tyjmn'], ['tyjc', 'tyjw', 'tyjt', 'tyjf'], ['tyyw', 'tyyz'], ['tyyp', 'tyjp'], ['tybr']] };
 const RA = { dadao: ['先遣部隊占住大稻埕路口', '國軍正在集結，準備反攻。', '「守住這個路口，等後面的部隊上來！」'], raohe: ['先遣部隊推進到松山車站', '國軍正在集結，準備反攻。', '「站穩了！後續部隊還在過河！」'], tyap: ['先遣部隊占住出境大廳', '國軍正往航廈反攻。', '「守住大廳，運輸機才降得下來！」'], tyst: ['先遣部隊占住火車站', '國軍從市區反攻過來。', '「車站不能丟！等後面的裝甲車！」'] };
 export const REDC = Object.fromEntries(Object.keys(RL).map(k => ['cn_' + k, k]));
-for (const [r, k] of Object.entries(REDC)) { const C = CITY[k]; CITY[r] = { ...C, of: k, line: RL[k], own: ['cno'], foe: 'twf', al: RA[k], run: '撤回市區', ...(C.duo && { duo: RL[k].findIndex(l => l[0] === C.line[C.duo][0]) }) }; }
+for (const [r, k] of Object.entries(REDC)) { const C = CITY[k]; CITY[r] = { ...C, of: k, tail: 0, line: RL[k], own: ['cno'], foe: 'twf', al: RA[k], run: '撤回市區', ...(C.duo && { duo: RL[k].findIndex(l => l[0] === C.line[C.duo][0]) }) }; }
 
 // 同一區相通的街，直接跑過去：[到哪裡, 按鈕在哪一邊（-1 左、1 右）, 轉多少（弧度，正的往左；0 是沿著同一條路）]
 export const LINK = { tyyw: [['tyyz', 1, -1]], tyyz: [['tyyw', -1, 1]], tyjf: [['tyjt', 1, -1], ['tyjc', -1, 1]], tyjt: [['tyjw', 1, -1], ['tyjf', -1, 1]], tyjw: [['tyjc', 1, -.8], ['tyjt', -1, 1]], tyjc: [['tyjf', 1, -1], ['tyjw', -1, .8]], tyyp: [['tyjp', 1, -1]], tyjp: [['tyyp', -1, 1]], tyjy: [['tyjmw', 1, 0]], tyjmw: [['tyjy', -1, 0], ['tyjmn', 1, 0]], tyjmn: [['tyjmw', -1, 0]], dike: [['lane', 1, -1]], lane: [['dike', -1, 1]], road: [['ddapt', -1, 1]], ddapt: [['road', 1, -1]], raohe: [['rhin', 1, 0]], rhin: [['raohe', -1, 0]], rhg: [['rhx', 1, 0]], rhx: [['rhg', -1, 0]], rhbd: [['rhbx', 1, 0]], rhbx: [['rhbd', -1, 0]], tyold: [['tyshop', 1, -1]], tyshop: [['tyold', -1, 1]], tyhpk: [['tyhav', 1, -1], ['tyhpg', -1, 1]], tyhav: [['tyhpk', -1, 1]], tyhpg: [['tyhpk', 1, -1]], tyhot: [['tyhop', -1, .9], ['tyhog', 1, -.9]], tyhop: [['tyhot', 1, -.9]], tyhog: [['tyhot', -1, .9]], tyhos: [['tyhob', 1, 0]], tyhob: [['tyhos', -1, 0]] };
+// 關卡輪流出場：sh 是這個地方已經守過幾關，下一場從下一關開始，繞完一圈再從頭；同一關有好幾處街景的，每繞一圈換下一處。tail：最後幾關只當退路
+export const turn = (C, sh = 0) => {
+  const L = C.line, n = L.length - (C.tail || 0), m = Math.max(0, sh | 0), q = Array.from({ length: n }, (_, j) => [(m + j) % n, Math.floor((m + j) / n)]), d = q.findIndex(([i]) => i === C.duo);
+  const line = [...q.map(([i, c]) => i === C.duo ? L[i] : L[i].map((_, j) => L[i][(j + c) % L[i].length])), ...L.slice(n)], c = q[Math.max(0, d)][1], k = ST[line[0][0]], R = { ...C, line, n, st: m % n, duo: d < 0 ? undefined : d, dl: c, l3: C.l3 && C.l3.map((_, j) => C.l3[(c + 3 + j) % C.l3.length]).filter(k => d < 0 || !line.slice(d + 1, d + 3).some(l => l[0] === k)).slice(0, 1) };
+  if (line[0][0] !== L[0][0]) Object.assign(R, { img: k.img, al: C.foe ? [k.roof ? `國軍往${k.n}攻上來` : `國軍反攻到${k.n}`, C.al[1], `「守住${k.n}，等後面的部隊上來！」`] : [k.roof ? `敵軍往${k.n}攻上來` : `敵軍推進到${k.n}`, C.al[1], k.roof ? '「占住高處，別讓他們上樓！」' : `「他們已經到${k.n}了！守住這裡！」`] }); return R;
+};
 // 後退時跑得到的下一條街；屋頂、隔得很遠的地方不行
-export const near = (C, i) => { const a = ST[C.line[i]?.[0]], k = C.line[i + 1]?.[0]; return !k || a.roof || ST[k].roof || C === CITY.dadao && k === 'raohe' ? null : k; };
+export const near = (C, i) => { const a = ST[C.line[i]?.[0]], k = C.line[i + 1]?.[0]; return !k || a.roof || ST[k].roof || C.tail && i + 1 >= C.line.length - C.tail ? null : k; };

@@ -75,7 +75,7 @@ export class Room {
     if (m.k === 'mi' && own && lobby && m.st && isTown(m.m?.city)) { if (R.bt !== 'street' && !this.battle('street')) return; R.story = 1; R.city = m.m.city; R.m = { city: R.city, jav: m.m.jav ? 1 : 0 }; return this.push(); }
     if (m.k === 'mi' && own && lobby && m.st && m.m?.k === 'tank') { const q = mission(m.m); if (this.seated.length > 3) return; R.story = 1; R.sd = q.side; if (!this.battle('tank')) return; R.m = q; return this.push(); }
     if (m.k === 'mi' && own && lobby) { R.sd = ''; if (R.bt !== 'land' && !this.battle('land')) return; R.bt = 'land'; R.story = m.st ? 1 : 0; R.m = mission(m.m); return this.push(); }
-    if (m.k === 'go' && own && lobby && !(R.story && !R.m)) return this.begin(); if (m.k === 't' && this.tri && role) return this.order(role, m); if (!G || !role) return;
+    if (m.k === 'go' && own && lobby && !(R.story && !R.m)) { R.sh = Number.isInteger(m.sh) && m.sh > 0 && m.sh < 1e4 ? m.sh : 0; return this.begin(); } if (m.k === 't' && this.tri && role) return this.order(role, m); if (!G || !role) return;
     if (m.k === 'rdy') return void G.rdy.add(id); if (m.k === 'lay' && G.core && !G.str && G.t === null && Array.isArray(m.z) && m.z.length < 9 && m.z.every(p => Array.isArray(p) && p.length === 3 && p.every(x => Number.isFinite(x) && Math.abs(x) < 5e3))) return G.core.lay(m.z, Number.isFinite(m.y) ? m.y : 0);
     // 只有本機測試（DEV）能用：馬上分出勝負
     if (this.dev && m.k === 'dev' && G.str) { if (m.a === 'fall') { const i = G.core.P.findIndex(a => a.on && a.i === +m.n); if (i >= 0 && G.core.ph === 'play') G.core.as(i, () => G.core.fall('hit')); return; } return G.core.end(m.a); }
@@ -97,7 +97,7 @@ export class Room {
   /* ---------- 開打 ---------- */
   begin() {
     const R = this.R, L = Object.entries(R.seats).filter(([, id]) => id), up = grow(R); if (R.bt === 'tri') return this.start(); R.n = L.length; R.gid = this.now() % 1e9; R.st = 'play'; const G = this.run = { rdy: new Set(), w: 0, t: null, ev: [], sn: 0 };
-    if (R.bt === 'street') { G.str = 1; G.core = new StreetCo({ city: R.city, lv: R.lv, n: 15 + up.rd * MANY, seats: L.map(q => q[0]), jav: R.m ? R.m.jav : +(R.city === 'dadao') }); return this.push(); }
+    if (R.bt === 'street') { G.str = 1; G.core = new StreetCo({ city: R.city, lv: R.lv, n: 15 + up.rd * MANY, seats: L.map(q => q[0]), jav: R.m ? R.m.jav : +(R.city === 'dadao'), sh: R.sh }); return this.push(); }
     if (isVs(R.bt)) { const n = f => L.filter(([r]) => sideOf(r) === f).length, b = n('BLUE'), r = n('RED'), T = R.story && R.bt === 'tank' && R.m; if (T?.n) T.nd = T.lim ? (T.lim + .5) / T.n : .35; G.sim = T ? storySim(1 + this.now() % 1e6, R.lv, b, r, T) : R.bt === 'all' ? jointSim(1 + this.now() % 1e6, b && r ? 'mid' : R.lv, G.vs = jointPower(b, r, R.lv, R.map), R.map, up) : R.bt === 'air' ? airSim(1 + this.now() % 1e6, b && r ? 'mid' : R.lv, G.vs = airPower(b, r, R.lv), null, { ...up, hum: L.map(q => q[0]) }) : new FieldSim({ ...fieldCfg('tank', R.lv, null, '', up), seed: 1 + this.now() % 1e6, vs: G.vs = power(b, r, R.lv, R.nat) }); } else G.core = new CoopSim({ lv: R.lv, n: R.n, m: more(R.m, up.rd), rd: up.rd, w: LANDW[R.nat] });
     for (const [r, id] of L) this.enter(r, id); this.push();
   }

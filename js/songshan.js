@@ -3,10 +3,13 @@
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import { cityMat, buildTower101, ridge, fbm, roofs } from './world.js';
+import { photo } from './scenery.js';
 import { f16v } from './extra.js';
 import { jetliner } from './air.js';
 const { M, at, box, cyl, prim, merge, mesh } = A, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+// 地面畫成綠色的地方改貼草地照片
+const lawnOn = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlW=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 lW;' + photo(s, 'lawn')).replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 c=diffuseColor.rgb;float k=smoothstep(.08,.28,(c.g-max(c.r,c.b))/max(c.g,.01));vec2 q=lW.xz;vec3 a=pT_lawn(q/8.),b=pT_lawn(mat2(.8,.6,-.6,.8)*q/13.3+.31),e=pD_lawn(q/71.),w=pD_lawn(q.yx/430.);diffuseColor.rgb=mix(c,mix(a,b,.5)*mix(vec3(1.),e,.5)*mix(vec3(1.),w,.6)*.95,k*pK_lawn);}'); }; m.customProgramCacheKey = () => 'sslawn'; return m; };
 export function buildSongshan(touch) {
   const r = new THREE.Group(), H = 9, W = 8000, z0 = -500, S = 2048, k = S / W, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), X = x => (x + W / 2) * k, Z = z => (z - z0 + W / 2) * k;
   let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -14,7 +17,7 @@ export function buildSongshan(touch) {
   // 地面：街廓、草地、停機坪
   g.fillStyle = '#4b4f4f'; g.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { g.fillStyle = ['#565a59', '#616260', '#444a47', '#3f5038', '#6b6963'][R() * 5 | 0]; g.fillRect((R() * 100 | 0) * 21, (R() * 100 | 0) * 21, 17, 17); }
   g.fillStyle = '#4f6236'; g.fillRect(X(-190), Z(-1560), 500 * k, 2000 * k); g.fillStyle = '#7d8079'; g.fillRect(X(TX - 60), Z(-900), 235 * k, 1230 * k);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const gr = new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshStandardMaterial({ map: t, roughness: .96 })); gr.rotation.x = -Math.PI / 2; gr.position.set(0, H - .3, z0); gr.receiveShadow = true; r.add(gr);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const gr = new THREE.Mesh(new THREE.PlaneGeometry(W, W), lawnOn(new THREE.MeshStandardMaterial({ map: t, roughness: .96 }))); gr.rotation.x = -Math.PI / 2; gr.position.set(0, H - .3, z0); gr.receiveShadow = true; r.add(gr);
   const G = [box(46, .3, 1640, '#34383b', at(0, H - .16, -560)), box(24, .3, 1640, '#3d4144', at(-150, H - .17, -560)), box(150, .3, 1160, '#6f736f', at(-232, H - .2, -300))], P = [];
   for (const z of [220, -300, -900, -1370]) G.push(box(150, .3, 26, '#3d4144', at(-75, H - .18, z)));
   for (let i = 0; i < 38; i++) P.push(box(.9, .06, 24, '#e6e8e4', at(0, H + .02, 200 - i * 42))); for (const s of [-1, 1]) P.push(box(.8, .06, 1600, '#e6e8e4', at(s * 21, H + .02, -560)), ...[0, 1, 2, 3, 4, 5].map(i => box(2, .06, 34, '#e6e8e4', at(-17 + i * 6.8, H + .02, -560 + s * 790))));
