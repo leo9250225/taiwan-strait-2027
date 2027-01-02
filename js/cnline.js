@@ -7,6 +7,7 @@ import { HC } from './street-sim.js';
 import { AASim } from './aa-sim.js';
 import { RED } from './redars.js';
 import { svg } from './icons.js';
+import { cut } from './media.js';
 // 第一波要幾艘登陸艦才夠載一個營
 export const NEED = 3;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), FIELD3 = { north: ['longtian', '龍田機場', 119.45, 25.58], penghu: ['huian', '惠安機場', 118.8, 25.03], south: ['zhangzhou', '漳州機場', 117.75, 24.45] };
@@ -25,9 +26,9 @@ export const CNB = {
 };
 export const Atk = {
   atkInit() { const s = this.s; s.ck ??= {}; s.tk ??= {}; s.fl ??= { sunk: 0 }; this.redInit(); },
-  atkPlan(k) { const s = this.s; if (k === 'blitz') { s.hours -= 6; for (const z in s.zones) s.zones[z] = clamp(s.zones[z] + 9, 0, 100); } if (k === 'siege') s.supply += 1; if (k === 'feint') { s.hours += 6; for (const z in s.zones) s.zones[z] = clamp(s.zones[z] - 5, 0, 100); } },
-  // 每回合結束：封鎖讓國軍能升空的戰機變少
-  atkTurn() { const s = this.s; if (s.doc === 'siege') s.red.f = Math.max(0, s.red.f - 2); if (s.hq?.at === s.turn - 1) s.hq = null; },
+  atkPlan(k) { const s = this.s; if (k === 'blitz') { s.hours -= 6; for (const z in s.zones) s.zones[z] = clamp(s.zones[z] + 9, 0, 100); } if (k === 'siege') s.supply += 1; if (k === 'feint') { s.hours += 6; for (const z in s.zones) s.zones[z] = clamp(s.zones[z] - 3, 0, 100); } if (k !== 'blitz') this.plan(); },
+  // 國軍這回合派多少：封鎖讓飛機和油料變少，佯動把主力騙去東岸
+  get atkK() { const s = this.s; return s.doc === 'siege' ? +(globalThis.process?.env?.SG || .76) : s.doc === 'feint' && s.turn < 3 ? +(globalThis.process?.env?.FT || .45) : 1; },
   // 第幾回合起登陸艦可以出海
   get atkFrom() { return this.s.doc === 'siege' ? 5 : 4; },
   get atkShips() { return this.s.rs.s071; },
@@ -46,7 +47,7 @@ export const Atk = {
   atkFoe() { const n = lvN(this.s.what === 'esc' ? 8 : 7, this.s.lv), e = Math.round(n * .3); return { n, j16: n - e, j20: e }; },
   atkOdds() {
     const s = this.s, D = LVP[s.lv] * 1.4, sea = s.units.s055.n * 5 + s.units.s052.n * 3; if (s.what === 'base') return Math.round(clamp(60 + D, 10, 90)); if (s.what === 'conv') return Math.round(clamp(42 + sea + D, 10, 90)); if (s.what === 'esc') return Math.round(clamp(20 + sea + this.air * .45 + D, 10, 92));
-    if (s.what === 'street') return clamp({ easy: 62, mid: 48, hard: 34 }[s.lv] + (TAKE[s.city]?.k || 0) * 1.5, 10, 90); return Math.round(clamp(this.air * .78 + Math.min(8, this.atkShips) * 2 - 6 + D, 10, 88));
+    if (s.what === 'street') return Math.round(clamp({ easy: 62, mid: 48, hard: 34 }[s.lv] + (TAKE[s.city]?.k || 0) * 1.5, 10, 90)); return Math.round(clamp(this.air * .78 + Math.min(8, this.atkShips) * 2 - 6 + D, 10, 88));
   },
   // 登陸戰雙方火力：制空越高、登陸艦越多，越容易上岸
   get atkPunch() { const a = clamp(this.air, 35, 90) - 60, q = clamp(this.atkShips - 5, -3, 3); return { BLUE: +(.45 - a * .003 - q * .012).toFixed(3), RED: +(1.6 + a * .012 + q * .05).toFixed(3) }; },
@@ -64,7 +65,6 @@ export const Atk = {
   atkStaff() { const s = this.s; if (s.what === 'street' && !TAKE[s.city]) s.city = this.atkCities()[0]; const w = this.rnd() * 100 < this.atkOdds(); this.atkDone(w, 'staff'); return w; },
   atkCities() { return Object.keys(TAKE).filter(k => !this.s.tk[k]).sort((a, b) => TAKE[b].k - TAKE[a].k); }
 };
-const $ = i => document.getElementById(i), FN = { base: '龍田、惠安、漳州', esc: '' };
 export const AtkUI = {
   atkB() { const s = this.war.s, B = CNB[s.what]; if (s.what === 'base') { const f = FIELD3[s.bz], t = { north: [120.94, 24.82], penghu: [120.62, 24.26], south: [120.2, 22.95] }[s.bz]; return { ...B, p: { x: f[2] + .5, y: f[3] - .15 }, from: t, to: [f[2], f[3]], n: '國軍戰機', cap: B.cap + f[1] }; } if (s.what === 'street') { const c = TAKE[this.ck]; return { ...B, to: c ? c.p : TAKE.cn_tyap.p, im: '', src: c?.im, cap: B.cap + (c?.n || '') }; } return B; },
   atkUI() {
@@ -80,8 +80,8 @@ export const AtkUI = {
   atkAmmo() { const q = this.war.atkFoe(), K = q.n; return Math.max(Math.round(K * 2.4), AASim.least?.('hq9b', 'air', K, K) || 0); },
   atkLook() { const B = this.atkB(); return this.look(B.p, this.war.s.what === 'street' ? this.wide ? 1.6 : 2.2 : this.wide ? 1.12 : 1.45); },
   atkAct(a, v) {
-    const w = this.war, s = w.s, k = s.what; if (a === 'atc') { this.ck = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
-    if (a === 'atstaff') { const B = this.atkB(); if (k === 'street') s.city = this.ck; w.atkStaff(); this.save(); this.cutting = 1; import.meta; this.atkCut(B); return 1; }
+    const w = this.war, s = w.s, k = s.what; if (a === 'ars') { this.hact(a, v); return 1; } if (a === 'go' || a === 'advise') this.ars = 0; if (a === 'launch') { if (w.atkLaunch()) { this.ars = 0; this.o.snd.tone(150, .5, .14, 'sawtooth'); this.after(); } return 1; } if (s.phase !== 'land') return 0; if (a === 'atc') { this.ck = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
+    if (a === 'atstaff') { const B = this.atkB(); if (k === 'street') s.city = this.ck; w.atkStaff(); this.save(); this.cutting = 1; cut(document.body, B.src || this.K.M[B.im], () => { this.cutting = 0; this.after(); }, B.cap, this.tag(k === 'beach' || k === 'street' ? 4 : 2)); return 1; }
     if (a !== 'atgo' && a !== 'atco') return 0; this.atkGo(a === 'atco'); return 1;
   },
   atkCfg() {

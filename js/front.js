@@ -5,7 +5,7 @@ import { pill } from './guide.js';
 import { lvs } from './lever.js';
 import { AASim, KIT } from './aa-sim.js';
 import { ARMS } from './hog.js';
-import { lvN, LVP } from './scale.js';
+import { lvN, lvL, LVP } from './scale.js';
 import { HC } from './street-sim.js';
 // kind：bm 彈道飛彈、drone 無人機、air 戰機、fleet 登陸艦隊、shore 登陸車。arms 是這一段能親自操作的裝備；cost 是每漏掉一個，守備度掉多少
 // 選戰場的圖卡：有實景的用實景
@@ -38,7 +38,7 @@ export const LOSE = { zhuwei: '敵軍推進到桃園車站，進入巷戰', kinm
 export const Front = {
   frStart(k) { const s = this.s; s.fr = { k, pick: '', step: 0, hp: 100, note: '', n: 0 }; s.fr.rr = this.redWave(WAVES[k].flatMap(q => SITES[q].st.map(t => [t.kind, lvN(t.n, s.lv)]))); s.phase = 'land'; s.what = 'front'; s.plan = []; s.evp = null; if (ONE[k]) this.frPick(ONE[k]); },
   frSites() { return WAVES[this.s.fr.k]; },
-  frStages(k = this.s.fr.pick) { const c = RUNWAY[this.s.fr.rw]?.cut || 0; return SITES[k].st.map(t => ({ ...t, n: t.kind === 'inf' ? Math.round(HC[this.s.lv][0] * this.stN / 15) : this.redWaveN(t.kind, lvN(t.n, this.s.lv)) - (t.kind === 'heli' ? c : 0), lim: lvN(t.lim, this.s.lv), ...(t.kind === 'fleet' && this.s.fr.rr?.fe && { t: t.t.replace('登陸艦', '渡輪') }) })); },
+  frStages(k = this.s.fr.pick) { const c = RUNWAY[this.s.fr.rw]?.cut || 0; return SITES[k].st.map(t => ({ ...t, n: t.kind === 'inf' ? Math.round(HC[this.s.lv][0] * this.stN / 15) : this.redWaveN(t.kind, lvN(t.n, this.s.lv)) - (t.kind === 'heli' ? c : 0), lim: lvL(t.lim, this.s.lv), ...(t.kind === 'fleet' && this.s.fr.rr?.fe && { t: t.t.replace('登陸艦', '渡輪') }) })); },
   frRunway(v) { const f = this.s.fr; if (f.k !== 'tao' || f.pick || !RUNWAY[v]) return false; f.rw = v; return true; },
   // 參謀守住這個地方的機率；主力（玩家選的那處）多 14%
   frOdds(k, main = this.s.fr.pick === k) { const f = this.s.fr; if (SITES[k].mini) { const [a, b, c] = [0, 1, 2].map(i => this.frSubOdds(i, k) / 100); return Math.round((a * b + a * c + b * c - 2 * a * b * c) * 100); } return Math.round(clamp(SITES[k].base + (this.air - 62) * .45 + (f.rw === 'shut' ? 6 : 0) + (main ? 14 : 0) - (main ? (100 - f.hp) * .4 : 0) + LVP[this.s.lv], 10, 90)); },
@@ -56,7 +56,7 @@ export const Front = {
   frArms(t = this.frNow) { const z = SITES[this.s.fr.pick].z; const A = t.arms.map(w => ({ w, n: this.stock(w, z), lo: this.frLeast(t, w) })); for (const a of A) a.few = a.n > 0 && a.n < a.lo;
     // 剩下的飛彈不夠打贏：有別的武器就變灰，都不夠就由鄰近部隊送來
     if (!A.some(a => a.n > 0 && !a.few)) { const a = A.find(a => KIT[a.w] && a.lo); if (a) { a.add = a.lo - a.n; a.n = a.lo; a.few = false; } } for (const a of A) if (a.few) { a.left = a.n; a.n = 0; } return A; },
-  frLeast(t, w) { return AASim.least(w, t.kind, t.kind === 'fleet' ? t.n - (t.n > 3 ? 2 : 1) : t.n, Math.max(1, t.n - (t.kind === 'air' ? Math.max(t.lim || 0, Math.floor(t.n * .4)) : t.lim || 0))); },
+  frLeast(t, w) { return AASim.least(w, t.kind, t.kind === 'fleet' ? t.n - (t.n > 3 ? 2 : 1) : t.n, Math.max(1, t.n - (t.kind === 'air' ? AASim.slk(t.n, t.lim, this.s.lv) : t.lim || 0))); },
   // 打完一段：left 是突破或沒擋下的數量
   frDone(left, r = {}) {
     const s = this.s, f = s.fr, t = this.frNow, S = SITES[f.pick], W = ARMS[r.w], [n, u] = KN[t.kind]; left = clamp(left, 0, t.n);

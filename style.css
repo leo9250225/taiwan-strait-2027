@@ -1172,3 +1172,11 @@ body:has(#st[data-m=play]:not([hidden]) #stp .gd) #turn{display:none}
 .pc :is(#stick,#fstick,#stj,#aaj){cursor:grab}.pc :is(#stick,#fstick,#stj,#aaj):active{cursor:grabbing}
 .pc #stb :is([data-a=roll],[data-a=prone]){overflow:visible}.pc #stb :is([data-a=roll],[data-a=prone])>kbd{bottom:-9px}
 .pc #stb [data-a=roll] i{border-radius:0 0 25px 25px}
+
+/* 紅軍主線：登陸艦隊出海的按鈕 */
+.lnch{display:grid;grid-template-columns:26px auto minmax(0,1fr);align-items:center;gap:0 9px;width:100%;min-height:42px;padding:5px 12px;border:1.5px solid #3c5261;border-radius:21px;background:linear-gradient(#16303f,#0b1f2b);color:#9fb3c0;text-align:left}.lnch svg{width:24px;height:24px}.lnch b{font-size:15px;white-space:nowrap}.lnch small{font-size:12.5px;line-height:1.3;text-align:right}.lnch.on{border-color:#ffd98a;color:#fff;background:linear-gradient(#a5362a,#6d1912)}.lnch.on small{color:#ffe6b5}.lnch:disabled{opacity:.75;min-height:36px}
+/* 命中率過六成：圓環變綠，這時候打最划算 */
+#aax.good>i{background:conic-gradient(#63e08f calc(var(--p,0)*1turn),rgba(255,255,255,.42) 0);filter:drop-shadow(0 0 6px #63e08f)}#aax.good>b{color:#8ff0b0}
+
+/* 漏掉敵人的說明縮小、變淡，不擋住後面的飛彈 */
+#aawv>.l{padding:4px 12px 5px;gap:0;background:rgba(84,18,12,.62);font-size:12.5px;line-height:1.35}#aawv>.l b{font-size:15px}

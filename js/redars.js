@@ -15,12 +15,14 @@ export const RED = {
 export const PORTS = { tport: ['台中港', 'penghu'], kport: ['高雄港', 'south'], port: ['花蓮港', 'north'] };
 const PHL = 10, OUT = { bm: 'df16', drone: 'dr' };
 export const RedMix = {
-  redCap(k) { return RED[k].set ? RED[k].st : lvN(RED[k].st, this.s.lv); },
+  redCap(k) { return RED[k].set || this.C.atk ? RED[k].st : lvN(RED[k].st, this.s.lv); },
+  // 每回合補多少：玩家自己是紅軍時，不隨難度變
+  redRe(k) { return this.C.atk ? RED[k].re : lvN(RED[k].re, this.s.lv); },
   redInit() { const s = this.s; if (s.rs) return; s.rs = Object.fromEntries(Object.keys(RED).map(k => [k, this.redCap(k)])); s.rs.s071 = Math.max(0, s.rs.s071 - (s.fl?.sunk || 0)); s.rp = {}; },
   // 換難度：照剩下的比例重算
   redLevel(a) { const r = this.s.rs; if (!r) return; const old = this.s.lv; for (const k in RED) { this.s.lv = a; const c = this.redCap(k); this.s.lv = old; r[k] = Math.round(r[k] / c * this.redCap(k)); } },
   redTake(k, n) { const r = this.s.rs, d = Math.min(r[k], Math.max(0, Math.round(n))); r[k] -= d; return d; },
-  redTick() { const r = this.s.rs; if (r) for (const k in RED) if (RED[k].re) r[k] = Math.min(this.redCap(k), r[k] + lvN(RED[k].re, this.s.lv)); },
+  redTick() { const r = this.s.rs; if (r) for (const k in RED) if (RED[k].re) r[k] = Math.min(this.redCap(k), r[k] + this.redRe(k)); },
   // 渡輪要在哪裡卸載：占到的港口優先，其次水橋
   redDock() { const s = this.s, p = Object.keys(PORTS).find(k => s.rp[k]); return p ? { po: p } : s.rs.bridge > 0 ? { br: 1 } : null; },
   get redFerry() { const r = this.s.rs; return !!r && r.s071 < 1; },

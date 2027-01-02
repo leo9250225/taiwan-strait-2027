@@ -28,11 +28,12 @@ export const HogUI = {
   hlook(t, k) { const [x, y] = this.evAt(t), L = this.look({ x, y }, k); L.cx = x; L.cy = y - this.H * (this.wide ? .17 : .27) / L.S; return L; },
   /* ---------- 內容 ---------- */
   sheet() {
-    const e = $('hg'), s = this.war?.s, m = !this.C.hog || this.mv || !s || s.over ? '' : this.ars ? 'ars' : (s.phase === 'battle' && this.war.open() || s.phase === 'event') && this.hs ? 'war' : ''; if (m === 'war') { const t = this.war.open() || s.ev; if (this.hs.t !== t) $('cmd').classList.remove('hgm'), this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; }
+    const e = $('hg'), s = this.war?.s, m = !this.C.hog && !(this.C.atk && this.ars) || this.mv || !s || s.over ? '' : this.ars ? 'ars' : (s.phase === 'battle' && this.war.open() || s.phase === 'event') && this.hs ? 'war' : ''; if (m === 'war') { const t = this.war.open() || s.ev; if (this.hs.t !== t) $('cmd').classList.remove('hgm'), this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; }
     $('cmd').dataset.hg = m; if (!m) { e.classList.remove('up'); e.hidden = true; return; } const y = e.dataset.m === m ? e.scrollTop : 0, r = e.querySelector('.hcs')?.scrollLeft || 0; const nw = m === 'ars' && e.dataset.m !== m; e.dataset.m = m; e.innerHTML = m === 'ars' ? this.arsUI() : this.warUI(); if (nw) { e.classList.remove('door'); void e.offsetWidth; e.classList.add('door'); clearTimeout(this.dt); this.dt = setTimeout(() => e.classList.remove('door'), 1300); } e.scrollTop = y; const q = e.querySelector('.hcs'); if (q) q.scrollLeft = r; e.hidden = false; void e.offsetWidth; e.classList.toggle('up', !this.lower);
   },
   arsTabs() { const t = (k, n) => `<button data-a="${k}" aria-pressed="${this.ars === k}">${svg({ ars: 'msl', aid: 'aid', rsk: 'zoom' }[k] || 'msl')}${n}</button>`; return `<div class="atab">${t('ars', '彈藥庫')}${t('aid', '盟軍支援')}${this.war.redSee ? t('rsk', '紅軍彈藥') : this.war.opKeys.includes('rec') ? t('rsk', '紅軍情報') : ''}<button class="btn ax" data-a="${this.ars}" data-v="x" aria-label="關閉">✕</button></div>`; },
   arsUI() {
+    if (this.C.atk) return this.atkArs();
     if (this.ars === 'aid') return this.arsTabs() + this.aidUI(); if (this.ars === 'rsk') return this.arsTabs() + (this.war.redSee ? this.redUI() : this.intelRed());
     const s = this.war.s, plan = s.phase === 'plan', row = (k, n, v, cap, re, im, us) => `<li data-k="${k}">${img(im)}<b>${n}</b><span><i class="nv">${v}</i> / ${cap}</span><div class="bar" style="--c:${v < cap * .3 ? '#ff6a4d' : v < cap * .6 ? '#ffc65a' : '#6fd0ff'}"><i style="width:${Math.min(100, v / cap * 100)}%"></i></div>${us ? '' : `<button class="btn" data-a="refill" data-v="${k}" ${s.supply < 1 || v >= cap || !plan ? 'disabled' : ''}>補 ${re}</button>`}</li>`;
     const L = Object.entries(ARMS).filter(([, w]) => w.src === 'ar' || w.src === 'veh'), rows = us => L.filter(([, w]) => !!w.us === us).map(([k, w]) => row(k, w.n + (w.note === '想定' ? '<small style="display:inline">想定</small>' : ''), s.ar[k], w.cap, w.re, w.img, us)).join('');
@@ -46,7 +47,7 @@ export const HogUI = {
   // 紅軍玩家才看得到：打掉一個少一個，右邊寫每回合補多少
   redUI() {
     const w = this.war, r = w.s.rs, P = Object.keys(PORTS).filter(k => w.s.rp[k]).map(k => PORTS[k][0]);
-    return `${pill(!w.redLift ? '紅軍<b>已經沒有船能登陸</b>，最後的登陸戰更好守' : w.redFerry ? `登陸艦沉光，改用<b>渡輪搶${P[0] || '灘'}</b>` : `登陸艦再沉 <b>${r.s071}</b> 艘就沒了`)}${P.length ? `<p class="okd">紅軍占住：${P.join('、')}。擋下渡輪就能奪回</p>` : ''}<ul class="ars rsk">${Object.entries(RED).map(([k, q]) => { const c = w.redCap(k), v = r[k]; return `<li class="${v ? '' : 'nil'}">${img(q.img)}<b>${q.n}</b><span><i class="nv">${v}</i> / ${c} ${q.u}</span><div class="bar" style="--c:#ff6a4d"><i style="width:${v / c * 100}%"></i></div><em>${v ? q.d : '用完了'}<small>${q.re ? `每 6 小時 +${lvN(q.re, w.s.lv)}` : '不能補'}</small></em></li>`; }).join('')}</ul><p class="fine">數量是遊戲設定。</p>`;
+    return `${pill(!w.redLift ? '紅軍<b>已經沒有船能登陸</b>，最後的登陸戰更好守' : w.redFerry ? `登陸艦沉光，改用<b>渡輪搶${P[0] || '灘'}</b>` : `登陸艦再沉 <b>${r.s071}</b> 艘就沒了`)}${P.length ? `<p class="okd">紅軍占住：${P.join('、')}。擋下渡輪就能奪回</p>` : ''}<ul class="ars rsk">${Object.entries(RED).map(([k, q]) => { const c = w.redCap(k), v = r[k]; return `<li class="${v ? '' : 'nil'}">${img(q.img)}<b>${q.n}</b><span><i class="nv">${v}</i> / ${c} ${q.u}</span><div class="bar" style="--c:#ff6a4d"><i style="width:${v / c * 100}%"></i></div><em>${v ? q.d : '用完了'}<small>${q.re ? `每 6 小時 +${w.redRe(k)}` : '不能補'}</small></em></li>`; }).join('')}</ul><p class="fine">數量是遊戲設定。</p>`;
   },
   // 由易到難排成一條階梯；請求時先閃無線電，再蓋章
   aidUI() {
@@ -91,7 +92,7 @@ export const HogUI = {
   // 找朋友一起守：和三人連線同一套
   hco(t) { const C = !t.fe && !t.cj && this.o.coop?.(), w = this.hs.w; if (!C) return ''; const no = C.can({ w, kind: t.k || 'air' }), R = C.badge(); return no ? '' : k2('hco', R || '找朋友一起守'); },
   // 不出手的代價
-  cost(t) { return !t.k ? t.solo ? '掌握度 -6' : `掌握度約 ${-16 + Math.round(12 * (t.kk || 0) / t.n0)}` : t.k === 'fleet' ? '敵船會抵達近岸' : t.k === 'bm' ? t.chip ? '晶片廠會被命中' : '基地會被命中' : t.k === 'shore' ? '敵軍會佔住灘頭' : '陣地會被破壞'; },
+  cost(t) { return !t.k ? t.solo ? '掌握度 -6' : `掌握度約 ${-16 + Math.round(12 * (t.kk || 0) / t.n0)}` : t.k === 'fleet' ? '敵船會抵達近岸' : t.k === 'bm' ? t.chip ? '晶片廠會被命中' : '基地會被命中' : t.k === 'shore' ? '敵軍會占住灘頭' : '陣地會被破壞'; },
   // 選定武器：沒指定就挑合適的
   armSet(t, tab) { const w = this.war, h = this.hs, kind = t.k || 'air', L = w.arms(t, kind).filter(k => CLS(k) === tab).sort((a, b) => !!ARMS[a].bad?.[kind] - !!ARMS[b].bad?.[kind]); if (L.length && (!L.includes(h.w) || w.stock(h.w, t.z) < 1)) h.w = L.find(k => w.stock(k, t.z) > 0 && !ARMS[k].bad?.[kind]) || L.find(k => w.stock(k, t.z) > 0) || L[0]; return L; },
   canMan(t) { const w = this.hs.w, K = KIT[w]; if (ARMS[w]?.src === 'veh') return !t.did?.m1 && !t.did?.cm && this.war.stock(w) > 0; return !!K && K.pk[t.k || 'air'] !== undefined && !t.did?.[w] && this.war.stock(w, t.z) > 0; },

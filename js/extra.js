@@ -48,7 +48,7 @@ Object.assign(FL.UNITS, {
   r055: { nat: '中國', k: 's', n: '055 型驅逐艦', aa: '紅旗-9B', gun: 1, build: () => FL.RED.s055('101') },
   r052: { nat: '中國', k: 's', n: '052D 型驅逐艦', aa: '紅旗-9B', gun: 1, build: () => FL.RED.s052('172') }
 });
-Object.assign(FL.FORCES, { red: { f: ['j16', 'j20'], h: ['j16'], s: ['r052', 'r055'], b: ['h6r'] }, redsea: { f: ['j15r', 'j35r'], h: ['j15r'], s: ['r055', 'r052'], b: ['kj'] } });
+Object.assign(FL.FORCES, { rocaf: { f: ['f16v', 'm2000'], h: ['s70c'], s: ['tuo619', 'tuo620'], b: ['e2k'] }, red: { f: ['j16', 'j20'], h: ['j16'], s: ['r052', 'r055'], b: ['h6r'] }, redsea: { f: ['j15r', 'j35r'], h: ['j15r'], s: ['r055', 'r052'], b: ['kj'] } });
 
 /* ---------- 支援機 ---------- */
 // 反潛機：照四視圖做的 P-8A、P-3C；P-3C 四具 4 葉螺旋槳會轉

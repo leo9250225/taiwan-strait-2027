@@ -40,7 +40,7 @@ export class StreetSim {
   // 其他幾條路的同一項
   far(k) { return this.duo && this.lan ? this.lan.filter((_, j) => j !== this.ln).flatMap(o => o[k] ?? []) : []; }
   get leftAll() { return this.left + this.far('left').reduce((a, b) => a + b, 0); }
-  // 兩個路口現在的樣子：敵兵、我方還能打的人、快被佔住幾秒
+  // 兩個路口現在的樣子：敵兵、我方還能打的人、快被占住幾秒
   get duos() { if (!this.duo) return []; const l = this.ln, R = []; for (const j of this.lan.keys()) { this.use(j); R.push({ k: this.k, left: this.left, men: this.liv.length + this.okm.length, occ: this.occ || 0 }); } this.use(l); return R; }
   // 敵兵怎麼分兩路：選路口的時候就看得到
   get spl() { const n = this.left; if (this.sp_?.reduce((a, b) => a + b, 0) !== n) { const m = this.roads.length, a = Array(m).fill(Math.floor(n / m)); for (let i = 0; i < n % m; i++) a[i]++; if (a[m - 1] > 2 && a[0] === a[m - 1]) { a[0]++; a[m - 1]--; } for (let i = m - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } this.sp_ = a; } return this.sp_; }

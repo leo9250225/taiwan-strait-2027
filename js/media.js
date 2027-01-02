@@ -3,6 +3,8 @@ import { live } from './live.js';
 export const MEDIA = { map: 'img/map_tw.webp', mapv: '', room: 'img/room_tw.webp', roomv: '', entrance: 'img/entrance.webp', gate: 'video/gate_tw', gate0: 'img/gate_tw.webp', scramble: 'img/scramble.webp', win: 'img/victory.webp', lose: 'img/defeat.webp', sam: 'img/tk3_fire.webp', ship: 'img/tuo_fire.webp', dog: 'img/dogfight.webp', land: 'img/bg_landing.webp' };
 // 美國線換掉的畫面
 export const MEDIA_US = { ...MEDIA, room: 'img/room_us.webp', entrance: 'img/gate_us.webp', gate: 'video/gate_us', gate0: 'img/gate_us.webp', scramble: 'img/title.webp', lose: 'img/room_us.webp', sam: 'img/us_burke.webp', ship: 'img/us_burke.webp', dog: 'img/us_dog.webp', sub: 'img/us_burke.webp', clash: 'img/title.webp' };
+// 紅軍線：入場影片還沒有，直接淡入指揮所
+export const MEDIA_CN = { ...MEDIA, room: 'img/room_cn.webp', entrance: '', gate: '', gate0: '', scramble: 'img/dogfight.webp', win: 'img/bg_landing.webp', lose: 'img/room_cn.webp', sam: 'img/sp_huian.webp', ship: 'img/u_s055.webp' };
 // 在 el 裡放一段循環影片，圖片當墊底
 // 直式螢幕會裁掉左右，這裡指定要留下的水平位置
 const POS = { 'img/victory.webp': '70%', 'img/tk3_fire.webp': '80%', 'img/tuo_fire.webp': '52%', 'img/scramble.webp': '40%', 'img/title.webp': '72%', 'img/room_us.webp': '62%' }, at = (el, u) => { el.style.backgroundPosition = `${POS[u] || '50%'} 50%`; };

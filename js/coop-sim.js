@@ -1,6 +1,6 @@
 // 3 人合力防空：純邏輯。一台手機（房主）計算 CoopSim，其他人用 CoopView 照著房主的資料畫
 // 三個崗位：msl 飛彈手、gun 快砲手、cmd 指揮手。沒人坐的位子由電腦操作
-import { AASim, FOE, foeOf, GK, KIT, LV, SALVO, VOLLEY, lured } from './aa-sim.js';
+import { AASim, FOE, foeOf, GK, KIT, LV, RAIN, lured } from './aa-sim.js';
 export const ROLES = {
   msl: { n: '飛彈手', t: '鎖定敵機，發射飛彈', im: 'img/u_tk3.webp' },
   gun: { n: '快砲手', t: '用快砲打下來襲飛彈和無人機', im: 'img/u_gdf.webp' },
@@ -15,13 +15,40 @@ const TOT3 = [, [6, 1, 8], [8, 2, 10], [9, 3, 13]], TOT = (n, rd = 0) => { const
 };
 // 飛彈手能自己按方陣砲、放干擾彈之後，敵人的火力補多少：[初級, 中級, 高級] × [1, 2, 3 位真人]。用 tests/cotune.mjs 調到約 65、40、15% 勝
 export const CZ = {
-  'heli stg': [[2.19, 2.32, 1.74], [1.16, 1.55, 1.38], [.73, 1.38, 1.04]], 'heli ave': [[7.35, 9.26, 3.68], [3.28, 2.76, 2.76], [1.84, 2.19, 1.84]], 'heli tc2': [[12, 12, 12], [12, 6.18, 5.51], [2.76, 2.92, 2.61]],
-  'drone stg': [[1.55, 2.32, 1.84], [1.1, 1.74, 1.3], [1.04, 1.38, 1.38]], 'drone ave': [[2.19, 2.61, 1.95], [1.3, 1.46, 1.04], [1.04, 1.04, .87]], 'drone tc2': [[2.92, 2.76, 2.32], [1.46, 1.74, 1.16], [1.16, 1.16, .87]],
-  tk3: [[1.25, 1.19, 1.31], [.99, .9, .86], [.94, .62, .86]], pac3: [[1.14, 1.25, 1.37], [.94, .65, .82], [.94, .78, .82]], free: [[1.19, 1.19, 1.44], [.4, .75, .86], [.37, .31, .31]],
-  'free pac3u': [[1.25, 1.25, 1.19], [.75, .35, .31], [.34, .32, .31]], sm2u: [[1.31, 1.37, 1.66], [1.25, 1.04, 1.25], [2, 1.37, 1.44]], hq9s: [[1.31, 1.37, 1.66], [1.25, 1.04, 1.25], [2, 1.37, 1.44]], yj18s: [[1.14, .78, .82], [1.19, .82, .86], [1.82, 1.25, 1.09]],
-  hs2: [[1.04, 1.04, 1.19], [1.09, 1.04, .94], [.99, .75, .9]], sm2: [[1.37, 1.19, 2.4], [1.37, 1.09, 1.14], [1.8, 1.09, 1.31]],
+  'heli stg': [[1.2, 1.2, 1.2], [1, 1, 1], [0.8, 0.8, 0.8]], 'heli ave': [[1.2, 1.2, 1.2], [1, 1, 1], [0.8, 0.8, 0.8]], 'heli tc2': [[1.2, 1.2, 1.2], [1, 1, 1], [0.8, 0.8, 0.8]],
+  'drone stg': [[0.6, 0.6, 0.6], [1, 1, 1], [0.8, 0.8, 0.8]], 'drone ave': [[1.2, 1.2, 1.2], [1, 1, 1], [0.8, 0.8, 0.8]], 'drone tc2': [[1.2, 1.2, 1.2], [1, 1, 1], [0.8, 0.8, 0.8]],
+  tk3: [[0.6, 0.6, 0.6], [0.5, 0.5, 0.5], [0.4, 0.4, 0.4]], pac3: [[1.2, 1.2, 1.2], [0.5, 0.5, 0.5], [0.4, 0.4, 0.4]], free: [[0.6, 0.6, 0.6], [0.5, 0.5, 0.5], [0.4, 0.4, 0.4]],
+  'free pac3u': [[0.6, 0.6, 0.6], [1, 1, 1], [0.4, 0.4, 0.4]], sm2u: [[1.2, 1.2, 1.2], [0.5, 0.5, 0.5], [0.4, 0.4, 0.4]], hq9s: [[1.2, 1.2, 1.2], [0.5, 0.5, 0.5], [0.4, 0.4, 0.4]], yj18s: [[1.14, 0.78, 0.82], [1.19, 0.82, 0.86], [1.82, 1.25, 1.09]],
+  hs2: [[1.2, 1.2, 1.2], [1, 1, 1], [0.8, 0.8, 0.8]], sm2: [[1.2, 1.2, 1.2], [0.5, 0.5, 0.5], [0.4, 0.4, 0.4]],
   tuoS: [[1.31, 1.04, 0.78], [1.25, 0.99, 0.94], [1.91, 1.25, 0.99]], keeS: [[1.37, 1.14, 0.75], [1.25, 0.99, 0.82], [2.9, 1.37, 1.04]], kh6S: [[1.66, 1.19, 0.99], [1.82, 1.19, 1.04], [3.5, 1.31, 1.14]],
-  sm6u: [[1.09, 0.76, 0.71], [1.25, 0.9, 0.86], [1.8, 1.14, 1.04]], harp: [[1.74, 1.25, 1.09], [1.51, 1.14, 0.86], [2.41, 1.14, 0.82]], hms: [[1.31, 1.02, 0.92], [1.37, 0.9, 0.85], [1.55, 0.95, 0.9]], lt2: [[1.66, 1.74, 1.19], [1.04, 0.94, 0.71], [1.19, 1.09, 0.71]]
+  sm6u: [[1.09, 0.76, 0.71], [1.25, 0.9, 0.86], [1.8, 1.14, 1.04]], harp: [[1.74, 1.25, 1.09], [1.51, 1.14, 0.86], [2.41, 1.14, 0.82]], hms: [[1.31, 1.02, 0.92], [1.37, 0.9, 0.85], [1.55, 0.95, 0.9]], lt2: [[1.66, 1.74, 1.19], [1.04, 0.94, 0.71], [1.19, 1.09, 0.71]],
+  'free hq9b': [[0.6, 0.6, 0.6], [0.5, 0.5, 0.5], [0.4, 0.4, 0.4]],
+};
+// 聯合作戰：[要放多近才準, 一個人打時敵人多快, 兩個人, 三個人]，初級、中級、高級各一組。艦隊只用快慢。用 CTUNE=1 tests/cotune.mjs 調
+export const COR = {
+  'air hq9s': [[0.7, 1.8, 1.7, 1.67], [1.2, 2.12, 1.8, 1.86], [1.4, 2.12, 1.67, 1.73]],
+  'air hs2': [[1, 1.66, 1.45, 1.58], [1.2, 1.66, 1.37, 1.53], [1.4, 1.8, 1.58, 1.53]],
+  'air pac3': [[1, 1.8, 1.58, 1.64], [1.2, 1.66, 1.47, 1.5], [1.4, 1.8, 1.53, 1.56]],
+  'air sm2': [[0.7, 1.8, 1.7, 1.67], [1.2, 2.12, 1.8, 1.86], [1.4, 2.12, 1.67, 1.73]],
+  'air sm2u': [[0.7, 1.8, 1.7, 1.67], [1.2, 2.12, 1.8, 1.86], [1.4, 2.12, 1.67, 1.73]],
+  'air tk3': [[0.7, 1.95, 1.86, 2], [1.2, 1.95, 1.67, 1.83], [1.4, 1.8, 1.64, 1.58]],
+  'drone ave': [[0.7, 2.5, 2.62, 2.53], [1.2, 1.8, 1.9, 1.32], [1.1, 1.5, 1.93, 1.42]],
+  'drone stg': [[1, 2.5, 2.97, 2.97], [0.9, 1.29, 2.31, 1.67], [1.4, 1.41, 2.27, 2.35]],
+  'drone tc2': [[1, 2.5, 2.97, 2.57], [1.2, 2.12, 2, 1.67], [1.1, 1.8, 2.15, 1.56]],
+  'fleet harp': [[1, 1.16, 1.11, 1.06], [1, 1.26, 1.26, 1.33], [1, 1.37, 1.78, 2.02]],
+  'fleet hms': [[1, 1.18, 1.02, 1.09], [1, 1.31, 1.33, 1.37], [1, 1.54, 1.56, 1.78]],
+  'fleet keeS': [[1, 1.09, 1.11, 1.26], [1, 1.26, 1.16, 1.22], [1, 1.2, 1.24, 1.24]],
+  'fleet kh6S': [[1, 1.2, 1.18, 1.13], [1, 1.22, 1.22, 1.09], [1, 1.35, 1.46, 1.35]],
+  'fleet lt2': [[1, 1.51, 1.64, 1.69], [1, 2.02, 2.12, 2.27], [1, 2.09, 2.23, 2.38]],
+  'fleet sm6u': [[1, 1.18, 1.09, 1.06], [1, 1.11, 1.44, 1.18], [1, 1.11, 1.42, 1.26]],
+  'fleet tuoS': [[1, 1.18, 1.06, 1.09], [1, 1.2, 1.16, 1.18], [1, 1.24, 1.28, 1.35]],
+  'fleet yj18s': [[1, 1.09, 1.15, 1.07], [1, 1.13, 1.2, 1.09], [1, 1.09, 1.24, 1.26]],
+  'free hq9b': [[1, 2.12, 1.93, 1.86], [1.2, 1.8, 1.67, 1.53], [1.4, 1.8, 1.64, 1.42]],
+  'free pac3u': [[0.7, 1.95, 1.7, 1.64], [0.9, 1.41, 1.37, 1.28], [1.1, 1.66, 1.5, 1.47]],
+  'free tk3': [[1, 2.12, 1.93, 1.86], [1.2, 1.8, 1.67, 1.53], [1.4, 1.8, 1.64, 1.42]],
+  'heli ave': [[1, 2.5, 2.97, 2.92], [0.9, 2.5, 2.07, 2.07], [1.4, 2.12, 1.86, 1.67]],
+  'heli stg': [[1, 2.5, 2.15, 2.11], [0.9, 1.29, 1.09, 1.13], [1.1, 0.86, 1.15, 0.97]],
+  'heli tc2': [[0.7, 2.5, 2.97, 2.97], [0.9, 2.5, 2.72, 2.57], [1.4, 2.5, 2.67, 2.27]],
 };
 if (globalThis.process?.env?.CZ) Object.assign(CZ, JSON.parse(process.env.CZ));
 if (globalThis.process?.env?.MR) for (const [k, v] of Object.entries(JSON.parse(process.env.MR))) Object.assign(MORE[k], v);
@@ -60,8 +87,9 @@ export class CoopSim extends AASim {
   // 交回主線：多出來的敵人按比例折回原本的數量
   tale() { const m = this.m, T = this.n0, air = m.kind === 'air', n = air ? m.j16 + m.j20 : m.n, O = this.over || {}, C = this.core || this; if (m.kind === 'fleet') { const F = C.foes.filter(e => e.F.ship && e.vi < m.v.length), left = F.filter(e => e.hp > 0).length; return { kills: F.length - left, j16: 0, j20: 0, leak: 0, left, used: Math.min(this.used, m.ammo), win: !!O.win, ships: F.map(e => [e.vi, e.hp]), ashore: F.filter(e => e.gone).map(e => e.vi) }; } if (air) { const k = Math.min(n, this.kills.j16 + this.kills.j20); return { kills: k, j16: this.kills.j16, j20: this.kills.j20, left: n - k, leak: 0, used: Math.min(this.used, m.ammo), win: !!O.win }; } const lk = this.leak, lf = O.why === 'clear' ? 0 : C.left, gone = Math.min(n, Math.ceil((lk + lf) * n / T)), leak = Math.min(gone, Math.round(lk * n / T)); return { kills: n - gone, j16: 0, j20: 0, leak, left: gone - leak, used: Math.min(this.used, m.ammo), win: !!O.win }; }
   // 敵彈一次來幾枚、多痛、隔多久：照武器、人數、難度補強
-  mend() { const li = Math.max(0, ['easy', 'mid', 'hard'].indexOf(this.lv)), F = this.kind === 'fleet', V = (F ? SALVO : VOLLEY)[this.lv] || SALVO.mid, z = (!this.m && CZ[`free ${this.w}`] || CZ[!this.m ? 'free' : this.w] || CZ[F ? 'harp' : this.K.sea ? 'hs2' : 'tk3'])?.[li]?.[this.n - 1] ?? 1, r = Math.sqrt(z); this.L = { ...this.L, sv: V.sv + (this.K.sea && !F ? 1 : 0), inb: Math.max(this.L.inb, V.inb) + this.n - 1 + (this.K.sea && !F ? 2 : 0), dmg: this.L.dmg * z, sk: this.L.sk * Math.max(.7, Math.min(1.25, 1 / r)), hk: this.L.hk * Math.max(.8, Math.min(1.15, 1 / r)) }; if (F) this.gap /= r; else if (this.m) { /* 戰略地圖的架數跟著難度：架數少，每一架更難打；架數多，每一架好打一點 */ const q = (this.m.j16 + this.m.j20 - this.rd - (this.rd >> 1)) / 7; this.L.hk *= clamp(q ** 1.2, .55, 1.5); this.L.dmg *= clamp(q ** -1.2, .6, 1.8); } }
+  mend() { const li = Math.max(0, ['easy', 'mid', 'hard'].indexOf(this.lv)), F = this.kind === 'fleet', z = (!this.m && CZ[`free ${this.w}`] || CZ[!this.m ? 'free' : this.w] || CZ[F ? 'harp' : this.K.sea ? 'hs2' : 'tk3'])?.[li]?.[this.n - 1] ?? 1, r = Math.sqrt(z); this.L = { ...this.L, dmg: this.L.dmg * z, sk: this.L.sk * Math.max(.7, Math.min(1.25, 1 / r)), hk: this.L.hk * Math.max(.8, Math.min(1.15, 1 / r)) }; if (F) this.gap /= r; else if (this.m) { /* 戰略地圖的架數跟著難度：架數少，每一架更難打；架數多，每一架好打一點 */ const q = (this.m.j16 + this.m.j20 - this.rd - (this.rd >> 1)) / 7; this.L.hk *= clamp(q ** 1.2, .55, 1.5); this.L.dmg *= clamp(q ** -1.2, .6, 1.8); } }
   posts() {
+    /* 人多，來襲飛彈多一點、密一點 */ const Q = RAIN[this.lv] || RAIN.mid; this.mx = Q.mx + this.n - 1; this.sep = Q.sep / (1 + .35 * (this.n - 1)); const cr = this.P && COR[!this.m ? `free ${this.w}` : `${this.kind} ${this.w}`]?.[this.li], sp = cr && (cr[this.n] ?? cr[1]); if (cr) { this.cn = cr[0]; this.P = this.kind === 'fleet' ? { ...this.P, sh: this.P.sh.map(x => x / sp), st: this.P.st.map(x => x / sp) } : { ...this.P, v: this.P.v.map(x => x * sp) }; }
     if (this.kind === 'fleet' || this.kind === 'air') this.mend(); /* 人多，敵人來得密一點 */ if (this.P) { this.P = { ...this.P, ps: [1, 1, 1] }; this.gk = 1 / (1 + (this.mixed ? .7 : .3) * (this.n - 1)); if (!this.mixed && this.kind !== 'fleet') { /* 直升機、無人機：難度調在快砲、命中率和來的間隔 */ const z = this.gz0 = CZ[`${this.kind} ${this.w}`]?.[this.li]?.[this.n - 1] ?? 1; this.L = { ...this.L, hk: this.L.hk * clamp(z ** -.35, .6, 1.3), ...(this.P.dmg && { dmg: this.P.dmg[this.li] * [1, 1.15, 1.2, 1.25][this.n] }) }; this.gk *= clamp(z ** -.3, .55, 1.3); this.fs *= clamp(z ** .15, .9, 1.4); } this.waves(); }
     this.seat = { msl: 0, gun: 0, cmd: 0 }; this.mg = 0; this.gt = 0; this.gh = 0; this.goff = false; this.mk = { a: 0, g: 0 }; this.jam = 0; this.ac = { jam: 0, fix: 0, sup: 0 }; this.st = { msl: 0, gun: 0, cmd: 0 }; this.b = { m: 1, c: 3, k: 0 };
   }
@@ -94,14 +122,14 @@ export class CoopSim extends AASim {
   }
   step(dt) {
     if (this.over) { if (this.P) this.coast(dt); return; } this.t += dt; if (this.P) this.flow(dt); this.cd = Math.max(0, this.cd - dt); this.tick(dt); this.jam = Math.max(0, this.jam - dt); for (const k in this.ac) this.ac[k] = Math.max(0, this.ac[k] - dt);
-    for (const e of this.down) if (e.F.ship) this.sail(e, dt); for (const e of this.foes) if (this.live(e)) this[e.k === 'drone' ? 'drone' : e.F.heli ? 'heli' : e.F.ship ? 'ship' : 'jet'](e, dt); for (const m of this.inb) if (this.live(m)) this.missile(m, dt); this.inb = this.inb.filter(m => m.hp > 0 && !m.gone);
+    for (const e of this.down) if (e.F.ship) this.sail(e, dt); for (const e of this.foes) if (this.live(e)) this[e.k === 'drone' ? 'drone' : e.F.heli ? 'heli' : e.F.ship ? 'ship' : 'jet'](e, dt); this.queue(); for (const m of this.inb) if (this.live(m)) this.missile(m, dt); this.inb = this.inb.filter(m => m.hp > 0 && !m.gone);
     this.bots(dt); const T = this.U(this.tgt); this.lock(T, dt); for (const s of this.shots) this.shot(s, dt); this.shots = this.shots.filter(s => !s.gone); this.guns(dt);
     if (this.hp <= 0) this.end('dead'); else if (this.P && this.leak > this.slack) this.end('leak'); else if (this.mixed && this.kills.n >= this.need || (this.kind === 'fleet' ? !this.todo : !this.left)) this.end('clear'); else if (this.t >= this.dur || this.kind === 'fleet' && !this.ammo && !this.rs && !this.shots.length) this.end('time');
   }
   lock(T, dt) { if (!T) this.lk = 0; else if (len(T) < this.K.range * (T.F.see || 1) && !this.off) this.lk = Math.min(1, this.lk + dt / this.K.lock / (T.k === 'j20' ? 1.35 : 1) * (T.id === this.mk.a ? 1.5 : 1) * this.lq); else this.lk = Math.max(0, this.lk - dt); }
   // 快砲：打快砲手瞄的那一個；真人瞄得準比電腦有效
   guns(dt) {
-    this.aim = null; if (this.hot) { this.heat -= dt * .42; if (this.heat <= .25) this.hot = 0; } this.ag = !!this.gh; if (this.ag && !this.hot) { this.heat += dt * .26; if (this.heat >= 1) { this.hot = 1; this.ev.push({ t: 'hot' }); } const L = this.U(this.gt); if (L && !this.goff && len(L) < GR) { this.aim = L; L.gt = (L.gt || 0) + dt; const H = this.seat.gun || this.mg, p = (L.F.msl ? H ? GK.msl : .85 : L.k === 'drone' ? .9 : L.F.heli ? .42 : .3) * (1.25 - len(L) / GR * .6) * (L.id === this.mk.g ? 1.3 : 1) * (H ? 1 : this.bot) / (L.F.msl ? 1 : this.gz0 || 1); if (this.rnd() < 1 - Math.exp(-p * dt)) this.kill(L, 'gun'); } } else if (!this.hot) this.heat = Math.max(0, this.heat - dt * .3);
+    this.aim = null; if (this.hot) { this.heat -= dt * .42; if (this.heat <= .25) this.hot = 0; } this.ag = !!this.gh; if (this.ag && !this.hot) { this.heat += dt * .26; if (this.heat >= 1) { this.hot = 1; this.ev.push({ t: 'hot' }); } const L = this.U(this.gt); if (L && !this.goff && len(L) < GR) { this.aim = L; L.gt = (L.gt || 0) + dt; const H = this.seat.gun || this.mg, p = (L.F.msl ? H ? GK.msl : .85 : L.k === 'drone' ? .9 : L.F.heli ? .42 : .3) * (1.25 - len(L) / GR * .6) * (L.id === this.mk.g ? 1.3 : 1) * (H ? 1 : this.bot) / (L.F.msl ? 1 : this.gz0 || 1); if (L.F.msl ? this.chew(L, p * dt) : this.rnd() < 1 - Math.exp(-p * dt)) this.kill(L, 'gun'); } } else if (!this.hot) this.heat = Math.max(0, this.heat - dt * .3);
   }
   end(why) { this.over = { why, win: this.mixed ? why === 'clear' : this.kind === 'fleet' ? why !== 'dead' && why !== 'quit' && this.sm >= this.m0 - this.slack : why !== 'dead' && why !== 'quit' && this.leak + (why === 'clear' ? 0 : this.left) <= this.allow }; this.ev.push({ t: 'over' }); }
   /* ---------- 傳給隊友的資料 ---------- */

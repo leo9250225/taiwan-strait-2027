@@ -80,7 +80,7 @@ class Shield extends Blue {
 
 /* 指揮中心派出的空戰：架數、彈藥、敵機都由地圖帶入，結果再帶回去 */
 class Sortie extends Blue {
-  start() { const q = this.q = this.m.q; this.need = q.need; this.ch = q.sam; this.usedSam = this.usedNav = this.lost = this.kills = this.end_ = 0; this.nav = q.nav; this.nc = 5; this.ty = [...q.types]; this.vs = Array.from({ length: q.ships }, (_, i) => { const o = this.add(FL.UNITS[this.us ? i ? 'mccampbell' : 'shoup' : 'tuo619'].build()); o.position.set(-500 + i * 900, 0, -1500 - i * 500); this.x.wake(o, 60, 330, -60); return o; }); }
+  start() { const q = this.q = this.m.q; this.need = q.need; this.ch = q.sam; this.usedSam = this.usedNav = this.lost = this.kills = this.end_ = 0; this.nav = q.nav; this.nc = 5; this.ty = [...q.types]; this.vs = Array.from({ length: q.ships }, (_, i) => { const o = this.add(FL.UNITS[this.us ? i ? 'mccampbell' : 'shoup' : this.m.side === 'CN' ? 'r055' : 'tuo619'].build()); o.position.set(-500 + i * 900, 0, -1500 - i * 500); this.x.wake(o, 60, 330, -60); return o; }); }
   type() { return this.ty.shift(); }
   killed(e) { if (e.k === 'f') this.kills++; }
   get left() { return this.q.jets - this.lost; }
@@ -97,7 +97,7 @@ class Sortie extends Blue {
   hoursRow() { return null; } arrive() { }
   update(dt) { super.update(dt); if (this.done && (this.end_ += dt) > 3.2 && !this.out) { this.out = 1; this.x.finish(true); } }
   rows() { return [['敵機', `${Math.max(0, this.need - this.kills)} 架`], ['我方 ' + this.q.tx.jet, `${this.left} 架`, this.left < 2], ...(this.vs.length ? [[this.q.tx.nav, this.nav + ' 枚']] : [])]; }
-  won() { if (!this.done) { this.done = 1; this.x.G().won = 1; this.x.G().emCd = 999; this.x.banner('紅軍機群撤退', true); this.x.tip('', 0); } return false; }
+  won() { if (!this.done) { this.done = 1; this.x.G().won = 1; this.x.G().emCd = 999; this.x.banner(this.m.side === 'CN' ? '國軍機群撤退' : '紅軍機群撤退', true); this.x.tip('', 0); } return false; }
   result() { return { lost: this.lost, kills: this.kills, sam: this.usedSam, nav: this.usedNav }; }
 }
 

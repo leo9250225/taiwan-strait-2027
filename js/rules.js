@@ -4,7 +4,7 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 31, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const VER = 32, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
 // 地對空守的地方：選哪一方就守那一方的。美軍守沖繩的基地，紅軍守福建的軍用機場
 export const PLACES = { TW: { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, US: { kadena: '嘉手納基地', naha: '那霸機場' }, CN: { longtian: '龍田機場', huian: '惠安機場', zhangzhou: '漳州機場' } }, PLACE = { ...PLACES.TW, ...PLACES.US, ...PLACES.CN };
 // 地對空用的飛彈
@@ -37,7 +37,7 @@ export const more = (m, rd) => !m || !rd ? m : m.kind === 'fleet' ? { ...m, v: [
 export const fieldCfg = (bt, lv, p, map, up = { rd: 0 }) => bt === 'all' ? { mode: 'DUEL_ONLY', joint: p || { map: map || 'west', up }, lv } : p?.k === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: { BLUE: ['f16v', 'fa18e', 'f16v'], RED: ['j16', 'j16', 'j16'] }, wing: WING, n: { BLUE: p.b, RED: p.r }, time: 120 } } : p ? { mode: 'DUEL_ONLY', arm: true, raid: p.r, nd: p.nd || 0, tanks: { m1a2t: Math.min(3, 1 + p.b), cm34: Math.min(2, Math.ceil(p.b / 2)) } } : bt === 'air' ? { mode: 'DUEL_ONLY', lv, h: () => 0, team: { jets: jetsOf(up.nat), wing: WING, n: { BLUE: PLANES + (up.f === 'BLUE' ? up.rd : 0), RED: PLANES + (up.f === 'RED' ? up.rd : 0) }, time: 240 + up.rd * 15 } } : { mode: 'DUEL_ONLY', arm: true, up, ...(up.nat === 'US' ? { own: 'US', map: 'oki' } : { own: 'TW' }) };
 export const seatsOf = (bt, map) => bt === 'tri' ? T3 : bt === 'street' ? SK : bt === 'all' ? Object.hasOwn(JMAP, map) && map !== 'west' ? T10 : T8 : isVs(bt) ? T6 : RK, free = L => Object.fromEntries(L.map(r => [r, '']));
 // 巷戰可以選的地方；主線帶進來的還有上岸人數、幾點
-// 選哪一方就打那一方的：台灣守自己的城市，美軍守沖繩，紅軍佔住台灣的路口、擋國軍反攻
+// 選哪一方就打那一方的：台灣守自己的城市，美軍守沖繩，紅軍占住台灣的路口、擋國軍反攻
 export const TOWNS = { TW: ['raohe', 'dadao', 'tyst', 'typz', 'tyap'], US: ['nahast', 'nahalane'], CN: ['cn_tyst', 'cn_tyap', 'cn_raohe', 'cn_dadao'] };
 // 守住一個地方，下一場換下一個
 export const nextTown = k => { const L = Object.values(TOWNS).find(q => q.includes(k)) || TOWNS.TW; return L[(L.indexOf(k) + 1) % L.length]; };

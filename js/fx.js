@@ -46,11 +46,12 @@ export class Particles {
     }
     P.length = k; this.g.instanceCount = k; this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
   }
-  boom(v, s = 1, water = false) {
+  // sm：黑煙多濃、留多久（自己的陣地被打中時要淡，才看得到天上的飛彈）
+  boom(v, s = 1, water = false, sm = 1) {
     const R = (k = 1) => (Math.random() - .5) * 2 * k, { x, y, z } = v;
     this.add(x, y, z, 0, 0, 0, .28, 30 * s, 95 * s, 9, 6, 3, 1, 1);
     for (let i = 0; i < 16; i++) this.add(x + R(4 * s), y + R(4 * s), z + R(4 * s), R(34 * s), R(30 * s) + 9, R(34 * s), .5 + Math.random() * .7, 8 * s, 30 * s, 4.5, 1.5 + Math.random(), .28, .9, .75, 2.4);
-    for (let i = 0; i < 16; i++) { const c = .05 + Math.random() * .07; this.add(x + R(6 * s), y + R(5 * s), z + R(6 * s), R(22 * s), 8 + R(16 * s), R(22 * s), 2 + Math.random() * 2.6, 12 * s, 52 * s, c, c, c * 1.05, .75, 0, 1.3, -3); }
+    for (let i = 0; i < 16 * sm; i++) { const c = .05 + Math.random() * .07; this.add(x + R(6 * s), y + R(5 * s), z + R(6 * s), R(22 * s), 8 + R(16 * s), R(22 * s), (2 + Math.random() * 2.6) * (.4 + .6 * sm), 12 * s, 52 * s, c, c, c * 1.05, .35 + .4 * sm, 0, 1.3, -3); }
     for (let i = 0; i < 18; i++) this.add(x, y, z, R(130 * s), R(110 * s) + 30, R(130 * s), .8 + Math.random(), 3 * s, 1, 7, 3.2, .8, 1, 1, .8, 50);
     if (water) this.splash(v, s * 1.4);
   }

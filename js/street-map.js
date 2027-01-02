@@ -246,9 +246,9 @@ export const CITY = { dadao: { n: '大稻埕', line: [['plaza'], ['gate'], ['dik
   // 平鎮：桃園的另一區，離火車站遠，不相連。前面的大路失守，退到樓頂
   typz: { n: '桃園平鎮', line: [['tyhpk', 'tyhav', 'tyhpg'], ['tyhos', 'tyhob'], ['tyhot', 'tyhop', 'tyhog']], own: ['twr'], img: 'img/ty_hpk.webp', ez: EZ.typz, dm: DM.typz, tl: TL.typz, al: ['敵軍沿大路推進到平鎮', '請留在屋內，遠離窗戶，不要上街。', '「醫院裡還有病患和民眾！守住前面這條路！」'], run: '往海邊撤退' } };
 
-// 紅軍這一邊：先遣部隊已經佔住路口，要守到後續部隊上來，對手是反攻的國軍。防線倒過來排，失守就往登陸的方向退。平鎮有醫院，紅軍這邊不打
+// 紅軍這一邊：先遣部隊已經占住路口，要守到後續部隊上來，對手是反攻的國軍。防線倒過來排，失守就往登陸的方向退。平鎮有醫院，紅軍這邊不打
 const RL = { dadao: [['road', 'ddapt'], ['dike', 'lane'], ['gate']], raohe: [['rhsta'], ['rhbd', 'rhbx'], ['rhtem'], ['rhg', 'rhx'], ['raohe', 'rhin'], ['rhfy']], tyap: [['aphall'], ['apdep'], ['apmrt']], tyst: [['tysta'], ['tyold', 'tyroof', 'tywc', 'tyshop'], ['tyjmw', 'tyjy', 'tyjmn'], ['tyyp', 'tyjp'], ['tybr']] };
-const RA = { dadao: ['先遣部隊佔住大稻埕路口', '國軍正在集結，準備反攻。', '「守住這個路口，等後面的部隊上來！」'], raohe: ['先遣部隊推進到松山車站', '國軍正在集結，準備反攻。', '「站穩了！後續部隊還在過河！」'], tyap: ['先遣部隊佔住出境大廳', '國軍正往航廈反攻。', '「守住大廳，運輸機才降得下來！」'], tyst: ['先遣部隊佔住火車站', '國軍從市區反攻過來。', '「車站不能丟！等後面的裝甲車！」'] };
+const RA = { dadao: ['先遣部隊占住大稻埕路口', '國軍正在集結，準備反攻。', '「守住這個路口，等後面的部隊上來！」'], raohe: ['先遣部隊推進到松山車站', '國軍正在集結，準備反攻。', '「站穩了！後續部隊還在過河！」'], tyap: ['先遣部隊占住出境大廳', '國軍正往航廈反攻。', '「守住大廳，運輸機才降得下來！」'], tyst: ['先遣部隊占住火車站', '國軍從市區反攻過來。', '「車站不能丟！等後面的裝甲車！」'] };
 export const REDC = Object.fromEntries(Object.keys(RL).map(k => ['cn_' + k, k]));
 for (const [r, k] of Object.entries(REDC)) { const C = CITY[k]; CITY[r] = { ...C, of: k, line: RL[k], own: ['cno'], foe: 'twf', al: RA[k], run: '撤回市區', ...(C.duo && { duo: 3 }) }; }
 
