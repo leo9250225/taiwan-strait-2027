@@ -3,7 +3,7 @@ import { pill } from './guide.js';
 import { dock, bindDock } from './dock.js';
 import { POSTN, TRI_POST } from './joint.js';
 import { T3, ZK, ZONE, SIDE3, LK, TURNS, WIN, canGo, campOf } from './tri.js';
-const MAP = { src: 'img/map_east.webp', x: 123.65, y1: 32.9, w: 3220, h: 2360, k: 200 }, BOX = [118.1, 128.7, 21.55, 26.75], $ = i => document.getElementById(i), px = lon => (lon - MAP.x) * .91 * MAP.k + MAP.w / 2, py = lat => (MAP.y1 - lat) * MAP.k, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sn = U => U.s || U.n;
+const MAP = { src: 'img/map_us.webp', x: 124.7489, y1: 37.4, w: 3620, h: 3260, k: 200 }, BOX = [118.1, 128.7, 21.55, 26.75], $ = i => document.getElementById(i), px = lon => (lon - MAP.x) * .91 * MAP.k + MAP.w / 2, py = lat => (MAP.y1 - lat) * MAP.k, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sn = U => U.s || U.n;
 export class TriUI {
   constructor(co) {
     this.co = co; const e = this.e = document.createElement('section'); e.id = 'tri'; e.hidden = true; e.setAttribute('aria-label', '三方戰略');

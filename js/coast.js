@@ -72,5 +72,5 @@ function okinawa(g, h, touch) {
   for (let i = 0; i < (touch ? 90 : 190); i++) { const a = R() * PI * 2, d = Math.sqrt(R()), x = -1240 + Math.cos(a) * d * 250, z = 330 + Math.sin(a) * d * 100; LF.push(bush(4 + R() * 3.4, ['#35502a', '#2f4a27', '#41602f'][i % 3], at(x, h(x, z) + 1 + (1 - d) * 7, z))); }
   for (let i = 0; i < 26; i++) { const s = i % 3 ? 1 : -1, x = s * (950 + R() * 700), z = 258 + R() * 12; Q.push(...palm(x, h(x, z), z, .8 + R() * .5, R() * 6)); } put(g, LF, skin('leaf')); put(g, Q);
 }
-export { strip, road, street };
+export { strip, road, street, blocks, palm };
 export function coast(mp, h, touch) { const g = new THREE.Group(); (mp === 'oki' ? okinawa : hualien)(g, h, touch); return g; }

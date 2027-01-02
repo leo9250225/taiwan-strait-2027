@@ -11,7 +11,13 @@ export const AID = {
 };
 // 美軍到達順序：衛星情報、潛艦、日本基地戰機、航艦。航艦就是守到最後的那支船團
 export const ARRIVE = [['intel', '衛星情報'], ['sub', '潛艦'], ['jets', '基地戰機'], ['cv', '航艦']];
+// 太平島：離高雄約 1,600 公里，相對安全，當後方據點。每 4 回合能幫一次忙；效果是遊戲設定
+export const TAIP = { rec: { n: '派機偵察', d: '下一支敵艦隊少 1 艘', go: '派機偵察', img: 'img/u_p3c.webp' }, sup: { n: '後方補給', d: '補給 +1', go: '送出補給', img: 'img/u_patrol.webp' } }, TPN = 4;
 export const AidMix = {
+  tpWhy() { const s = this.s, n = (s.tp || 0) - s.turn; return n > 0 ? `再 ${n} 回合才能再用` : s.phase !== 'plan' ? '交戰結束後再用' : ''; },
+  tpBest() { return this.s.supply < 3 ? 'sup' : 'rec'; },
+  tpUse(k) { const s = this.s; if (!TAIP[k] || this.tpWhy()) return false; s.tp = s.turn + TPN; if (k === 'sup') s.supply = Math.min(9, s.supply + 1); else s.tpr = 1; return true; },
+  tpCut(e) { const i = e.v.findIndex(v => v.t === 'e'); if (i >= 0 && e.v.length > 2) e.v.splice(i, 1); e.tpn = 1; },
   aidInit() { this.s.aid ??= { done: {}, fail: {}, q: [], at: -1, sub: 0 }; },
   // 打得越久、談成越多，盟友越願意；空運要有制空權才進得來
   aidOdds(k) { const s = this.s, a = s.aid, A = AID[k]; let p = A.p + Math.min(25, s.turn + Object.keys(a.done).length * 3 + (a.fail[k] || 0) * 4); if (k === 'air') p += Math.min(10, (this.air - 60) * .9); if (this.has('ask')) p += 20; if (k === 'jets' && this.s.doc === 'shield' && !this.apLost()) p += 15; p -= this.raidOff(k); return Math.round(Math.min(95, Math.max(5, p))); },
@@ -30,6 +36,6 @@ export const AidMix = {
   },
   // 每回合結束：貨到了就入庫，制裁持續生效
   aidTick() { const s = this.s, a = s.aid; if (!a) return; a.q = a.q.filter(q => { if (q.t > s.turn) return true; this.aidIn(q.k); return false; }); if (a.done.sanc) s.red.f = Math.max(0, s.red.f - 2); },
-  aidFleet(e) { const a = this.s.aid; if (!a?.sub) return; a.sub = 0; this.aidCut(e); },
+  aidFleet(e) { const a = this.s.aid; if (this.s.tpr) { this.s.tpr = 0; this.tpCut(e); } if (!a?.sub) return; a.sub = 0; this.aidCut(e); },
   aidCut(e) { let n = 0; e.usl = 0; for (const t of ['l', 'e']) { const i = e.v.findIndex(v => v.t === t); if (i >= 0 && e.v.length > 2) { e.v.splice(i, 1); n++; if (t === 'l') e.usl = 1; } } e.usn = n; }
 };

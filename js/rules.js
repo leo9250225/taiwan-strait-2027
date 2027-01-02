@@ -4,9 +4,9 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 32, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+export const VER = 33, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
 // 地對空守的地方：選哪一方就守那一方的。美軍守沖繩的基地，紅軍守福建的軍用機場
-export const PLACES = { TW: { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, US: { kadena: '嘉手納基地', naha: '那霸機場' }, CN: { longtian: '龍田機場', huian: '惠安機場', zhangzhou: '漳州機場' } }, PLACE = { ...PLACES.TW, ...PLACES.US, ...PLACES.CN };
+export const PLACES = { TW: { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, US: { kadena: '嘉手納基地', naha: '那霸機場', iwakuni: '岩國基地', osan: '烏山基地' }, CN: { longtian: '龍田機場', huian: '惠安機場', zhangzhou: '漳州機場' } }, PLACE = { ...PLACES.TW, ...PLACES.US, ...PLACES.CN };
 // 地對空用的飛彈
 export const LANDW = { TW: 'tk3', US: 'pac3u', CN: 'hq9b' };
 // 自由開房可以選的戰鬥

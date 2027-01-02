@@ -1,8 +1,8 @@
 // 真實公里數的顯示。戰場為了好玩縮得比較小，畫面上一律換算成真實距離
 // REAL：每款武器的射程（公里），lo~k 是不同型號，guess 是查不到、推測的；near 是真的要等敵人靠近的短程武器
 export const REAL = {
-  tk3: { k: 200 }, tk2: { k: 150 }, pac3: { k: 30 }, sm2: { k: 170, lo: 74 }, hs2: { k: 30 }, tc2: { k: 15 }, stg: { k: 4.8, near: 1 }, ave: { k: 4.8, near: 1 }, gun: { k: 4, near: 1 },
-  tuoS: { k: 400, lo: 160 }, hf3: { k: 400 }, hf2: { k: 250, lo: 160 }, kh6S: { k: 250, lo: 160 }, keeS: { k: 148 }, harp: { k: 148 }, hms: { k: 70 }, atac: { k: 300 }, lt2: { k: 45 }, jf1: { k: 10, guess: 1 }, ch: { k: 1000, guess: 1 }, kq: { k: 100, guess: 1 }, pac3u: { k: 30 }, sm2u: { k: 170, lo: 74 }, sm6u: { k: 240 }, hq9b: { k: 200 }, hq9s: { k: 200 }, yj18s: { k: 540, lo: 220, guess: 1 }, m1: { k: 4, lo: 3, near: 1 }, m60: { k: 3, lo: 2, near: 1 }, cm: { k: 3, lo: 2, near: 1 }
+  tk3: { k: 200 }, tk2: { k: 150 }, pac3: { k: 30 }, sm2: { k: 170, lo: 74 }, hs2: { k: 30 }, tc2: { k: 15 }, stg: { k: 4.8, near: 1 }, stgu: { k: 4.8, near: 1 }, ave: { k: 4.8, near: 1 }, gun: { k: 4, near: 1 },
+  tuoS: { k: 400, lo: 160 }, hf3: { k: 400 }, hf2: { k: 250, lo: 160 }, kh6S: { k: 250, lo: 160 }, keeS: { k: 148 }, harp: { k: 148 }, hms: { k: 70 }, hmsu: { k: 70 }, atac: { k: 300 }, lt2: { k: 45 }, jf1: { k: 10, guess: 1 }, ch: { k: 1000, guess: 1 }, kq: { k: 100, guess: 1 }, pac3u: { k: 30 }, sm2u: { k: 170, lo: 74 }, sm6u: { k: 240 }, hq9b: { k: 200 }, hq9s: { k: 200 }, yj18s: { k: 540, lo: 220, guess: 1 }, m1: { k: 4, lo: 3, near: 1 }, m60: { k: 3, lo: 2, near: 1 }, cm: { k: 3, lo: 2, near: 1 }
 };
 export const reach = w => { const r = REAL[w]; return r ? `${r.guess ? '推測 ' : ''}${r.lo ? r.lo + '～' : ''}${r.k} 公里` : ''; };
 // 查不到公開數字的空對空飛彈用推測值

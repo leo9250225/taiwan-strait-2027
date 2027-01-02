@@ -108,7 +108,7 @@ export const Hog = {
   // 登陸艦隊的編組：l 登陸艦、e 護衛艦
   evShips(e) { const [l, x] = e.m, lv = this.s.lv, n = lvN(l + x, lv), L = Math.min(n - 1, lvN(l, lv)); e.v = [...Array(L).fill('l'), ...Array(n - L).fill('e')].map(t => ({ t, hp: 2 })); this.redLim(e); },
   // 難度換了，還沒開打的事件重算數量
-  evFit(e) { if (e.m == null) return; if (e.k === 'fleet') { this.evShips(e); if (e.usn) this.aidCut(e); e.n0 = e.v.length; } else if (e.n !== undefined) { e.n0 = e.n = lvN(e.m, this.s.lv); this.redLim(e); } },
+  evFit(e) { if (e.m == null) return; if (e.k === 'fleet') { this.evShips(e); if (e.usn) this.aidCut(e); if (e.tpn) this.tpCut(e); e.n0 = e.v.length; } else if (e.n !== undefined) { e.n0 = e.n = lvN(e.m, this.s.lv); this.redLim(e); } },
   // 漁船：scan 無人機靠近看、board 海巡登檢、jam 干擾通訊、hit 無人機攻擊。st：1 已放行、2 已逼退、3 失去作用、4 遭擊中
   fish(a, ids = []) {
     const s = this.s, e = s.ev; if (e?.k !== 'fish') return null; const L = ids.map(i => e.b[i]).filter(b => b && !b.st), o = { a, n: L.length, ok: 0, civ: 0 };

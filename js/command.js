@@ -13,11 +13,11 @@ import { HC } from './street-sim.js';
 import { CITY } from './street-map.js';
 import { fold, bindFold } from './fold.js';
 import { OkiUI } from './oki.js';
-import { FrontUI, SITES } from './front.js';
+import { FrontUI, SITES, asks } from './front.js';
 import { MEDIA, MEDIA_US, MEDIA_CN, backdrop, cut, loading, preload } from './media.js';
 import { endCard } from './endcard.js';
 import { AtkUI, TAKE } from './cnline.js';
-const $ = i => document.getElementById(i), MAP = { TW: { src: 'img/map_tw.webp', x: 120.3, y1: 26.7, w: 2560, h: 1440, k: 1440 / 5.6 }, US: { src: 'img/map_east.webp', x: 123.65, y1: 32.9, w: 3220, h: 2360, k: 200 } }, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), two = n => String(n).padStart(2, '0'), ease = t => t * t * (3 - 2 * t);
+const $ = i => document.getElementById(i), MAP = { TW: { src: 'img/map_tw.webp', x: 120.3, y1: 26.7, w: 2560, h: 1440, k: 1440 / 5.6 }, US: { src: 'img/map_us.webp', x: 124.7489, y1: 37.4, w: 3620, h: 3260, k: 200 } }, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), two = n => String(n).padStart(2, '0'), ease = t => t * t * (3 - 2 * t);
 MAP.CN = MAP.TW; const tone = c => c >= 55 ? '#6fd0ff' : c >= 30 ? '#ffc65a' : '#ff6a4d', J = i => Object.assign(new Image(), { src: i }), COAST = { x: 120.3, y: 24.1 };
 // 各陣營的畫面、文字與地圖取景；wall 是牆面螢幕離畫面中心的比例
 const SKIN = {
@@ -55,7 +55,7 @@ this.setSide('TW');
   setSide(side) {
     $('cmd').dataset.side = side;
     this.side = side; this.C = SIDES[side]; this.K = SKIN[side]; this.Z = this.C.zones; this.U = this.C.units; this.S = 0; { const m = this.MP = MAP[side] || MAP.TW, w = $('cmw'), i = w.querySelector('img'); w.style.width = m.w + 'px'; w.style.height = m.h + 'px'; if (!i.src.endsWith(m.src)) i.src = m.src; } this.red.src = { US: 'img/j_j15t.webp', CN: 'img/j_f16v.webp' }[side] || 'img/j_j20.webp';
-    $('cmars').hidden = !this.C.hog && !this.C.atk; $('cmaid').hidden = !this.C.hog; this.ars = 0; this.ck = ''; $('cmt').innerHTML = Object.entries(this.Z).map(([k, z]) => `<button class="cz" data-z="${k}"><b>${z.n}</b><span></span></button>`).join('') + Object.entries(this.U).map(([k, u]) => `<button class="cu${u.sea ? ' sea' : ''}" data-u="${k}" aria-label="${u.n}"><img src="${u.img}" alt="" draggable="false"><b></b></button>`).join('') + (this.C.frAt ? this.frPins() : ''); this.fpb = [...$('cmt').querySelectorAll('.fp')];
+    $('cmars').hidden = !this.C.hog && !this.C.atk; $('cmaid').hidden = !this.C.hog; this.ars = 0; this.ck = ''; $('cmt').innerHTML = Object.entries(this.Z).map(([k, z]) => `<button class="cz" data-z="${k}"><b>${z.n}</b><span></span></button>`).join('') + Object.entries(this.U).map(([k, u]) => `<button class="cu${u.sea ? ' sea' : ''}" data-u="${k}" aria-label="${u.n}"><img src="${u.img}" alt="" draggable="false"><b></b></button>`).join('') + (this.C.frAt || this.C.usAt ? this.frPins() : '') + (this.C.hog ? '<button class="tpp" id="cmtp" data-a="tp" hidden><b>▼ 太平島</b><small></small></button>' : ''); this.fpb = [...$('cmt').querySelectorAll('.fp')];
     this.zb = Object.fromEntries([...$('cmt').querySelectorAll('.cz')].map(b => [b.dataset.z, b])); this.ub = Object.fromEntries([...$('cmt').querySelectorAll('.cu')].map(b => [b.dataset.u, b]));
   }
   goT() { const p = this.foc, s = this.war.s, L = Object.entries(s.units).filter(([k, u]) => !this.U[k].sea && u.n > 0 && s.plan.some(p => (u.to || u.at) === p.z)); return L.length > 2 ? `${L.length} 支機隊出動` : L.length ? `${L.map(([k]) => this.U[k].n).join('、')} 出動` : '推進 6 小時'; }
@@ -74,7 +74,8 @@ this.setSide('TW');
   save() { this.o.store.set(saveKey(this.side), this.war.s); }
   /* ---------- 地圖座標 ---------- */
   // 最小縮放：地圖要蓋滿看得到的部分，被視窗蓋住的不算
-  floor() { const M = this.MP; this.min = Math.max(this.W / (M.w / M.k), (this.H - Math.max(0, this.wide ? 0 : this.bot || 0)) / (M.h / M.k)); }
+  get farOn() { const s = this.war?.s; return this.wide && !!this.C?.usAt && s?.what === 'front' && s.fr?.k === 'usj' && !s.fr.pick; } // 電腦版看三處：地圖可以縮到左邊露出 320px，那裡被面板蓋住
+  floor() { const M = this.MP; this.min = Math.max((this.W - (this.farOn ? 320 : 0)) / (M.w / M.k), (this.H - Math.max(0, this.wide ? 0 : this.bot || 0)) / (M.h / M.k)); }
   size(fit) { const r = $('cmm').getBoundingClientRect(), d = Math.min(2, devicePixelRatio); this.W = r.width; this.H = r.height; this.L = r.left; this.T = r.top; const c = $('cmc'); c.width = this.W * d; c.height = this.H * d; this.g.setTransform(d, 0, 0, d, 0, 0); this.floor(); this.wide = innerWidth > 1000 && innerHeight > 520; this.hTop = this.wide ? 0 : clamp($('cmh').getBoundingClientRect().bottom - r.top, 0, 90); if (this.wide) this.bot = 0; if (fit || !this.S) Object.assign(this, this.home()); this.fix(); }
   // 鏡頭：全圖、對準一個空域、平順移動
   home() { const h = this.K.home; if (!this.wide) { const q = Object.values(this.Z), a = Math.min(...q.map(z => z.y - z.r)), b = Math.max(...q.map(z => z.y + z.r)), v = this.vh, S = Math.max(this.min, Math.min(this.W / h[3], (v - 36) / (b - a))); return { S, cx: this.W > v * 1.4 ? h[1] : h[2], cy: (a + b) / 2 + (this.off + 6) / S }; } return { S: Math.max(this.min, this.wide ? Math.min(this.W / 7, (this.H - 150) / 4.35) : Math.min(this.W / h[3], this.H / (innerHeight < 520 ? 5.1 : 5))), cx: this.wide ? h[0] : this.W > this.H * 1.4 ? h[1] : h[2], cy: h[4] || 23.95 }; }
@@ -90,12 +91,12 @@ this.setSide('TW');
   /* ---------- 手機：由下往上的視窗 ---------- */
   // 換到新的階段：要在地圖上挑的先收起來，讓地圖滿版；只有一件事要決定的直接滑上來
   upKey() { const s = this.war.s, f = s.fr; return s.phase === 'plan' ? 'p' + s.turn : s.phase === 'land' && s.what === 'front' ? `f${f.k}${f.pick || ''}${f.step}${Object.keys(f.sb || {}).length}` : s.phase === 'land' ? 'l' + s.what + (s.oki?.st || '') + (s.oki?.step || '') + Object.keys(s.oki?.nh || {}).length : 'b' + (this.war.open()?.z || ''); }
-  upAuto() { const s = this.war.s, f = s.fr; if (s.phase === 'plan') return 0; if (s.phase !== 'land' || s.what !== 'front') return 1; if (!f.pick) return f.k === 'tao' ? 1 : 0; if (f.step >= 0) return 1; return this.war.frStages().every((_, i) => { const q = this.war.frSub(i); return q.done || q.no; }) ? 1 : 0; }
+  upAuto() { const s = this.war.s, f = s.fr; if (s.phase === 'plan') return 0; if (s.phase !== 'land' || s.what !== 'front') return 1; if (!f.pick) return asks(f.k) ? 1 : 0; if (f.step >= 0) return 1; return this.war.frStages().every((_, i) => { const q = this.war.frSub(i); return q.done || q.no; }) ? 1 : 0; }
   // 收起來時的那一條：上面是敵情，中間參謀建議，下面兩顆大按鈕
   barUI() {
     const s = this.war.s, bar = (h, t, a, g, gt) => `<button class="bb" data-a="up"><strong class="bh">${h}</strong>${pill(t)}</button><div class="br">${a ? `<button class="bs" data-a="${a}">交給參謀</button>` : ''}<button class="bs g" data-a="${g}">${gt}</button></div>`, n = v => `<i>${v}</i>`;
     if (s.phase === 'plan') { const p = this.foc; if (this.war.opsOn) return bar(`敵機 ${n(p.j16 + p.j20)} 架 <u>飛向${this.Z[p.z].n}</u>`, this.news() || '先定<b>六小時作戰計畫</b>', 'advise', 'up', '定計畫'); if (!p) return bar('這回合沒有敵機', '<b>機隊回基地休息</b>', '', 'go', '推進 6 小時'); this.planUI(); return bar(`敵機 ${n(p.j16 + p.j20)} 架 <u>飛向${this.Z[p.z].n}</u>`, this.ptip, 'advise', 'up', '選戰機'); }
-    if (s.phase === 'land' && s.what === 'front' && (s.fr.pick || s.fr.k !== 'tao') && (!s.fr.pick || s.fr.step < 0)) { const q = this.frBar(); return bar(q.h, `<b>${q.n}</b>最急，點地圖可換`, 'frstaff', 'up', q.g); }
+    if (s.phase === 'land' && s.what === 'front' && (s.fr.pick || !asks(s.fr.k)) && (!s.fr.pick || s.fr.step < 0)) { const q = this.frBar(); return bar(q.h, `<b>${q.n}</b>最急，點地圖可換`, 'frstaff', 'up', q.g); }
     return bar(s.phase === 'battle' ? '敵軍來襲' : '等你決定', '<b>往上拉</b>繼續選擇', '', 'up', '繼續選擇');
   }
   // 視窗高度變了，地圖中心跟著讓開
@@ -104,7 +105,7 @@ this.setSide('TW');
   glide(b, d = 1.1) { this.cam = { a: { S: this.S, cx: this.cx, cy: this.cy }, b, t: 0, d }; }
   get max() { return Math.max(this.min * 3, this.home().S * 3, this.siteS || 0); }
   cyIn(y, S) { const M = this.MP, hh = this.H / 2 / S, lo = M.y1 - M.h / M.k + hh - Math.max(0, this.bot || 0) / S; return clamp(y, lo, Math.max(lo, M.y1 - hh)); }
-  fix() { const M = this.MP, DH = M.h / M.k; this.S = clamp(this.S, this.min, this.max); const hw = this.W / 2 / this.S, hh = this.H / 2 / this.S, X = M.w / M.k / 2; this.cx = clamp(this.cx, M.x - (X - hw) / .91, M.x + (X - hw) / .91); this.cy = this.cyIn(this.cy, this.S); const k = this.S / M.k; $('cmd').classList.toggle('sm', this.S < 82); $('cmw').style.transform = `translate(${this.X(M.x) - M.w / 2 * k}px,${this.Y(M.y1)}px) scale(${k})`; if (this.war) this.place(); }
+  fix() { const M = this.MP, DH = M.h / M.k; if (this.W && this.C?.usAt) { this.floor(); { const s = this.war?.s; $('cmd').classList.toggle('far', this.wide && s?.what === 'front' && s.fr?.k === 'usj'); $('cmw').classList.toggle('wedge', this.farOn); } } this.S = clamp(this.S, this.min, this.max); const hw = this.W / 2 / this.S, hh = this.H / 2 / this.S, X = M.w / M.k / 2; this.cx = X < hw ? M.x + (X - hw) / .91 : clamp(this.cx, M.x - (X - hw) / .91, M.x + (X - hw) / .91); this.cy = this.cyIn(this.cy, this.S); const k = this.S / M.k; $('cmd').classList.toggle('sm', this.S < 82); $('cmw').style.transform = `translate(${this.X(M.x) - M.w / 2 * k}px,${this.Y(M.y1)}px) scale(${k})`; if (this.war) this.place(); }
   X(x) { return this.W / 2 + (x - this.cx) * .91 * this.S; } Y(y) { return this.H / 2 - (y - this.cy) * this.S; }
   pan(dx, dy) { this.cam = null; this.cx -= dx / this.S / .91; this.cy += dy / this.S; this.fix(); }
   zoom(f, x, y) { this.cam = null; x -= this.L; y -= this.T; const a = this.cx + (x - this.W / 2) / this.S / .91, b = this.cy - (y - this.H / 2) / this.S; this.S = clamp(this.S * f, this.min, this.max); this.cx = a - (x - this.W / 2) / this.S / .91; this.cy = b + (y - this.H / 2) / this.S; this.fix(); }
@@ -186,7 +187,7 @@ this.setSide('TW');
   /* ---------- 介面 ---------- */
   ui() {
     this.prep(); const w = this.war, s = w.s, c = w.clock, b = (s.phase === 'battle' || s.phase === 'event') && !this.mv ? w.open() || s.ev : null, air = w.air; $('cmd').dataset.m = b ? 'battle' : this.mv ? 'move' : 'plan'; $('cmday').innerHTML = `<b>第 ${c.day} 天</b> ${two(c.h)}:00`; $('cmnight').style.opacity = c.h === 0 ? .42 : c.h === 12 ? 0 : .14;
-    { const lo = this.C.hog && (Object.values(s.sam).some(v => v < 6) || Object.entries(s.ar).some(([k, v]) => ARMS[k] && v < ARMS[k].cap * .25)), T = (e, i, t, on) => { const h = `${svg(i)}<b>${t}</b>`; if (e._h !== h) e.innerHTML = e._h = h; e.setAttribute('aria-expanded', !!on); }; T($('cmars'), 'msl', '彈藥庫', this.ars === 'ars'); $('cmars').classList.toggle('low', !!lo); T($('cmaid'), 'aid', '盟軍支援', this.ars === 'aid'); $('cmaid').classList.toggle('can', !!this.C.hog && s.phase === 'plan' && s.aid.at !== s.turn); T($('cmh').querySelector('.ex'), 'exit', '離開'); }
+    { const lo = this.C.hog && (Object.values(s.sam).some(v => v < 6) || Object.entries(s.ar).some(([k, v]) => ARMS[k] && v < ARMS[k].cap * .25)), T = (e, i, t, on) => { const h = `${svg(i)}<b>${t}</b>`; if (e._h !== h) e.innerHTML = e._h = h; e.setAttribute('aria-expanded', !!on); }; T($('cmars'), 'msl', '彈藥庫', this.ars === 'ars'); $('cmars').classList.toggle('low', !!lo); T($('cmaid'), 'aid', '盟軍支援', this.ars === 'aid'); $('cmaid').classList.toggle('can', !!this.C.hog && s.phase === 'plan' && s.aid.at !== s.turn); T($('cmh').querySelector('.ex'), 'exit', '離開'); const tp = $('cmtp'); if (tp) { const why = w.tpWhy(); tp.hidden = s.phase !== 'plan' || !!s.over || !!this.mv || !!this.ars || !!this.hs || $('cmd').classList.contains('fr'); tp.classList.toggle('off', !!why); tp.lastChild.textContent = why ? why.replace('再用', '用') : '後方據點，可出動'; } }
     $('cmst').innerHTML = [['制空', air + '%', air < 40], ['補給', s.supply, s.supply < 1], ...(this.C.convoy ? [['距花蓮', s.dist + ' 公里', 0], ['船團', s.cv + '%', s.cv < 45], ['台灣能撐', s.hours + ' 小時', s.hours < 24]] : this.C.atk ? [['聯軍抵達', s.hours + ' 小時', s.hours < 24], ['登陸艦', w.atkShips + ' 艘', w.atkShips < 4]] : [['聯軍抵達', s.hours + ' 小時', 0], ['已擊落', s.red.lost + (s.phase === 'battle' ? s.battles.reduce((a, b) => a + (b.st === 'open' && b.kk || 0), 0) : 0) + ' 架', 0]])].map(([a, v, h]) => `<div class="${h ? 'hot' : ''}${/抵達|能撐/.test(a) ? ' key' : ''}"><dt>${a}</dt><dd>${v}</dd></div>`).join('');
     for (const [k, e] of Object.entries(this.zb)) { const p = w.intel(k), v = Math.round(s.zones[k]); e.lastChild.textContent = b?.z === k ? this.C.hog ? b.k === 'fish' ? '不明漁船' : `${{ fleet: '敵艦', drone: '無人機', bm: '飛彈' }[b.k] || '敵機'} ${w.count(b)} ${{ fleet: '艘', bm: '枚' }[b.k] || '架'}` : '交戰中' : `${this.S < 82 ? '掌握' : '我方掌握'} ${v}%`; e.className = `cz${b?.z === k ? ' war' : ''}${this.sel ? ' aim' : ''}${this.pz === k ? ' on' : ''}${p && s.phase === 'plan' && !this.mv ? ' warn' : ''}`; e.style.setProperty('--c', b?.z === k ? '#ff6a4d' : tone(v)); }
     for (const [k, e] of Object.entries(this.ub)) { const u = s.units[k]; e.lastChild.textContent = u.n; e.classList.toggle('on', this.sel === k); }

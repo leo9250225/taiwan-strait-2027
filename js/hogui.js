@@ -5,7 +5,7 @@ import { KIT, hullOf, AASim } from './aa-sim.js';
 import { dock, versus, cards, k2 } from './dock.js';
 import { pill } from './guide.js';
 import { lvs } from './lever.js';
-import { AID, ARRIVE } from './aid.js';
+import { AID, ARRIVE, TAIP } from './aid.js';
 import { RED, PORTS } from './redars.js';
 import { lvN } from './scale.js';
 import { reach } from './reach.js';
@@ -22,7 +22,7 @@ const SHORE = { n: [121.5, 25.1], c: [120.42, 23.9], s: [120.3, 22.72] }, img = 
 const USN = { shield: '台灣之盾：桃園機場守住，美軍戰機較肯來', porcupine: '刺蝟反擊：每擊沉一艘登陸艦，美軍早到 1 小時', resilience: '韌性動員：每談成一項支援，美軍早到 2 小時' };
 export const HogUI = {
   /* ---------- 開關 ---------- */
-  raise(t) { this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; this.lower = 0; if (t?.usn) this.hs.note = `美國潛艦先擊沉 ${t.usn} 艘。`; this.tip(''); this.ui(); this.size(); this.glide(this.hlook(t, this.wide ? 1.3 : 1.45)); this.o.snd.tone(300, .3, .12); },
+  raise(t) { this.hs = { t, tab: '', w: '', q: 1, note: '', pick: new Set() }; this.lower = 0; this.hs.note = (t?.usn ? `美國潛艦先擊沉 ${t.usn} 艘。` : '') + (t?.tpn ? '太平島提早通報，少來 1 艘。' : ''); this.tip(''); this.ui(); this.size(); this.glide(this.hlook(t, this.wide ? 1.3 : 1.45)); this.o.snd.tone(300, .3, .12); },
   nextEvent() { this.rep = null; this.raise(this.war.s.ev); },
   evAt(t) { if (t.k === 'bm') return t.chip ? PARK : this.spot(t.base); const q = this.Z[t.z]; return t.k === 'shore' ? COAST[q.sam] : [q.x, q.y]; },
   hlook(t, k) { const [x, y] = this.evAt(t), L = this.look({ x, y }, k); L.cx = x; L.cy = y - this.H * (this.wide ? .17 : .27) / L.S; return L; },
@@ -34,7 +34,7 @@ export const HogUI = {
   arsTabs() { const t = (k, n) => `<button data-a="${k}" aria-pressed="${this.ars === k}">${svg({ ars: 'msl', aid: 'aid', rsk: 'zoom' }[k] || 'msl')}${n}</button>`; return `<div class="atab">${t('ars', '彈藥庫')}${t('aid', '盟軍支援')}${this.war.redSee ? t('rsk', '紅軍彈藥') : this.war.opKeys.includes('rec') ? t('rsk', '紅軍情報') : ''}<button class="btn ax" data-a="${this.ars}" data-v="x" aria-label="關閉">✕</button></div>`; },
   arsUI() {
     if (this.C.atk) return this.atkArs();
-    if (this.ars === 'aid') return this.arsTabs() + this.aidUI(); if (this.ars === 'rsk') return this.arsTabs() + (this.war.redSee ? this.redUI() : this.intelRed());
+    if (this.ars === 'tp') return this.tpUI(); if (this.ars === 'aid') return this.arsTabs() + this.aidUI(); if (this.ars === 'rsk') return this.arsTabs() + (this.war.redSee ? this.redUI() : this.intelRed());
     const s = this.war.s, plan = s.phase === 'plan', row = (k, n, v, cap, re, im, us) => `<li data-k="${k}">${img(im)}<b>${n}</b><span><i class="nv">${v}</i> / ${cap}</span><div class="bar" style="--c:${v < cap * .3 ? '#ff6a4d' : v < cap * .6 ? '#ffc65a' : '#6fd0ff'}"><i style="width:${Math.min(100, v / cap * 100)}%"></i></div>${us ? '' : `<button class="btn" data-a="refill" data-v="${k}" ${s.supply < 1 || v >= cap || !plan ? 'disabled' : ''}>補 ${re}</button>`}</li>`;
     const L = Object.entries(ARMS).filter(([, w]) => w.src === 'ar' || w.src === 'veh'), rows = us => L.filter(([, w]) => !!w.us === us).map(([k, w]) => row(k, w.n + (w.note === '想定' ? '<small style="display:inline">想定</small>' : ''), s.ar[k], w.cap, w.re, w.img, us)).join('');
     return `${this.arsTabs()}<div class="ht"><h3>台灣自製</h3><p>補給剩 <b>${s.supply}</b>，${plan ? '每次用 1' : '交戰後才能補'}</p></div><ul class="ars">${Object.entries(this.C.sams).map(([k, q]) => row(k, q[0], s.sam[k], 25, 5, ARMS.tk3.img)).join('')}${rows(false)}</ul><div class="ht"><h3>美國製造</h3><p>用完只能靠盟軍運來</p><button class="btn ask" data-a="aid">請求空運</button></div><ul class="ars">${rows(true)}</ul>`;
@@ -53,6 +53,11 @@ export const HogUI = {
   aidUI() {
     const w = this.war, r = this.aidR;
     return `${pill('越上面越容易談成，<b>每回合請求一次</b>')}<ol class="arv4" aria-label="美軍到達順序">${ARRIVE.map(([k, n]) => { const on = k !== 'cv' && w.s.aid.done[k]; return `<li class="${on ? 'ok' : ''}"><b>${n}</b><span>${k === 'cv' ? `${w.s.hours} 小時後` : on ? '已到' : k === 'jets' && w.apLost() ? '不能降落' : '未到'}</span></li>`; }).join('')}</ol><p class="fine arvn">${USN[w.s.doc] || ''}</p><ul class="ars aid">${Object.entries(AID).map(([k, A], i) => { const why = w.aidWhy(k), p = w.aidOdds(k), me = r?.k === k, wait = me && !r.end, done = w.s.aid.done[k] && !A.more; return `<li data-k="${k}" class="${wait ? 'wait' : me ? r.ok ? 'yes' : 'no' : ''}${done ? ' done' : ''}${why && !me && !done ? ' off' : ''}">${img(A.img)}<b><i class="lvn">${i + 1}</i>${A.n}</b><span>${A.d}</span>${wait ? '<em class="wvs"><i></i><i></i><i></i><i></i><i></i></em><em class="st">呼叫中</em>' : me ? `<em class="st">${r.ok ? A.eta ? '同意，6 小時後到' : '同意' : '這次沒談成'}${r.soon ? `，美軍早 ${r.soon} 小時` : ''}</em>` : why ? `<em class="st">${done ? '支援中' : why}</em>` : `<button class="btn ask" data-a="aask" data-v="${k}">請求<small>成功率 ${p}%</small></button>`}</li>`; }).join('')}</ul><p class="fine">成功率是遊戲設定，會隨戰況改變。</p>`;
+  },
+  // 太平島：後方據點，不是戰場
+  tpUI() {
+    const w = this.war, why = w.tpWhy(), best = w.tpBest(), k = this.tpk || best;
+    return `<div class="atab tpt"><h3>太平島</h3><button class="btn ax" data-a="tp" data-v="x" aria-label="關閉">✕</button></div>${pill('離高雄 1,600 公里，<b>相對安全</b>')}${cards(Object.entries(TAIP).map(([v, q]) => ({ a: 'tpk', v, im: q.img, n: q.n, d: q.d, on: k === v, rec: !why && best === v, no: !!why })))}${dock({ a: 'tp', t: '先不用' }, { a: 'tpg', on: why ? 0 : 1, t: why || TAIP[k].go })}`;
   },
   // 敵情一行：[名稱, 數量, 單位, 在哪裡]
   title(t) {
@@ -117,7 +122,7 @@ export const HogUI = {
   /* ---------- 操作。回傳 true 代表已處理 ---------- */
   hact(a, v) {
     const w = this.war, s = w.s, h = this.hs, t = h?.t, snd = this.o.snd, re = () => { this.ui(); return true; };
-    if (a === 'ars' || a === 'aid' || a === 'rsk') { const was = this.ars; this.ars = was && (was === a || v === 'x') ? 0 : a; this.aidR = null; this.sel = this.pz = null; if (this.ars) { if (!was) { snd.tone(90, .42, .16, 'sawtooth'); setTimeout(() => snd.tone(70, .12, .2, 'square'), 430); } else snd.tone(560, .06, .05, 'sine'); } else snd.tone(110, .22, .12, 'sawtooth'); re(); if (was && this.ars) $('hg').scrollTop = 0; return true; }
+    if (a === 'tpk') { this.tpk = v; snd.tone(560, .06, .05, 'sine'); re(); return true; } if (a === 'tpg') { v = this.tpk || w.tpBest(); if (w.tpUse(v)) { this.ars = 0; this.tpk = ''; snd.tone(640, .2, .12); this.tip(v === 'sup' ? '太平島送來補給，補給 +1' : '偵察機出動，下一支敵艦隊少 1 艘'); } re(); return true; } if (a === 'ars' || a === 'aid' || a === 'rsk' || a === 'tp') { const was = this.ars; this.ars = was && (was === a || v === 'x') ? 0 : a; this.aidR = null; this.sel = this.pz = null; if (this.ars) { if (!was) { snd.tone(90, .42, .16, 'sawtooth'); setTimeout(() => snd.tone(70, .12, .2, 'square'), 430); } else snd.tone(560, .06, .05, 'sine'); } else snd.tone(110, .22, .12, 'sawtooth'); re(); if (was && this.ars) $('hg').scrollTop = 0; return true; }
     if (a === 'aask') { if (this.busyAid) return true; const r = w.aidAsk(v); if (!r) return true; this.save(); this.aidR = r; this.busyAid = 1; snd.tone(880, .09, .06, 'sine'); setTimeout(() => snd.tone(880, .09, .06, 'sine'), 380); setTimeout(() => { this.busyAid = 0; snd.tone(r.ok ? 660 : 200, .2, .09, 'sine'); if (r.ok) setTimeout(() => snd.tone(990, .28, .08, 'sine'), 170); if (this.aidR === r) { r.end = 1; this.ui(); } }, 1250); return re(); }
     if (a === 'go' || a === 'advise') this.ars = 0;
     if (a === 'himars') { if (w.himars()) { this.save(); this.shot('atac', [120.7, 24.3], [118.7, 24.6], 2, 2); snd.shoot(); this.tip('ATACMS 命中對岸集結區，登陸部隊火力下降。'); } return re(); }

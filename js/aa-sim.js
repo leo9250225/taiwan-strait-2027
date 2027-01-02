@@ -27,6 +27,8 @@ export const KIT = {
   ch: { own: 'ch', n: '劍翔', m: '劍翔', gunN: '35 快砲', uav: 1, sup: 1, range: 3900, spd: 400, cd: .8, lock: .7, dmg: 0, pk: { fleet: .92 } },
   kq: { own: 'kq', n: '快奇無人艇', m: '快奇', gunN: '12.7 機槍', sea: 1, uav: 1, ship: '快奇無人艇', range: 4300, spd: 380, cd: 1.2, lock: .8, dmg: 2, pk: { fleet: .94 } },
   // 美軍陸軍的愛國者，守沖繩的空軍基地
+  hmsu: { own: 'himars', n: '海馬士', m: '導引火箭', gunN: '陸基方陣', range: 3900, spd: 620, cd: .9, lock: .9, dmg: 1, lo: 1, mob: 1, pk: { fleet: .95 } },
+  stgu: { own: 'sting', n: '刺針', gunN: '陸基方陣', range: 1300, spd: 500, cd: 4, lock: 2.5, pk: { drone: .82, heli: .84 } },
   pac3u: { own: 'pac3u', n: '愛國者三型', gunN: '陸基方陣', range: 2900, spd: 660, cd: 1.2, lock: 1, pk: { air: .9, bm: .94, msl: .8, drone: .95 } },
   // 紅軍：cn 代表敵人換成台灣和美軍的裝備（見 CNF）。055 打的是美軍送補給到花蓮的船隊
   hq9b: { own: 'hq9b', n: '紅旗-9B', gunN: '09 式高砲', cn: 1, range: 3400, spd: 640, cd: 1.5, lock: 1.2, pk: { air: .84, bm: .8, msl: .72 } },
@@ -65,7 +67,7 @@ export const EZ = {
   'air hq9s': [0.4, 0.8, 0.8],
   'air hs2': [0.4, 0.8, 0.8],
   'air pac3': [0.8, 0.4, 0.35],
-  'air pac3u': [0.4, 0.4, 0.8],
+  'air pac3u': [0.55, 0.4, 0.8],
   'air sm2': [0.4, 0.8, 0.8],
   'air sm2u': [0.4, 0.8, 0.8],
   'air tk3': [0.4, 0.4, 0.8],
@@ -91,7 +93,8 @@ export const EZ = {
   bm: [1, 0.8, 0.9],
   drone: [0.9, 0.95, 1],
   fleet: [0.6, 0.7, 0.9],
-  heli: [1.1, 1.1, 0.95]
+  heli: [1.1, 1.1, 0.95],
+  'drone pac3u': [0.25, 0.12, 0.12]
 };
 // 全部防空戰的節奏：分三波，每一波先預警倒數，倒數完剛好進射程，中間有空檔。三個數字是初級、中級、高級
 // pre 預警幾秒（開場就是等這麼久，倒數完要能馬上發射，所以鎖定的時間算在倒數裡）、rest 空檔幾秒、ov 剩幾架就來下一波、tw 最久隔幾秒來下一波、wv 三波各占多少、v 進射程後多快、gap 同一波隔幾秒來一架（沒寫就照武器鎖定加裝填的時間）
@@ -113,7 +116,9 @@ export const PACE = {
   'fleet jf1': { sh: [36, 34, 32], gp: [1, 1, 1.2] }, 'fleet kq': { sh: [15, 14, 14], gp: [.4, .5, .7], am: [3, 2.6, 2.3] }
 };
 if (globalThis.process?.env?.PACE) for (const [k, v] of Object.entries(JSON.parse(process.env.PACE))) PACE[k] = { ...PACE[k], ...v };
-export const paceOf = (kind, w) => ({ ...PACE.base, ...PACE[kind], ...PACE[w], ...PACE[`${kind} ${w}`] });
+// 美軍版的刺針、愛國者沿用同一款武器調好的難度
+const tw = w => ({ stgu: 'stg', hmsu: 'hms' })[w] || w, kw = (k, w) => `${k} ${w === 'pac3u' && k === 'bm' ? 'pac3' : tw(w)}`;
+export const paceOf = (kind, w) => ({ ...PACE.base, ...PACE[kind], ...PACE[tw(w)], ...PACE[kw(kind, w)] });
 // 這一波叫什麼：最後一波一定叫最後一波；只有一架時不分波
 export const wvName = (i, n) => n < 2 ? '敵人' : i === n - 1 ? '最後一波' : i ? '主力' : '前鋒';
 // 為什麼漏掉：照實際發生的事寫。m＝打了幾發沒中、h＝軍艦中了但沒沉、g＝快砲打了沒下來、o＝在打別的、n＝沒打
@@ -161,6 +166,7 @@ export const CNR = {
   'fleet sm6u': [[1, 1, 1.19], [1, 1, 1.63], [1, 1, 1.13]],
   'fleet tuoS': [[1, 1, 1.39], [1, 1, 1.63], [1, 1, 1.15]],
   'fleet yj18s': [[1, 1, 1.25], [1, 1, 1.55], [1, 1, 1.07]],
+  'drone pac3u': [[0.65, 1, 2.87], [0.65, 1, 2.39], [0.65, 1, 1.82]]
 };
  const mix = (a, b, k) => a + (b - a) * k;
 export const GUN = 850; const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), len = p => Math.hypot(p.x, p.y, p.z);
@@ -171,7 +177,7 @@ export class AASim {
   // w 武器、kind air|drone|bm、n0 開戰時總數、ammo 這次帶上陣的枚數
   constructor({ w, kind, j16 = 0, j20 = 0, n = 0, n0, ammo, v = [], sup = 0, aim = null, lim, z8 = 0, cj = 0, lz = null, lv = 'mid', rnd = Math.random, ez }) {
     this.L = LV[lv] || LV.mid; this.gap = this.L.gap[kind] || 1; this.fs = this.L.fs[kind] || 1;
-    if (Number.isFinite(lim)) this.lim = Math.max(0, lim); const cr = new.target === AASim && CNR[`${kind} ${w}`]?.[Math.max(0, LI.indexOf(lv))] || [1, 1, 1]; this.cn = cr[0]; this.solo = new.target === AASim; const li = this.li = Math.max(0, LI.indexOf(lv)), P = this.P = paceOf(kind, w); this.fs = P?.fs?.[li] ?? this.fs; if (cr[2] !== 1 && this.P) { this.P = { ...this.P, v: this.P.v.map(x => x * cr[2]) }; if (kind === 'bm') this.fs *= cr[2]; if (kind === 'fleet') Object.assign(this.P, { sh: this.P.sh.map(x => x / cr[2]), st: this.P.st.map(x => x / cr[2]) }); } if (this.solo) { /* 戰略地圖上只來兩三架時：每一架更難纏，不會一下就打完 */ const nb = [4, 6, 8][li], few = Math.min(1, (n0 ?? n) / nb) ** 1.2, x = this.ez = (ez ?? (EZ[`${kind} ${w}`] || EZ[kind] || EZ.air)[li]) * (kind === 'air' ? few : kind === 'bm' && this.lim === undefined ? few ** .7 : 1), L = this.L, r = Math.sqrt(x); this.L = { ...L, hk: kind === 'fleet' ? L.hk : kind === 'air' ? Math.min(1.05, L.hk * Math.max(.66, r)) : Math.min(1.25, L.hk * x), sk: Math.min(1.1, L.sk * Math.max(.72, r)), dmg: L.dmg / (kind === 'air' ? x ** .7 : r), tm: L.tm * Math.max(kind === 'air' ? .66 : .8, Math.min(1.6, r)) }; if (kind === 'fleet') this.gap *= x; }
+    if (Number.isFinite(lim)) this.lim = Math.max(0, lim); const cr = new.target === AASim && CNR[kw(kind, w)]?.[Math.max(0, LI.indexOf(lv))] || [1, 1, 1]; this.cn = cr[0]; this.solo = new.target === AASim; const li = this.li = Math.max(0, LI.indexOf(lv)), P = this.P = paceOf(kind, w); this.fs = P?.fs?.[li] ?? this.fs; if (cr[2] !== 1 && this.P) { this.P = { ...this.P, v: this.P.v.map(x => x * cr[2]) }; if (kind === 'bm') this.fs *= cr[2]; if (kind === 'fleet') Object.assign(this.P, { sh: this.P.sh.map(x => x / cr[2]), st: this.P.st.map(x => x / cr[2]) }); } if (this.solo) { /* 戰略地圖上只來兩三架時：每一架更難纏，不會一下就打完 */ const nb = [4, 6, 8][li], few = Math.min(1, (n0 ?? n) / nb) ** 1.2, x = this.ez = (ez ?? (EZ[kw(kind, w)] || EZ[kind] || EZ.air)[li]) * (kind === 'air' ? few : kind === 'bm' && this.lim === undefined ? few ** .7 : 1), L = this.L, r = Math.sqrt(x); this.L = { ...L, hk: kind === 'fleet' ? L.hk : kind === 'air' ? Math.min(1.05, L.hk * Math.max(.66, r)) : Math.min(1.25, L.hk * x), sk: Math.min(1.1, L.sk * Math.max(.72, r)), dmg: L.dmg / (kind === 'air' ? x ** .7 : r), tm: L.tm * Math.max(kind === 'air' ? .66 : .8, Math.min(1.6, r)) }; if (kind === 'fleet') this.gap *= x; }
     Object.assign(this, RAIN[lv] || RAIN.mid, { qd: [] });
     if (P?.dmg) this.L = { ...this.L, dmg: P.dmg[li] };
     this.K = KIT[w]; this.w = w; this.kind = kind; this.rnd = rnd; this.ev = []; this.t = 0; this.id = 1; this.foes = []; this.inb = []; this.down = []; this.shots = []; this.hp = 100; this.cd = 0; this.lk = 0; this.tgt = 0; this.heat = 0; this.hot = 0; this.gun = 0; this.kills = { j16: 0, j20: 0, n: 0 }; this.leak = 0; this.used = 0; this.over = null; this.sk = this.xc = 0; this.dc = this.K.sea && !this.K.uav ? DECOY.n : 0; this.dcd = this.fog = 0; this.cj = cj; this.iv = (P?.gap?.[li] ?? beat(this.K, li, kind)) * cr[1]; this.gk = 1;
