@@ -10,9 +10,9 @@ const PI = Math.PI, both = [-1, 1], arch = (r, l, c, m) => prim(new THREE.Cylind
 
 /* 空軍基地：往西看，跑道後面就是中央山脈，山腳有戰機洞庫 */
 // jet 停哪種戰機，cave 山腳有沒有洞庫
-export function base({ h }, { jet = 'f16v', cave = 1, shut } = {}) {
-  const g = new THREE.Group(), Q = [], GR = [], LF = [], R = rng(311), L = (z, w, c, up, x0 = -760, x1 = 760) => road(g, strip(h, [[x0, z], [x1, z]], w, c, up));
-  road(g, sheet(h, 0, -330, 1700, 620, '#6f7d48', .12));
+export function base({ h: h0 }, { jet = 'f16v', cave = 1, shut } = {}) {
+  const h = (x, z) => h0(x, z) + .9, g = new THREE.Group(), Q = [], GR = [], LF = [], R = rng(311), L = (z, w, c, up, x0 = -760, x1 = 760) => road(g, strip(h, [[x0, z], [x1, z]], w, c, up));
+  put(g, sheet(h, 0, -330, 1700, 620, '#73804a', .12), skin('grass'), false);
   // 跑道、滑行道、停機坪與標線
   L(-330, 62, '#7f827f', .5); L(-330, 48, '#4c4f52', .66); L(-215, 24, '#63676a', .55); put(g, sheet(h, 10, -152, 470, 84, '#a5a6a2', .5), skin('apron'), false); for (const x of [-420, -140, 150, 430]) road(g, strip(h, [[x, -215], [x, -308]], 22, '#63676a', .6)); L(-215, .5, '#d9a92e', .82);
   for (let x = -730; x < 730; x += 44) Q.push(box(26, .1, .9, '#eceee9', at(x, h(x, -330) + .9, -330))); for (const e of both) { for (let i = -4; i <= 4; i++) if (i) Q.push(box(34, .1, 1.7, '#eceee9', at(e * 712, h(e * 712, -330 + i * 4.8) + .92, -330 + i * 4.8))); for (let x = -740; x < 740; x += 30) Q.push(box(.5, .7, .5, '#f3efc9', at(x, h(x, -330 + e * 26) + .9, -330 + e * 26))); }
@@ -27,10 +27,14 @@ export function base({ h }, { jet = 'f16v', cave = 1, shut } = {}) {
   // 風向袋、車輛、圍籬
   { const y = h(90, -268); Q.push(cyl(.12, .16, 9, '#dfe2de', at(90, y + 4.4, -268), 6), prim(new THREE.CylinderGeometry(.5, 1.1, 5, 9).rotateZ(PI / 2), '#e4572e', at(92.6, y + 8.4, -268))); } for (const [x, z, a, c] of [[-70, -170, .2, '#5b6146'], [-54, -182, .1, '#c23a2c'], [2, -186, 0, '#5b6146'], [160, -196, .05, '#d9b13a'], [-236, -206, 0, '#5b6146']]) Q.push(...car(x, h(x, z) + .7, z, a, c));
   for (let x = -760; x < 760; x += 16) { const z = -398, y = h(x, z); Q.push(cyl(.09, .09, 3, '#a7adab', at(x, y + 1.4, z), 4), box(16, .08, .08, '#a7adab', at(x + 8, y + 2.7, z)), box(16, .08, .08, '#a7adab', at(x + 8, y + 1.5, z))); }
-  // 山腳的洞庫：一座綠丘，兩個有鋼門的拱形洞口，聯絡道接到跑道
-  if (cave) { const cz = -640, n = 60, G = new THREE.PlaneGeometry(900, 330, n, 26).rotateX(-PI / 2), p = G.attributes.position, K = [], c = new THREE.Color('#4a6a38'); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), e = Math.max(0, 1 - (x / 450) ** 2), f = Math.min(1, Math.max(0, (150 - z) / 90)), y = h(x, cz + z) - 6 + (e ** .8) * f * f * (3 - 2 * f) * (92 + 26 * Math.sin(x * .021) + 9 * Math.sin(x * .07 + z * .05)); p.setY(i, y); const k = .84 + .16 * Math.sin(x * .09) * Math.cos(z * .11); K.push(c.r * k, c.g * k, c.b * k); } G.translate(0, 0, cz); G.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); G.computeVertexNormals(); put(g, G, skin('leaf')); }
-  if (cave) for (const x of [-120, 0, 120]) { const z = -512, y = h(x, z); Q.push(box(44, 27, 26, '#a5a79d', at(x, y + 11, z - 12)), arch(15, 3, '#d8d9d1', at(x, y + 1, z + 1)), arch(12.6, 4, '#151a1c', at(x, y + 1, z + 1.2)), box(46, 2, 28, '#5d7440', at(x, y + 25, z - 12))); for (const s of both) Q.push(box(11, 11, 1, '#5f6a58', at(x + s * 19, y + 6, z + 4))); road(g, strip(h, [[x, z + 2], [x * .8, -354]], 20, '#63676a', .56)); }
-  if (cave) for (let i = 0; i < 70; i++) { const x = (R() - .5) * 1500, z = -412 - R() * 60, y = h(x, z); if (Math.abs(Math.abs(x) - 110) < 34 || Math.abs(x) < 24) continue; LF.push(bush(4 + R() * 3, '#3d5a2b', at(x, y + 3, z))); }
+  // 山腳的洞庫：水泥洞口嵌在山腳，兩側擋土牆、迷彩斑、半開的鋼門，裡面一排燈；聯絡道接到跑道
+  if (cave) for (const x of [-120, 0, 120]) { const z = -Math.sqrt(526 * 526 - x * x) + 15, y = h(x, z), a = Math.atan2(-x, 526) * .5, M = at(x, y, z, 0, a), P = (G, c, ...p) => Q.push(prim(G, c, M.clone().multiply(at(...p)))), B = (w, hh, d, c, ...p) => Q.push(box(w, hh, d, c, M.clone().multiply(at(...p))));
+    const S = new THREE.Shape(); S.moveTo(-31, -4); S.lineTo(-27, 15); S.lineTo(-17, 23); S.lineTo(17, 23); S.lineTo(27, 15); S.lineTo(31, -4); S.lineTo(14.5, -4); S.lineTo(14.5, 3); S.absarc(0, 3, 14.5, 0, PI, false); S.lineTo(-14.5, -4); S.closePath();
+    P(new THREE.ExtrudeGeometry(S, { depth: 20, bevelEnabled: false, curveSegments: 18 }), '#8f9084', 0, 0, -20); for (const [px, py, pw, ph, c] of [[-22, 6, 9, 11, '#5d6a45'], [-15, 19.4, 14, 5, '#55603f'], [20, 14, 10, 7, '#5d6a45'], [23, 3, 9, 8, '#6a6049'], [6, 20.6, 12, 3.6, '#6a6049'], [-24.5, -1, 7, 4, '#6a6049']]) B(pw, ph, .3, c, px, py, .05);
+    P(new THREE.CylinderGeometry(14.5, 14.5, 12, 18, 1, true, 0, PI).rotateZ(PI / 2).rotateY(PI / 2).scale(-1, 1, 1), '#4a4d48', 0, 3, -6.2); for (const s of both) { B(.4, 8, 12, '#43463f', s * 14.4, 0, -6); P(new THREE.BoxGeometry(12.5, 15.5, 1.3), '#4f5a48', s * 20.5, 3.6, 1.2); for (let k = 0; k < 4; k++) B(12.5, .5, .5, '#3d4638', s * 20.5, -2 + k * 4, 2); B(1.1, 9, 24, '#85877c', s * 33, 0, 9, 0, s * .22); }
+    B(30, 24, .5, '#101415', 0, 5, -12.4); B(17, 12, .4, '#07090a', 0, 2, -12); for (let k = 0; k < 2; k++) for (const s of both) B(1.6, .35, 2.4, '#fff0c4', s * 7, 14.2, -4 - k * 6); B(29, .25, 1, '#d9b13a', 0, .75, 3);
+    road(g, strip(h, [[x, z + 2], [x * .9, -354]], 24, '#63676a', .56)); }
+  if (cave) for (let i = 0; i < 90; i++) { const x = (R() - .5) * 1300, z = -416 - R() * 84, y = h(x, z); if (Math.abs(Math.abs(x) - 116) < 44 || Math.abs(x) < 42 || Math.hypot(x, z) > 522) continue; LF.push(bush(4 + R() * 4, ['#33491f', '#3d5a2b', '#2c4220'][i % 3], at(x, y + 3, z))); }
   put(g, GR, skin('grass')); put(g, Q); if (LF.length) put(g, LF, skin('leaf')); return g;
 }
 // 一道一道的山稜，越遠越高越藍

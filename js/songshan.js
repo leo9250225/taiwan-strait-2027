@@ -1,5 +1,6 @@
 // 台灣的起降基地：松山機場。軍民共用機場，跑道南側是航廈、信義區與台北 101。
 // 距離為遊戲壓縮過的比例（實際約 3.5 公里），城市建築只是場景，不是目標。-x 為南、-z 為起飛方向。
+import { skin } from './sites.js';
 import * as THREE from 'three';
 import * as A from './aircraft.js';
 import { cityMat, buildTower101, ridge, fbm, roofs } from './world.js';
@@ -51,6 +52,6 @@ export function buildSongshan(touch) {
   const nan = new THREE.Mesh(new THREE.CylinderGeometry(24, 39, 268, 4, 1).rotateY(Math.PI / 4), cityMat(3.4, 4, undefined, 'glass')); nan.material.color.set('#4a5c66'); nan.position.set(T.x - 120, H + 134, T.z + 95); nan.scale.z = .8; r.add(nan);
   const tw = buildTower101(); tw.position.copy(T); tw.rotation.y = .35; r.add(tw); r.tower = tw;
   // 四獸山與盆地周圍的山
-  const n = touch ? 130 : 200, hg = new THREE.RingGeometry(2500, 6200, n, 16), p = hg.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getY(i) + z0, d = Math.hypot(x, z - z0), e = Math.min(1, Math.max(0, (d - 2500) / 1500)), h = e * e * (3 - 2 * e) * (60 + ridge(x * .0007 + 3, z * .0007) ** 1.4 * 620) * (1 - .85 * Math.exp(-(x * x) / 2.2e5)), f = fbm(x * .02, z * .02, 3); p.setXYZ(i, x, H - 4 + h, z); c.set([.035 + f * .05, .075 + f * .07, .035 + f * .035], i * 3); } hg.setAttribute('color', new THREE.BufferAttribute(c, 3)); hg.computeVertexNormals(); const hill = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97, side: 2 })); r.add(hill);
+  const n = touch ? 130 : 200, hg = new THREE.RingGeometry(2500, 6200, n, 16), p = hg.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getY(i) + z0, d = Math.hypot(x, z - z0), e = Math.min(1, Math.max(0, (d - 2500) / 1500)), h = e * e * (3 - 2 * e) * (60 + ridge(x * .0007 + 3, z * .0007) ** 1.4 * 620) * (1 - .85 * Math.exp(-(x * x) / 2.2e5)), f = fbm(x * .02, z * .02, 3); p.setXYZ(i, x, H - 4 + h, z); c.set([.035 + f * .05, .075 + f * .07, .035 + f * .035], i * 3); } hg.setAttribute('color', new THREE.BufferAttribute(c, 3)); hg.computeVertexNormals(); { const I = hg.index.array; for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } hg.computeVertexNormals(); if (hg.attributes.normal.getY(5) < 0) { for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } hg.computeVertexNormals(); } } const hill = new THREE.Mesh(hg, skin('wood')); r.add(hill);
   r.deckY = H; r.cat = V(0, H, 170); r.land0 = V(0, H, 120); r.landDir = V(0, 0, -1); r.stage = V(-150, H, -40); r.stageYaw = Math.PI; r.jbd = { position: { y: 0 }, rotation: { x: 0 } }; r.runway = 1; return r;
 }

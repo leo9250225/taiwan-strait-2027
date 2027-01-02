@@ -1,0 +1,17 @@
+// 戰場後面的真實山形：高度與顏色由 tools/relief.py 依公開地形高度資料烤好（img/mt/），這裡只負責鋪成網格，再依距離加上空氣的藍霧
+import * as THREE from 'three';
+import { photoTex } from './photo.js';
+import { RELIEF } from './relief-data.js';
+const PX = {}, pix = u => PX[u] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); ok([x.getImageData(0, 0, i.width, i.height).data, i.width, i.height]); }; i.onerror = no; i.src = u; });
+// k 圖檔名；y 整片上下移；near 山腳前面補一片平地到這麼近；s 整片縮放；far 霧濃到一半的距離；tint 依天色調顏色；mist 山谷低雲的濃淡與高度
+export const relief = (k, { y = 0, s = 1, far = 7000, tint = [1, 1, 1], air, mist = [.5, 520], turn = 0, near = 0 } = {}) => () => {
+  const g = new THREE.Group(), t = photoTex(`img/mt/${k}.webp`), r = RELIEF[k], F = r[2] * Math.PI / 180, m = new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(...tint) }); g.rotation.y = turn; g.userData.relief = k;
+  m.customProgramCacheKey = () => 'relief'; m.onBeforeCompile = q => { Object.assign(q.uniforms, { rF: { value: new THREE.Vector4(far, mist[0], mist[1], 0) }, rA: { value: new THREE.Vector3(...(air || [-1, 0, 0])) } });
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 rW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nrW=(modelMatrix*vec4(position,1.)).xyz;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 rW;uniform vec4 rF;uniform vec3 rA;float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}`)
+      .replace('#include <fog_fragment>', `{vec3 a=rA.x<0.?fogColor:rA;float L=length(rW-cameraPosition),h=max(rW.y,0.),d=1.-exp(-.693*L/rF.x*(.55+.9*exp(-h/700.)));vec2 p=vec2(rW.x*.0011,rW.y*.0042+rW.z*.0006);float c=rn(p)*.55+rn(p*2.3+7.)*.3+rn(p*5.1)*.15,b=exp(-pow((rW.y-rF.z-260.*(rn(rW.xz*.0005)-.5))/210.,2.));vec3 k=mix(a*vec3(.80,.93,1.06),a,d);gl_FragColor.rgb=mix(gl_FragColor.rgb,k,d);gl_FragColor.rgb=mix(gl_FragColor.rgb,a*1.06,smoothstep(.42,.78,c)*b*rF.y*smoothstep(1100.,3200.,L));}`); };
+  Promise.all([pix('img/mt/h.webp'), t.wait]).then(([[D, W]]) => { const H = 97, D0 = r[3] * H * W, X = near ? 1 : 0; const P = new Float32Array(W * (H + X) * 3), U = new Float32Array(W * (H + X) * 2), I = new Uint32Array((W - 1) * (H + X - 1) * 6); let o = 0;
+    for (let j = 0; j < H + X; j++) { const e = X && !j, v = Math.max(0, j - X) / (H - 1), R = e ? near : r[0] * (r[1] / r[0]) ** (v * (.42 + .58 * v)) * s; for (let i = 0; i < W; i++) { const n = j * W + i, a = -F + 2 * F * i / (W - 1), q = (D0 + Math.max(0, j - X) * W + i) * 4; P[n * 3] = R * Math.sin(a); P[n * 3 + 1] = (((D[q] << 8) + D[q + 1]) / 8 - 200) * s + y; P[n * 3 + 2] = -R * Math.cos(a); U[n * 2] = (i + .0) / (W - 1); U[n * 2 + 1] = v; if (i < W - 1 && j < H + X - 1) { I[o++] = n; I[o++] = n + 1; I[o++] = n + W; I[o++] = n + 1; I[o++] = n + W + 1; I[o++] = n + W; } } }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G.setIndex(new THREE.BufferAttribute(I, 1)); const M = new THREE.Mesh(G, m); M.frustumCulled = false; M.receiveShadow = M.castShadow = false; g.add(M); }, e => console.warn('山形沒載到', k, e));
+  return g;
+};
