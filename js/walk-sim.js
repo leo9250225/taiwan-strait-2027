@@ -5,8 +5,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), hyp = Math.hypot, PI = M
 export const MAG = 30, ROF = .11, DOWNT = 2.2, ROLL = .62, ROLLC = 1.1;
 // on 同時在街上的敵兵、hp 中幾發倒下、aim 舉槍幾秒才開火、eh 每發打中你的機率、dm 傷害、mk 隊友命中、dn 隊友中彈、sp 跑多快
 export const WL = { easy: { on: 6, hp: 6, aim: .55, eh: 1.9, dm: 20, mk: .15, dn: .09, sp: 3 }, mid: { on: 5, hp: 7, aim: .5, eh: 1.18, dm: 14.5, mk: .15, dn: .04, sp: 3.4 }, hard: { on: 4, hp: 7, aim: .5, eh: 1, dm: 13, mk: .15, dn: .04, sp: 3.6 } };
-// 每條街再調一次：延平路柱子多、好躲，敵兵要準一點
-const EK = { jm: +(globalThis.process?.env?.EJ || .9), yp: +(globalThis.process?.env?.EY || 1.55) };
+// 每條街再調一次敵兵多準：三個難度分開調，街景或掩體一改就要重量
+const EY = globalThis.process?.env?.EY, EJ = globalThis.process?.env?.EJ, EK = { jm: EJ ? +EJ : { easy: .74, mid: .85, hard: .73 }, yp: EY ? +EY : { easy: .62, mid: .84, hard: .97 } };
 if (globalThis.process?.env?.WL) for (const [k, v] of Object.entries(JSON.parse(process.env.WL))) Object.assign(WL[k], v);
 // 每種武器連打幾發、隔幾秒、準多少、多痛、要多瞄幾秒：0 步槍、3 機槍、4 狙擊槍（敵兵和隊友用）
 const WPN = { 0: [3, 3, .17, 1, 1, 0], 3: [8, 5, .1, .5, .85, .15], 4: [1, 1, .2, 2, 2.1, 1.3] };
@@ -23,7 +23,7 @@ export function clear(ax, ay, az, bx, by, bz) {
 // 這條線多遠會撞到東西（畫彈著點、鏡頭不穿牆）
 export function cast(x, y, z, dx, dy, dz, far = 120) { let best = dy < -1e-4 ? Math.min(far, -y / dy) : far; for (const w of BOX) { let t0 = 0, t1 = best; for (const [o, d, a, b] of [[x, dx, w[0], w[2]], [z, dz, w[1], w[3]], [y, dy, 0, w[4]]]) { if (Math.abs(d) < 1e-7) { if (o < a || o > b) { t1 = -1; break; } continue; } const p = (a - o) / d, q = (b - o) / d; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } if (t0 < t1 && t0 < best) best = t0; } return best; }
 // 找路：半公尺一格
-const C = .5; let NX, NZ, G, FR, Q, N8, GK, OKN, OKS; const grid = () => { if (GK === MAP.id) return; GK = MAP.id; NX = Math.ceil(SIDE * 2 / C); NZ = Math.ceil((Z.back - Z.end) / C); G = new Uint8Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) G[j * NX + i] = free(-SIDE + (i + .5) * C, Z.end + (j + .5) * C, .34) ? 1 : 0; FR = new Int32Array(NX * NZ); Q = new Int32Array(NX * NZ); N8 = [1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -NX - 1]; /* 從你的起點走得到的格子：走不到的掩體和路口不用，免得敵兵卡在那裡 */ const on = new Uint8Array(NX * NZ); let h = 0, n = 0; const s = cell(...MAP.me); Q[n++] = s; on[s] = 1; while (h < n) { const c = Q[h++]; for (let k = 0; k < 4; k++) { const e = c + N8[k]; if (e < 0 || e >= G.length || !G[e] || on[e] || Math.abs(e % NX - c % NX) > 1) continue; on[e] = 1; Q[n++] = e; } } const ok = (x, z) => { const c = cell(x, z); return c >= 0 && on[c]; }; OKN = NODE.filter(q => ok(q[0], q[1])); OKS = MAP.spawn.filter(q => ok(q[0], q[1])); };
+const C = .5; let NX, NZ, G, FR, Q, N8, GK, OKN, OKS; const GS = {}; /* 格子每條街記一份：伺服器上好幾個房間會輪流換街道 */ const grid = () => { if (GK === MAP.id) return; GK = MAP.id; if (GS[GK]) { [NX, NZ, G, FR, Q, N8, OKN, OKS] = GS[GK]; return; } NX = Math.ceil(SIDE * 2 / C); NZ = Math.ceil((Z.back - Z.end) / C); G = new Uint8Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) G[j * NX + i] = free(-SIDE + (i + .5) * C, Z.end + (j + .5) * C, .34) ? 1 : 0; FR = new Int32Array(NX * NZ); Q = new Int32Array(NX * NZ); N8 = [1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -NX - 1]; /* 從你的起點走得到的格子：走不到的掩體和路口不用，免得敵兵卡在那裡 */ const on = new Uint8Array(NX * NZ); let h = 0, n = 0; const s = cell(...MAP.me); Q[n++] = s; on[s] = 1; while (h < n) { const c = Q[h++]; for (let k = 0; k < 4; k++) { const e = c + N8[k]; if (e < 0 || e >= G.length || !G[e] || on[e] || Math.abs(e % NX - c % NX) > 1) continue; on[e] = 1; Q[n++] = e; } } const ok = (x, z) => { const c = cell(x, z); return c >= 0 && on[c]; }; OKN = NODE.filter(q => ok(q[0], q[1])); OKS = MAP.spawn.filter(q => ok(q[0], q[1])); GS[GK] = [NX, NZ, G, FR, Q, N8, OKN, OKS]; };
 // 換街道：地圖和找路的格子一起換
 export const setMap = k => { useMap(k); grid(); return MAP; };
 function cell(x, z) { const i = clamp((x + SIDE) / C | 0, 0, NX - 1), j = clamp((z - Z.end) / C | 0, 0, NZ - 1); if (G[j * NX + i]) return j * NX + i; for (let r = 1; r < 5; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const p = i + a, q = j + b; if (p >= 0 && q >= 0 && p < NX && q < NZ && G[q * NX + p]) return q * NX + p; } return -1; } grid();
@@ -32,18 +32,21 @@ export function route(ax, az, bx, bz) {
   if (FR[s] < 0) return []; const P = []; for (let c = s, i = 0; c !== e && i < 900; i++) { c = FR[c]; P.push([-SIDE + (c % NX + .5) * C, Z.end + ((c / NX | 0) + .5) * C]); } return P; }
 export class WalkSim {
   static route = route;
-  constructor({ lv = 'mid', rnd = Math.random } = {}) {
-    const [n, g, l] = HC[lv]; this.lv = lv; this.L = { ...WL[lv] }; this.L.eh *= EK[MAP.id] ?? 1; this.rnd = rnd; this.n0 = this.pool = n; this.goal = g; this.lim = l; this.kills = this.mk = this.downs = 0; this.ev = []; this.over = null; this.t = 0; this.nx = 1.2; this.id = 0; this.foes = []; this.ph = 'play'; this.res = TEAM - 4;
+  // n 敵兵、goal 要打倒幾人、lim 倒幾人要退、team 我方幾人：接在別的關卡後面時帶著前面的傷亡進來
+  constructor({ lv = 'mid', rnd = Math.random, n = HC[lv][0], goal: g = HC[lv][1], lim: l = HC[lv][2], team = TEAM } = {}) {
+    this.team = team; this.md = 0; this.lv = lv; this.L = { ...WL[lv] }; { const k = EK[MAP.id] ?? 1; this.L.eh *= k[lv] ?? k; } this.rnd = rnd; this.n0 = this.pool = n; this.goal = g; this.lim = l; this.kills = this.mk = this.downs = 0; this.ev = []; this.over = null; this.t = 0; this.nx = 1.2; this.id = 0; this.foes = []; this.ph = 'play'; this.res = Math.max(0, team - 4);
     this.me = { me: 1, x: MAP.me[0], z: MAP.me[1], st: 0, hp: 100, mag: MAG, rl: 0, cd: 0, heat: 0, ro: 0, roc: 0, rx: 0, rz: -1, quiet: 9, mv: 0, wp: 0, am: [...AMMO[lv]] }; this.aim = null; this.dn = 0; this.thr = []; this.gt = 14; this.camp = [0, 0, 0];
-    this.mates = MAP.mates.map(([x, z], i) => ({ num: i + 1, w: [3, 4, 0][i % 3], x, z, st: 0, hp: 100, ms: 1, yaw: 0, t: rnd() * 2, path: [] })); this.first();
+    this.mates = MAP.mates.slice(0, team - 1).map(([x, z], i) => ({ num: i + 1, w: [3, 4, 0][i % 3], x, z, st: 0, hp: 100, ms: 1, yaw: 0, t: rnd() * 2, path: [] })); this.first();
   }
-  get left() { return this.pool + this.foes.filter(f => f.hp > 0).length; } get togo() { return Math.max(0, this.goal - this.kills); } get ours() { return TEAM - this.downs; } get spare() { return this.lim - this.downs; }
+  get left() { return this.pool + this.foes.filter(f => f.hp > 0).length; } get togo() { return Math.max(0, this.goal - this.kills); } get ours() { return this.team - this.downs; } get spare() { return this.lim - this.downs; }
   say(t, o) { this.ev.push({ t, ...o }); }
+  // 多人連線（walk-co.js）會換掉這三個：場上站著的玩家、換成某一位玩家來算、離這個人最近的玩家
+  us() { return this.dn > 0 ? [] : [this.me]; } on(a, f) { return f(); } by(u) { }
   // 露出多少：0 完全躲住，1 全身都看得到
   seen(a, b) { const y = EYE[a.st], L = BODY[b.st]; let n = 0; for (const h of L) if (clear(a.x, y, a.z, b.x, h, b.z)) n++; return n / L.length; }
   walk(u, dx, dz, r = .34) { const k = Math.ceil(hyp(dx, dz) / .15) || 1; for (let i = 0; i < k; i++) { if (free(u.x + dx / k, u.z, r)) u.x += dx / k; if (free(u.x, u.z + dz / k, r)) u.z += dz / k; } }
   // 從哪裡進來：地圖上列的路口、巷子；離你夠遠而且你看不到
-  spawn() { const m = this.me, S = OKS.filter(([x, z, lo]) => { if (m.z < lo) return 0; const d = hyp(x - m.x, z - m.z); return d > 26 && free(x, z) && !clear(m.x, 1.5, m.z, x, 1.2, z); }).sort((a, b) => hyp(a[0] - m.x, a[1] - m.z) - hyp(b[0] - m.x, b[1] - m.z)); const [x, z] = S[Math.min(S.length - 1, this.rnd() * 3 | 0)] || MAP.far; this.pool--; this.foes.push({ id: this.id, w: this.id % 5 === 2 ? 3 : this.id % 6 === 4 ? 4 : 0, gr: this.id++ % 2 ? 1 : 0, x, z, st: 0, hp: this.L.hp, yaw: PI, t: 0, stay: -1, path: [], ph: 'hide', k: 0 }); }
+  spawn() { const m = this.me, U = this.us().length ? this.us() : [m], S = OKS.filter(([x, z, lo]) => free(x, z) && (lo === undefined || U.some(u => u.z >= lo)) && U.every(u => hyp(x - u.x, z - u.z) > 26 && !clear(u.x, 1.5, u.z, x, 1.2, z))).sort((a, b) => hyp(a[0] - m.x, a[1] - m.z) - hyp(b[0] - m.x, b[1] - m.z)); const [x, z] = S[Math.min(S.length - 1, this.rnd() * 3 | 0)] || MAP.far; this.pool--; this.foes.push({ id: this.id, w: this.id % 5 === 2 ? 3 : this.id % 6 === 4 ? 4 : 0, gr: this.id++ % 2 ? 1 : 0, x, z, st: 0, hp: this.L.hp, yaw: PI, t: 0, stay: -1, path: [], ph: 'hide', k: 0 }); }
   // 一開打前面就有三名敵兵：躲在 24～40 公尺外的車後、樹後，站起來你就看得到、打得到
   first() {
     const m = this.me, P = []; const L = OKN.map(q => ({ q, d: hyp(q[0] - m.x, q[1] - m.z), r: this.rnd() })).filter(o => o.q[1] < m.z - 18 && o.d > 23 && o.d < 41 && this.seen({ ...m, st: 0 }, { x: o.q[0], z: o.q[1], st: 0 }) > .4).sort((a, b) => a.r - b.r);
@@ -51,10 +54,10 @@ export class WalkSim {
   }
   // 敵兵和隊友挑掩體：敵兵往你這邊靠，隊友待在你附近、不擋在正前方
   pick(u) {
-    const m = this.me, foe = !u.ms, T = foe ? [m, ...this.mates.filter(q => q.hp > 0)].sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[0] : this.foes.filter(f => f.hp > 0).sort((a, b) => hyp(a.x - m.x, a.z - m.z) - hyp(b.x - m.x, b.z - m.z))[0]; let best = null, bs = 1e9;
+    const m = this.me, foe = !u.ms, T = foe ? [...this.us(), ...this.mates.filter(q => q.hp > 0)].sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[0] : this.foes.filter(f => f.hp > 0).sort((a, b) => hyp(a.x - m.x, a.z - m.z) - hyp(b.x - m.x, b.z - m.z))[0]; let best = null, bs = 1e9;
     for (const q of OKN) { const du = hyp(q[0] - u.x, q[1] - u.z), dt = T ? hyp(q[0] - T.x, q[1] - T.z) : 20, dm = hyp(q[0] - m.x, q[1] - m.z); if (du > 45) continue; let s = du * .35 + this.rnd() * 7 + (du < 1.6 ? 60 : du < 3.2 ? 9 : 0); if (foe) s += Math.abs(dt - 15) * 1.1 + (dt < 7 ? 30 : 0); else s += Math.abs(dm - 8) * 1.5 + (dm < 4 ? 30 : 0) + (dt < 9 ? 15 : 0); if (T) { const sd = Math.sign(q[1] - T.z); if (sd !== q[2] && q[3] < 3) s += 14; } for (const o of foe ? this.foes : this.mates) if (o !== u && o.hp > 0 && hyp((o.gx ?? o.x) - q[0], (o.gz ?? o.z) - q[1]) < 2.2) s += 40; if (s < bs) { bs = s; best = q; } }
     if (best) { u.gx = best[0]; u.gz = best[1]; u.path = route(u.x, u.z, best[0], best[1]); u.ph = 'go'; u.st = 0; u.go = 0; u.wf = 0; u.pk = u.hm = null; } u.stay = foe ? 2 + this.rnd() * 3 : 3 + this.rnd() * 4; }
-  tgt(u) { if (u.ms) { let b = null, d = 48; for (const f of this.foes) if (f.hp > 0) { const q = hyp(f.x - u.x, f.z - u.z); if (q < d && this.seen({ ...u, st: 0 }, f) > .2) { d = q; b = f; } } return b; } let b = null, d = 60; for (const f of [this.me, ...this.mates]) { if (f.hp <= 0 || f.me && this.dn > 0) continue; const q = hyp(f.x - u.x, f.z - u.z) * (f.me ? .75 : 1); if (q < d && this.seen({ ...u, st: 0 }, f) > .2) { d = q; b = f; } } return b; }
+  tgt(u) { if (u.ms) { let b = null, d = 48; for (const f of this.foes) if (f.hp > 0) { const q = hyp(f.x - u.x, f.z - u.z); if (q < d && this.seen({ ...u, st: 0 }, f) > .2) { d = q; b = f; } } return b; } let b = null, d = 60; for (const f of [...this.us(), ...this.mates]) { if (f.hp <= 0) continue; const q = hyp(f.x - u.x, f.z - u.z) * (f.me ? .75 : 1); if (q < d && this.seen({ ...u, st: 0 }, f) > .2) { d = q; b = f; } } return b; }
   // 直直走過去會不會擦到東西；會的話照著格子走，不會就抄近路
   line(ax, az, bx, bz) { const n = Math.ceil(hyp(bx - ax, bz - az) / .2); for (let i = 1; i <= n; i++) if (!free(ax + (bx - ax) * i / n, az + (bz - az) * i / n, .32)) return 0; return 1; }
   trim(u) { let n = 0; while (u.path.length > 1 && n++ < 8 && this.line(u.x, u.z, ...u.path[1])) u.path.shift(); }
@@ -85,10 +88,10 @@ export class WalkSim {
   raise(u, t) { const W = WPN[u.w || 0]; u.ph = 'aim'; u.st = 0; u.t = t + W[5]; u.n = W[0] + (this.rnd() * W[1] | 0); }
   shoot(u, T) {
     const L = this.L, W = WPN[u.w || 0], d = hyp(T.x - u.x, T.z - u.z), e = this.seen(u, T); let p = e * (u.w === 4 ? clamp(1.25 - d / 120, .6, 1.1) : clamp(1.25 - d / 45, .15, 1.1)); if (T.me) { p *= L.eh; if (T.ro > 0) p *= .15; else if (T.mv > .5) p *= .62; if (T.st === 2) p *= .55; else if (T.st === 1) p *= .8; } else p *= u.ms ? L.mk * 2 : L.dn; p = Math.min(.92, p * W[3]); const hit = this.rnd() < p; this.say('shot', { u, T, hit }); if (!hit) return;
-    if (T.me) return this.hurt(u, L.dm * W[4]); if (u.ms) return this.foeHit(T, u.w === 4 ? 4 : 1, u); T.hp -= 34 * W[4]; T.hit = .3; if (T.hp <= 0) this.mateDown(T); }
-  hurt(u, n) { const m = this.me; if (this.dn > 0 || this.over) return; m.hp -= n * (.8 + this.rnd() * .4); m.quiet = 0; this.say('ouch', { u }); if (m.hp <= 0) { m.hp = 0; this.downs++; this.dn = DOWNT; this.say('down', {}); this.chk(); } }
+    if (T.me) return this.on(T, () => this.hurt(u, L.dm * W[4])); if (u.ms) return this.foeHit(T, u.w === 4 ? 4 : 1, u); T.hp -= 34 * W[4]; T.hit = .3; if (T.hp <= 0) this.mateDown(T); }
+  hurt(u, n) { const m = this.me; if (this.dn > 0 || this.over) return; m.hp -= n * (.8 + this.rnd() * .4); m.quiet = 0; this.say('ouch', { u }); if (m.hp <= 0) { m.hp = 0; this.downs++; this.md++; this.dn = DOWNT; this.say('down', {}); this.chk(); } }
   mateDown(T) { T.hp = 0; this.downs++; this.say('mdown', { u: T }); this.chk(); if (this.over) return; if (this.res > 0) { this.res--; T.back = 6; } }
-  foeHit(f, n, by, how) { if (f.hp <= 0) return; f.hp -= n; f.hit = .25; if (by?.me) { if (!(f.sc > this.t)) { f.stun = .18; f.sc = this.t + 1.6; if (f.hp > 0 && f.ph !== 'go' && !f.wf && this.rnd() < .5) { this.pick(f); f.ev = 1; } } if (f.ev && f.ph === 'go') f.ev = 0; else if (f.ph === 'go' || f.ph === 'hide' && f.t > .3) { f.T = this.me; if (f.ph === 'go') f.wf = 1; this.raise(f, .35 + this.rnd() * .4); } } if (f.hp <= 0) { f.hp = 0; f.dt = 0; this.kills++; if (by?.ms) this.mk++; this.say('kill', { f, by, how }); this.chk(); } else if (by?.me) this.say('mark', { f }); }
+  foeHit(f, n, by, how) { if (f.hp <= 0) return; f.hp -= n; f.hit = .25; if (by?.me) { if (!(f.sc > this.t)) { f.stun = .18; f.sc = this.t + 1.6; if (f.hp > 0 && f.ph !== 'go' && !f.wf && this.rnd() < .5) { this.pick(f); f.ev = 1; } } if (f.ev && f.ph === 'go') f.ev = 0; else if (f.ph === 'go' || f.ph === 'hide' && f.t > .3) { f.T = by; if (f.ph === 'go') f.wf = 1; this.raise(f, .35 + this.rnd() * .4); } } if (f.hp <= 0) { f.hp = 0; f.dt = 0; this.kills++; if (by?.ms) this.mk++; this.say('kill', { f, by, how }); this.chk(); } else if (by?.me) this.say('mark', { f }); }
   chk() { if (this.over) return; if (this.kills >= this.goal) this.over = { win: 1 }; else if (this.downs >= this.lim) this.over = { win: 0, why: 'men' }; if (this.over) { this.ph = 'end'; this.say(this.over.win ? 'win' : 'lose', {}); } }
   // 你倒下：換最近的隊友接手
   swap() { const m = this.me, L = this.mates.filter(q => q.hp > 0).sort((a, b) => hyp(a.x - m.x, a.z - m.z) - hyp(b.x - m.x, b.z - m.z)), q = L[0]; this.body = [m.x, m.z]; if (q) { m.x = q.x; m.z = q.z; if (this.res > 0) { this.res--; Object.assign(q, { hp: 0, back: 5 }); } else q.hp = -1; q.gone = 1; } Object.assign(m, { hp: 100, mag: MAG, rl: 0, st: 0, ro: 0, quiet: 9, wp: 0 }); /* 特殊武器整場共用，換人接手不補 */ this.safe = 2; this.say('swap', {}); }
@@ -107,12 +110,12 @@ export class WalkSim {
   }
   hitN(q, k = this.me.wp) { return this.foes.filter(f => f.hp > 0 && this.t - (f.saw ?? -9) < 6 && hyp(f.x - q.x, f.z - q.z) < BLAST[k] * .8).length; }
   toss() {
-    const m = this.me, k = m.wp, q = this.spot(); m.tq = 0; if (!q) return; if (k === 2 && m.st === 2) return this.say('nolie', {}); if (q.d < 4.5) return this.say('near', {}); m.am[k]--; m.cd = .8; const T = k === 1 ? .6 + q.d / 40 : .1 + q.d / 95, o = { k, x: q.x, y: q.y, z: q.z, x0: m.x, y0: 1.5, z0: m.z, t: 0, T, u: k === 1 ? T + .8 : T, me: 1 }; this.thr.push(o); this.say('toss', { q: o }); m.wp = 0; }
+    const m = this.me, k = m.wp, q = this.spot(); m.tq = 0; if (!q) return; if (k === 2 && m.st === 2) return this.say('nolie', {}); if (q.d < 4.5) return this.say('near', {}); m.am[k]--; m.cd = .8; const T = k === 1 ? .6 + q.d / 40 : .1 + q.d / 95, o = { k, x: q.x, y: q.y, z: q.z, x0: m.x, y0: 1.5, z0: m.z, t: 0, T, u: k === 1 ? T + .8 : T, me: 1, own: m }; this.thr.push(o); this.say('toss', { q: o }); m.wp = 0; }
   // 敵兵發現你躲在同一個地方太久，就丟手榴彈逼你跑
   nade(f) { const m = this.me, d = hyp(f.x - m.x, f.z - m.z); if (d < 9 || d > 28 || !clear(f.x, 2.6, f.z, m.x, 2.2, m.z)) return 0; f.gr = 0; this.gt = GR[this.lv][0] * (.8 + this.rnd() * .5); const x = m.x + (this.rnd() - .5) * 1.6, z = m.z + (this.rnd() - .5) * 1.6, T = .7 + d / 34, o = { k: 1, x, y: 0, z, x0: f.x, y0: 1.6, z0: f.z, t: 0, T, u: T + FUSE[this.lv] + .25, foe: f }; this.thr.push(o); this.say('toss', { q: o }); return 1; }
   boom(q) {
-    const r = BLAST[q.k], m = this.me, D = u => hyp(u.x - q.x, u.z - q.z), open = u => clear(q.x, Math.max(.9, q.y), q.z, u.x, .9, u.z); this.say('boom', { q });
-    if (q.foe) { for (const u of [m, ...this.mates]) { const d = D(u); if (u.hp <= 0 || d > 4.4 || u.me && this.dn > 0) continue; const n = GR[this.lv][1] * (1.25 - d / 4.4) * (open(u) || d < .8 ? 1 : .35) * (u.ro > 0 ? .5 : u.st === 2 ? .6 : 1); if (u.me) this.hurt(q, n); else { u.hp -= n * .7; u.hit = .3; if (u.hp <= 0) this.mateDown(u); } } return; }
+    const r = BLAST[q.k], m = q.own || this.me, D = u => hyp(u.x - q.x, u.z - q.z), open = u => clear(q.x, Math.max(.9, q.y), q.z, u.x, .9, u.z); this.say('boom', { q });
+    if (q.foe) { for (const u of [...this.us(), ...this.mates]) { const d = D(u); if (u.hp <= 0 || d > 4.4) continue; const n = GR[this.lv][1] * (1.25 - d / 4.4) * (open(u) || d < .8 ? 1 : .35) * (u.ro > 0 ? .5 : u.st === 2 ? .6 : 1); if (u.me) this.on(u, () => this.hurt(q, n)); else { u.hp -= n * .7; u.hit = .3; if (u.hp <= 0) this.mateDown(u); } } return; }
     for (const f of this.foes) { const d = D(f); if (f.hp <= 0 || d > r * 1.6) continue; if (this.rnd() < clamp((q.k === 1 ? 1.2 : 1.35) - d / r, 0, .95) * (d < .8 || open(f) ? 1 : .5)) this.foeHit(f, f.hp, m, q.k === 1 ? 'nade' : 'rkt'); else { this.foeHit(f, Math.min(2, f.hp - 1), m); f.stun = .8; f.ph = 'hide'; f.t = .2; f.stay = -1; } }
   }
   // 現在換哪一種最有用：[武器, 為什麼]
@@ -124,11 +127,15 @@ export class WalkSim {
   }
   // I：mx、mz 世界座標的移動方向（0～1）、fire、st 想要的姿勢、aim 鏡頭
   step(dt, I) {
-    if (this.over) return this.after(dt); this.t += dt; const m = this.me; this.safe = Math.max(0, (this.safe || 0) - dt);
+    if (this.over) return this.after(dt); this.t += dt; this.mine(dt, I); this.world(dt);
+  }
+  // 一位玩家：倒下換人、移動、開槍、丟東西
+  mine(dt, I) {
+    const m = this.me; this.safe = Math.max(0, (this.safe || 0) - dt);
     if (this.dn > 0) { this.dn -= dt; if (this.dn <= 0) this.swap(); }
     else {
       m.roc = Math.max(0, m.roc - dt); m.cd -= dt; m.heat = Math.max(0, m.heat - dt * 1.8); m.quiet += dt; if (m.quiet > 5 && m.hp < 70) m.hp = Math.min(70, m.hp + dt * 8); if (m.rl > 0) { m.rl -= dt; if (m.rl <= 0) { m.mag = MAG; this.say('full', {}); } }
-      const l = hyp(I.mx || 0, I.mz || 0), q = Math.min(1, l); if (m.ro > 0) { m.ro -= dt; m.st = 1; this.walk(m, m.rx * 6.4 * dt, m.rz * 6.4 * dt); m.mv = 1; } else { m.st = I.st || 0; const v = [4.3, 2.1, .95][m.st] * q * (I.fire && m.mag > 0 && m.rl <= 0 ? .6 : 1); if (q > .12) this.walk(m, I.mx / l * v * dt, I.mz / l * v * dt); m.mv = q > .12 ? q : 0; }
+      const l = hyp(I.mx || 0, I.mz || 0), q = Math.min(1, l); if (m.ro > 0) { m.ro -= dt; m.st = 1; this.walk(m, m.rx * 6.4 * dt, m.rz * 6.4 * dt); m.mv = 1; } else if (I.px !== undefined) { /* 連線：往手機回報的位置靠過去，最快只能比跑步快一點 */ m.st = I.st || 0; const dx = I.px - m.x, dz = I.pz - m.z, d = hyp(dx, dz), v = Math.min(d, 6 * dt); if (d > .01) this.walk(m, dx / d * v, dz / d * v); m.mv = I.mv || 0; } else { m.st = I.st || 0; const v = [4.3, 2.1, .95][m.st] * q * (I.fire && m.mag > 0 && m.rl <= 0 ? .6 : 1); if (q > .12) this.walk(m, I.mx / l * v * dt, I.mz / l * v * dt); m.mv = q > .12 ? q : 0; }
       // 蹲著或趴著被掩體擋住槍口時，開火會自己探身，放開就縮回去
       this.pop = 0; if (I.aim) { this.aim = I.aim; if (I.fire && m.st && m.ro <= 0) { const a = I.aim, d = cast(m.x, EYE[m.st], m.z, Math.sin(a.yaw) * Math.cos(a.pit), Math.sin(a.pit), -Math.cos(a.yaw) * Math.cos(a.pit), 9); if (d < 2.6) { this.pop = 1; m.st = 0; } } }
       const tap = I.fire && !m.was, w = m.wp; m.was = I.fire; if (w === 1 || w === 2) { m.tq = tap ? .5 : (m.tq || 0) - dt; if (m.tq > 0 && m.ro <= 0 && m.cd <= 0) this.toss(); }
@@ -136,9 +143,12 @@ export class WalkSim {
       if (m.mag <= 0 && m.rl <= 0 && !m.wp) this.load();
       /* 待在同一個地方多久：太久會被丟手榴彈 */ const P = this.camp; if (hyp(m.x - P[0], m.z - P[1]) > 3) this.camp = [m.x, m.z, 0]; else P[2] += dt; this.gt -= dt; if (this.gt <= 0 && this.camp[2] > 5) { this.gt = 1; for (const f of this.foes) if (f.hp > 0 && f.gr && f.ph === 'hide' && this.nade(f)) break; }
     }
+  }
+  // 手榴彈、敵兵、隊友
+  world(dt) {
     for (const q of this.thr) { q.t += dt; if (q.t >= q.T && !q.ld) { q.ld = 1; if (q.k === 1 && q.me) { this.say('land', { q }); for (const f of this.foes) if (f.hp > 0 && hyp(f.x - q.x, f.z - q.z) < 3.6 && this.rnd() < .35) this.pick(f); } } if (q.t >= q.u) { q.done = 1; this.boom(q); if (this.over) break; } } if (this.thr.some(q => q.done)) this.thr = this.thr.filter(q => !q.done); if (this.over) return;
-    /* 你現在看得到誰；隊友看到的也會通報 */ this.sw = (this.sw || 0) - dt; if (this.sw <= 0) { this.sw = .1; const e = { ...m, st: 0 }; for (const f of this.foes) { if (f.hp <= 0) continue; f.vis = this.seen(e, f) > .2; if (f.vis) f.saw = this.t; } for (const q of this.mates) if (q.hp > 0 && q.T?.hp > 0 && (q.ph === 'aim' || q.ph === 'fire')) q.T.saw = this.t; }
-    for (const q of this.mates) { if (q.hp <= 0) { if (q.back > 0) { q.back -= dt; if (q.back <= 0) { const z = clamp(m.z + 16, Z.end + 4, Z.back - 2), x = [-3, 3, 0, 5].find(x => free(x, z)) ?? 2; Object.assign(q, { hp: 100, x, z, st: 0, gone: 0, path: [], ph: 'hide', t: 0, stay: 0 }); this.say('join', { u: q }); } } continue; } if (q.ph === undefined) { q.ph = 'hide'; q.stay = 0; } if (q.ph !== 'go' && hyp(q.x - m.x, q.z - m.z) > 17 && q.t <= 0) this.pick(q); this.unit(q, dt); }
-    for (const f of this.foes) { if (f.hp <= 0) { f.dt = (f.dt || 0) + dt; continue; } this.unit(f, dt); } this.nx -= dt; const a = this.foes.filter(f => f.hp > 0).length; if (this.pool > 0 && a < this.L.on && this.nx <= 0) { this.spawn(); this.nx = a < 2 ? .9 : 2.2 + this.rnd() * 2; }
+    /* 你現在看得到誰；隊友看到的也會通報 */ this.sw = (this.sw || 0) - dt; if (this.sw <= 0) { this.sw = .1; const E = this.us().map(m => ({ ...m, st: 0 })); for (const f of this.foes) { if (f.hp <= 0) continue; f.vis = E.some(e => this.seen(e, f) > .2); if (f.vis) f.saw = this.t; } for (const q of this.mates) if (q.hp > 0 && q.T?.hp > 0 && (q.ph === 'aim' || q.ph === 'fire')) q.T.saw = this.t; }
+    for (const q of this.mates) { this.by(q); const m = this.me; if (q.hp <= 0) { if (q.back > 0) { q.back -= dt; if (q.back <= 0) { const z = clamp(m.z + 16, Z.end + 4, Z.back - 2), x = [-3, 3, 0, 5].find(x => free(x, z)) ?? 2; Object.assign(q, { hp: 100, x, z, st: 0, gone: 0, path: [], ph: 'hide', t: 0, stay: 0 }); this.say('join', { u: q }); } } continue; } if (q.ph === undefined) { q.ph = 'hide'; q.stay = 0; } if (q.ph !== 'go' && hyp(q.x - m.x, q.z - m.z) > 17 && q.t <= 0) this.pick(q); this.unit(q, dt); }
+    for (const f of this.foes) { if (f.hp <= 0) { f.dt = (f.dt || 0) + dt; continue; } this.by(f); this.unit(f, dt); } this.nx -= dt; const a = this.foes.filter(f => f.hp > 0).length; if (this.pool > 0 && a < this.L.on && this.nx <= 0) { this.spawn(); this.nx = a < 2 ? .9 : 2.2 + this.rnd() * 2; }
   }
 }

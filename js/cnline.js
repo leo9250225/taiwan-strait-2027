@@ -11,17 +11,18 @@ import { cut } from './media.js';
 import { FRD, TWA } from './aid.js';
 // 第一波要幾艘登陸艦才夠載一個營
 export const NEED = 3;
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), FIELD3 = { north: ['longtian', '龍田機場', 119.45, 25.58], penghu: ['huian', '惠安機場', 118.8, 25.03], south: ['zhangzhou', '漳州機場', 117.75, 24.45] };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MID3 = { north: ['海峽北側', [120.94, 24.82], [120.4, 25.3]], penghu: ['海峽中線', [120.62, 24.26], [119.75, 24.62]], south: ['海峽南側', [120.2, 22.95], [118.95, 23.2]] };
+// 國軍以守為主：戰機守在海峽中線，不飛到對岸；登陸艦出海時，從台灣岸上打雄風三型。MID3 是國軍守的三條線：名稱、起飛的基地、守的位置
 // 登陸成功後要占的城市。p 地圖位置、k 守軍強弱、go 占住的好處
 export const TAKE = {
   cn_tyap: { n: '桃園機場', im: 'img/ap_mrt.webp', p: [121.232, 25.078], k: 2, d: '守軍較少' }, cn_tyst: { n: '桃園車站', im: 'img/ty_br.webp', p: [121.313, 24.989], k: 0, d: '切斷鐵路' },
   cn_dadao: { n: '大稻埕', im: 'img/dd_gaten.webp', p: [121.51, 25.06], k: -3, d: '沿淡水河進城' }, cn_raohe: { n: '饒河街夜市', im: 'img/st_alley.webp', p: [121.575, 25.051], k: -5, d: '沿基隆河進城' }
 };
-// 五場關鍵戰。p 鏡頭、from→to 箭頭、foe 是不是敵人打過來
+// 五場關鍵戰。p 鏡頭、from→to 箭頭、foe 是不是國軍出手
 export const CNB = {
-  base: { foe: 1, h: '國軍戰機撲向福建機場', im: 'sam', cap: '紅旗-9B　', wait: '先守住機場' },
+  base: { foe: 1, h: '國軍戰機守住海峽中線', im: 'ship', cap: '055 驅逐艦　', wait: '先打通海峽中線' },
   conv: { p: { x: 122.6, y: 23.9 }, from: [121.4, 21.6], to: [122.5, 23.75], n: '鷹擊-18', h: '美軍運補船隊開往花蓮', im: 'ship', cap: '055 驅逐艦　花蓮外海', wait: '先攔運補船隊' },
-  esc: { foe: 1, p: { x: 119.6, y: 24.55 }, from: [120.6, 24.3], to: [119.55, 24.6], n: '國軍戰機', h: '登陸艦隊出海，國軍戰機來攔', im: 'ship', cap: '055 驅逐艦　掩護登陸艦隊', wait: '先護住登陸艦隊' },
+  esc: { foe: 1, p: { x: 119.95, y: 24.75 }, from: [120.72, 24.62], to: [119.8, 24.8], n: '雄風三型', h: '登陸艦隊出海，國軍從岸上發射雄風三型', im: 'ship', cap: '055 驅逐艦　掩護登陸艦隊', wait: '先護住登陸艦隊' },
   beach: { p: { x: 120.75, y: 24.95 }, from: [119.5, 24.75], to: [120.95, 25.08], n: '登陸艦隊', h: '登陸艦隊抵達桃園外海', im: 'land', cap: '兩棲車下水，衝向灘頭', wait: '先打登陸戰' },
   street: { p: { x: 121.4, y: 25.03 }, from: [121.0, 25.2], n: '登陸部隊', h: '灘頭站穩了，國軍正要反攻', cap: '趕往', wait: '先占住路口' }
 };
@@ -45,7 +46,7 @@ export const Atk = {
   },
   /* ---------- 關鍵戰 ---------- */
   // 敵機幾架、我方飛彈幾枚
-  atkFoe() { const n = lvN(this.s.what === 'esc' ? 8 : 7, this.s.lv), e = Math.round(n * .3); return { n, j16: n - e, j20: e }; },
+  atkFoe() { const n = this.s.what === 'esc' ? lvN(9, this.s.lv) : { easy: 9, mid: 10, hard: 13 }[this.s.lv] || 10; return { n, j16: n, j20: 0 }; },
   atkOdds() {
     const s = this.s, D = LVP[s.lv] * 1.4, sea = s.units.s055.n * 5 + s.units.s052.n * 3; if (s.what === 'base') return Math.round(clamp(60 + D, 10, 90)); if (s.what === 'conv') return Math.round(clamp(42 + sea + D, 10, 90)); if (s.what === 'esc') return Math.round(clamp(20 + sea + this.air * .45 + D, 10, 92));
     if (s.what === 'street') return Math.round(clamp({ easy: 62, mid: 48, hard: 34 }[s.lv] + (TAKE[s.city]?.k || 0) * 1.5, 10, 90)); return Math.round(clamp(this.air * .78 + Math.min(8, this.atkShips) * 2 - 6 + (this.frd.done.para ? 6 : 0) + D, 10, 90));
@@ -55,7 +56,7 @@ export const Atk = {
   atkWorld() { const s = this.s; return { Initial_Air_Control: this.air, Taiwan_Air_Defense: s.red.f < this.C.rf * .35 ? 'DAMAGED' : s.red.f < this.C.rf * .65 ? 'FATIGUED' : 'INTACT', Red_Ammo_Stockpile: clamp(Math.round(s.rs.phl / this.redCap('phl') * 100), 40, 100), Coalition_Response_Hours: s.hours }; },
   atkDone(win, how = 'self', r = {}) {
     const s = this.s, w = s.what, all = d => { for (const k in s.zones) s.zones[k] = clamp(s.zones[k] + d, 1, 100); }, log = (z, t, d, k = []) => { s.log = [{ z, win, how, t, d }, ...k]; }; if (s.phase !== 'land') return; s.phase = 'plan';
-    if (w === 'base') { s.ck.base = win ? 1 : 2; const z = s.bz, N = FIELD3[z][1]; if (win) { const k = lvN(5, s.lv); s.red.f = Math.max(0, s.red.f - k); s.red.lost += k; s.zones[z] = clamp(s.zones[z] + 8, 0, 100); } else { s.zones[z] = clamp(s.zones[z] - 10, 1, 100); for (const k of ['j16', 'su35']) { const u = s.units[k], n = Math.min(u.n, 2); u.n -= n; s.blueLost += n; } } log(z, win ? `${N}守住了` : `${N}被炸`, win ? `${this.C.zones[z].n}掌握度 +8` : `停機坪損失 4 架戰機，${this.C.zones[z].n}掌握度 -10`); }
+    if (w === 'base') { s.ck.base = win ? 1 : 2; const z = s.bz, N = MID3[z][0]; if (win) { const k = lvN(5, s.lv); s.red.f = Math.max(0, s.red.f - k); s.red.lost += k; s.zones[z] = clamp(s.zones[z] + 8, 0, 100); } else { s.zones[z] = clamp(s.zones[z] - 10, 1, 100); for (const k of ['j16', 'su35']) { const u = s.units[k], n = Math.min(u.n, 2); u.n -= n; s.blueLost += n; } } log(z, win ? `${N}打通了` : `${N}沒打通`, win ? `${this.C.zones[z].n}掌握度 +8` : `我方損失 4 架戰機，${this.C.zones[z].n}掌握度 -10`); }
     else if (w === 'conv') { s.ck.conv = win ? 1 : 2; s.hours = Math.max(1, s.hours + (win ? 6 : -6)); log('north', win ? '運補船隊折返' : '運補船隊抵達花蓮', win ? '聯軍晚 6 小時到' : '聯軍早 6 小時到'); }
     else if (w === 'esc') { s.esc = win ? 1 : 2; const n = Math.min(this.atkShips, win ? 0 : 2); this.redTake('s071', n); s.hours = Math.max(1, s.hours - 2); log('penghu', win ? '登陸艦隊通過海峽' : `登陸艦沉了 ${n} 艘`, win ? '一艘都沒少' : `還剩 ${this.atkShips} 艘`); if (this.atkShips >= NEED) { this.atkTo('beach'); return; } }
     else if (w === 'beach') { const n = Math.min(this.atkShips, win ? 1 : 3); this.redTake('s071', n); this.redTake('phl', 10); s.try = (s.try || 0) + 1; s.hours = Math.max(0, s.hours - (win ? 2 : 6)); if (win) { s.land = 1; log('north', '搶灘成功', '接著占住一座城市的路口'); this.atkTo('street'); s.city = ''; return; } all(-5); log('north', '搶灘失敗', `登陸艦損失 ${n} 艘，還剩 ${this.atkShips} 艘`); }
@@ -67,18 +68,18 @@ export const Atk = {
   atkCities() { return Object.keys(TAKE).filter(k => !this.s.tk[k]).sort((a, b) => TAKE[b].k - TAKE[a].k); }
 };
 export const AtkUI = {
-  atkB() { const s = this.war.s, B = CNB[s.what]; if (s.what === 'base') { const f = FIELD3[s.bz], t = { north: [120.94, 24.82], penghu: [120.62, 24.26], south: [120.2, 22.95] }[s.bz]; return { ...B, p: { x: f[2] + .5, y: f[3] - .15 }, from: t, to: [f[2], f[3]], n: '國軍戰機', cap: B.cap + f[1] }; } if (s.what === 'street') { const c = TAKE[this.ck]; return { ...B, to: c ? c.p : TAKE.cn_tyap.p, im: '', src: c?.im, cap: B.cap + (c?.n || '') }; } return B; },
+  atkB() { const s = this.war.s, B = CNB[s.what]; if (s.what === 'base') { const [n, from, to] = MID3[s.bz]; return { ...B, p: { x: (from[0] + to[0]) / 2 - .15, y: (from[1] + to[1]) / 2 }, from, to, n: '國軍戰機', cap: B.cap + n }; } if (s.what === 'street') { const c = TAKE[this.ck]; return { ...B, to: c ? c.p : TAKE.cn_tyap.p, im: '', src: c?.im, cap: B.cap + (c?.n || '') }; } return B; },
   atkUI() {
     const w = this.war, s = w.s, k = s.what, B = this.atkB(), p = w.atkOdds(), q = w.atkFoe(), go = (t, on = 1) => dock({ a: 'atstaff', p }, { a: 'atgo', on, t }, k2('atco', '找朋友一起打'));
     const last = s.log.map(l => `<div class="lg ${l.win ? 'ok' : 'bad'}"><b>${l.t}</b></div>`).join(''), H = `<h2 class="r">${B.h}</h2>`;
-    if (k === 'base') return `${H}${versus(['敵機', q.n, '架', `飛向${FIELD3[s.bz][1]}`], ['紅旗-9B', this.atkAmmo(), '枚', '沒守住，少 4 架戰機'])}${pill('守住機場，<b>戰機才起得來</b>')}${lvs()}${go('親自守機場')}`;
+    if (k === 'base') return `${H}${versus(['F-16V', q.n, '架', `守在${MID3[s.bz][0]}`], ['海紅旗-9B', this.atkAmmo(), '枚', '沒打通，少 4 架戰機'])}${pill('打退攔截機，<b>我方戰機才過得去</b>')}${lvs()}${go('親自打通中線')}`;
     if (k === 'conv') return `${H}${versus(['運補船隊', 5, '艘', '油輪、運輸船，兩艘護衛'], ['鷹擊-18', 24, '枚', `055 驅逐艦 ${s.units.s055.n} 艘`])}${pill('攔下來，聯軍<b>晚 6 小時</b>到')}${lvs()}${go('親自攔船隊')}`;
-    if (k === 'esc') return `${H}${versus(['敵機', q.n, '架', '要打登陸艦'], ['登陸艦', w.atkShips, '艘', '沒擋住就沉 2 艘'])}${pill('用<b>海紅旗-9B</b>護住登陸艦')}${lvs()}${go('親自護航')}`;
-    if (k === 'beach') return `${H}${versus(['守軍戰車', 16, '輛', '灘頭還有飛彈'], ['登陸車', 20, '輛', `衝過 <u class="g">5</u> 輛就上岸`])}${last}${pill(w.air >= 60 ? `制空 ${w.air}%，<b>空中有掩護</b>` : `制空只有 ${w.air}%，<b>上岸比較難</b>`)}${lvs()}${go('親自搶灘')}`;
+    if (k === 'esc') return `${H}${versus(['雄風三型', q.n, '枚', '從台灣岸上發射'], ['登陸艦', w.atkShips, '艘', '沒擋住就沉 2 艘'])}${pill('用<b>海紅旗-9B</b>攔下飛彈，護住登陸艦')}${lvs()}${go('親自護航')}`;
+    if (k === 'beach') return `${H}${versus(['戰車', 16, '輛', '灘頭還有飛彈'], ['登陸車', 20, '輛', `衝過 <u class="g">5</u> 輛就上岸`])}${last}${pill(w.air >= 60 ? `制空 ${w.air}%，<b>空中有掩護</b>` : `制空只有 ${w.air}%，<b>上岸比較難</b>`)}${lvs()}${go('親自搶灘')}`;
     const L = w.atkCities(); if (!L.includes(this.ck)) this.ck = L[0]; const c = this.ck, T = TAKE[c], [hn, hg, hl] = HC[s.lv] || HC.easy; s.city = c; const pp = w.atkOdds();
     return `${H}${menVs(hn, hg, 6, hl)}${last}${pill(`先占住<b>${T.n}</b>，${T.d}`)}${cards(Object.entries(TAKE).map(([v, q]) => { s.city = v; const o = w.atkOdds(), no = !!s.tk[v]; return { a: 'atc', v, im: q.im, n: q.n, d: no ? '沒有占住' : `勝算 ${o}%`, on: v === c, no, rec: v === L[0] }; }))}${(s.city = c, lvs())}${dock({ a: 'atstaff', p: pp }, { a: 'atgo', t: `占住${T.n}` }, k2('atco', '找朋友一起打'))}`;
   },
-  atkAmmo() { const q = this.war.atkFoe(), K = q.n; return Math.max(Math.round(K * 2.4), AASim.least?.('hq9b', 'air', K, K) || 0); },
+  atkAmmo() { const q = this.war.atkFoe(), K = q.n, d = this.war.s.what === 'esc' ? 'drone' : 'air'; return Math.max(Math.round(K * (d === 'air' ? 2.4 : 1.8)), AASim.least?.('hq9s', d, K, K) || 0); },
   atkLook() { const B = this.atkB(); return this.look(B.p, this.war.s.what === 'street' ? this.wide ? 1.6 : 2.2 : this.wide ? 1.12 : 1.45); },
   atkAct(a, v) {
     const w = this.war, s = w.s, k = s.what; if (a === 'ars' || a === 'aid' || a === 'aask') { this.hact(a, v); return 1; } if (a === 'go' || a === 'advise') this.ars = 0; if (a === 'launch') { if (w.atkLaunch()) { this.ars = 0; this.o.snd.tone(150, .5, .14, 'sawtooth'); this.after(); } return 1; } if (s.phase !== 'land') return 0; if (a === 'atc') { this.ck = v; this.o.snd.tone(700, .05, .05, 'sine'); this.ui(); return 1; }
@@ -87,9 +88,9 @@ export const AtkUI = {
   },
   atkCfg() {
     const w = this.war, s = w.s, k = s.what, h = w.clock.h, sea = h === 12 ? 'ocean_d' : h === 0 ? 'ocean_n' : 'ocean', q = w.atkFoe();
-    if (k === 'base') { const f = FIELD3[s.bz], am = this.atkAmmo(); return { aa: { go: 1, w: 'hq9b', kind: 'air', j16: q.j16, j20: q.j20, n: q.n, n0: q.n, ammo: am, where: f[1], site: f[0], sea } }; }
+    if (k === 'base') return { aa: { go: 1, w: 'hq9s', kind: 'air', j16: q.j16, j20: q.j20, n: q.n, n0: q.n, ammo: this.atkAmmo(), where: MID3[s.bz][0], sea, ez: [.15, 1, .6], lx: 1, lim: [2, 3, 2] } };
     if (k === 'conv') return { aa: { go: 1, w: 'yj18s', kind: 'fleet', v: ['l', 'l', 'l', 'e', 'e'].map(t => ({ t, hp: 2 })), n: 5, n0: 5, ammo: 24, where: '花蓮外海', sea } };
-    if (k === 'esc') return { aa: { go: 1, w: 'hq9s', kind: 'air', j16: q.j16, j20: q.j20, n: q.n, n0: q.n, ammo: Math.max(Math.round(q.n * 2.4), AASim.least?.('hq9s', 'air', q.n, q.n) || 0), where: '台灣海峽', sea } };
+    if (k === 'esc') return { aa: { go: 1, w: 'hq9s', kind: 'drone', cj: 1, n: q.n, n0: q.n, lim: [1, 2, 2], ammo: this.atkAmmo(), where: '台灣海峽', sea } };
     if (k === 'street') { const n = 15; return { street: 1, main: 1, city: this.ck, n, jav: this.ck === 'cn_dadao' ? 1 : 0, lv: s.lv, h }; } return null;
   },
   atkGo(co) {

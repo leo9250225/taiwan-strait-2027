@@ -46,7 +46,7 @@ export function land(s, root, touch) {
   else if (s.sol) return !s.main ? go(`打得到，${g.s}`, g) : s.ammo < 1 ? go(`砲彈用完，${g.s}`, g) : s.re ? go(`補彈中 ${Math.ceil(s.cd)} 秒，${g.s}`, g) : go(`打得到，${f.s}`, f);
   if (s.no && N && N.d <= s.rng) return go('被土坡擋住，換個位置');
   if (!N) return hide(); const y = N.yaw, tank = s.type === 'tank' || s.type === 'ifv'; if (N.d > s.rng) return go(tank ? `太遠，${far(N.d, s.rng)}，往前開` : s.type === 'loiter' ? `太遠，${far(N.d, s.rng)}` : `太遠，${far(N.d, s.rng)}，等它飛近`);
-  if (Math.abs(y) > (tank ? .025 : .05)) return go(`${N.n}在${side(y)}邊，${tank && touch ? '手指往' + side(y) + '滑' : '往' + side(y) + '轉'}`); return go(N.pitch > .025 ? `往上${tank && touch ? '滑' : ''}一點` : N.pitch < -.025 ? `往下${tank && touch ? '滑' : ''}一點` : `對準${N.n}`);
+  if (Math.abs(y) > (tank ? .025 : .05)) return s.auto ? go(`正在${s.slew ? '轉向' : '對準'}${N.n}`) : go(`${N.n}在${side(y)}邊，${tank && touch ? '手指往' + side(y) + '滑' : '往' + side(y) + '轉'}`); if (s.auto) return go(`正在對準${N.n}`); return go(N.pitch > .025 ? `往上${tank && touch ? '滑' : ''}一點` : N.pitch < -.025 ? `往下${tank && touch ? '滑' : ''}一點` : `對準${N.n}`);
 }
 // 軍艦：s = { inc, cm, lock, ammo, cd, gun 艦砲對準而且打得到, near { d, yaw, n } }
 export function ship(s, root, touch) {

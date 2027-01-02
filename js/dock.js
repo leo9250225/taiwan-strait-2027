@@ -1,9 +1,9 @@
 // 底部視窗共用的零件，全站順序都一樣：對陣、參謀一句話、橫排圖卡、難度桿、紅色主按鈕、小按鈕
-// 對陣：左邊敵人、右邊我方，各是 [名稱, 數量, 單位, 一行小字]
-const half = ([n, c, u, t = ''], k) => `<div class="${k}"><span>${n}</span><p><strong>${c}</strong><em>${u}</em></p>${t ? `<small>${t}</small>` : ''}</div>`;
-export const versus = (foe, us) => `<div class="vsb">${half(foe, 'fo')}<i>對</i>${half(us, 'us')}</div>`;
+// 對陣：左邊我軍、右邊敵軍，各是 [名稱, 數量, 單位, 一行小字]。呼叫的時候先寫敵軍、再寫我軍，畫出來一律我軍在前
+const half = ([n, c, u, t = ''], k) => `<div class="${k}"><span>${/^(敵|我)/.test(n) ? '' : `<q>${k === 'us' ? '我軍' : '敵軍'}</q>`}${n}</span><p><strong>${c}</strong><em>${u}</em></p>${t ? `<small>${/　/.test(t) ? t.split('　').map(x => `<s>${x}</s>`).join('　') : t}</small>` : ''}</div>`;
+export const versus = (foe, us) => `<div class="vsb">${half(us, 'us')}<i>對</i>${half(foe, 'fo')}</div>`;
 // 巷戰的對陣：打倒幾人守住、倒幾人失守
-export const menVs = (n, go, m, lim, t = '') => versus(['敵兵', n, '人', t || `打倒 <u class="g">${go}</u> 人守住`], ['我方', m, '人', `倒 <u>${lim}</u> 人失守`]);
+export const menVs = (n, go, m, lim, t = '') => versus(['敵軍', n, '人', t || `打倒 <u class="g">${go}</u> 人守住`], ['我軍', m, '人', `倒 <u>${lim}</u> 人失守`]);
 // 分段選一個。L：[屬性, 字, 選中, 不能選]
 export const seg = (L, c = '') => `<div class="sgm ${c}" role="group">${L.map(([a, t, on, no]) => `<button ${a} aria-pressed="${!!on}"${no ? ' disabled' : ''}>${t}</button>`).join('')}</div>`;
 // 橫排圖卡，左右滑。q：{ a 動作, v 值, im 圖, n 名稱, d 一行說明, on 選中, no 不能選, rec 建議, me 你在這裡, at 自訂屬性 }

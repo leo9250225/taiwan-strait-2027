@@ -4,9 +4,9 @@ import { COKIND, RK } from './coop-sim.js';
 import { T3, campOf } from './tri.js';
 import { SK } from './street-co.js';
 import { CITY } from './street-map.js';
-export const VER = 40, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
-// 地對空守的地方：選哪一方就守那一方的。美軍守沖繩的基地，紅軍守福建的軍用機場
-export const PLACES = { TW: { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, US: { kadena: '嘉手納跑道', kview: '嘉手納展望台', kcoast: '嘉手納海岸', naha: '那霸機場', iwakuni: '岩國基地', osan: '烏山基地' }, CN: { longtian: '龍田機場', huian: '惠安機場', zhangzhou: '漳州機場' } }, PLACE = { ...PLACES.TW, ...PLACES.US, ...PLACES.CN };
+export const VER = 41, T6 = ['b1', 'b2', 'b3', 'r1', 'r2', 'r3'], T8 = ['b1', 'b2', 'b3', 'b4', 'r1', 'r2', 'r3', 'r4'], T10 = ['b1', 'b2', 'b3', 'b4', 'b5', 'r1', 'r2', 'r3', 'r4', 'r5'], sideOf = r => T3.includes(r) ? campOf(r) : r?.[0] === 'r' ? 'RED' : 'BLUE';
+// 地對空守的地方：選哪一方就守那一方的。美軍守沖繩的基地；國軍以守為主、不打到對岸，所以紅軍守的是登陸後占住的灘頭、機場、漁港，國軍來反擊
+export const PLACES = { TW: { taoyuan: '桃園機場', taichung: '台中', kaohsiung: '高雄', penghu: '澎湖' }, US: { kadena: '嘉手納跑道', kview: '嘉手納展望台', kcoast: '嘉手納海岸', naha: '那霸機場', iwakuni: '岩國基地', osan: '烏山基地' }, CN: { cnbeach: '海湖灘頭', cnair: '桃園機場', cnport: '竹圍漁港' } }, PLACE = { ...PLACES.TW, ...PLACES.US, ...PLACES.CN };
 // 地對空用的飛彈
 export const LANDW = { TW: 'tk3', US: 'pac3u', CN: 'hq9b' };
 // 自由開房可以選的戰鬥
@@ -56,7 +56,7 @@ export const storyTank = (m, lv, co = { n: 1, q: 1 }) => m.n ? { mode: 'DUEL_ONL
 export const mission = (m, layOK) => {
   if (m?.k === 'tank') return tankM(m, layOK);
   if (!m || typeof m !== 'object' || !Object.hasOwn(KIT, m.w) || !COKIND.includes(m.kind) || can(m)) return null; let site = word(m.site), mini = word(m.mini); if (layOK) { if (!layOK(site)) site = ''; if (!site || !layOK(site, mini)) mini = ''; }
-  const q = { w: m.w, kind: m.kind, n: num(m.n, 30), j16: num(m.j16, 20), j20: num(m.j20, 10), z8: num(m.z8, 20), ammo: num(m.ammo, 999), site, mini, shut: !!m.shut, sup: num(m.sup, 9), v: m.kind === 'fleet' && Array.isArray(m.v) ? m.v.slice(0, 12).map(q => ({ t: q?.t === 'e' ? 'e' : 'l', hp: Math.min(3, Math.max(0, +q?.hp || 0)) })) : [], sea: ['ocean', 'ocean_d', 'ocean_n'].includes(m.sea) ? m.sea : 'ocean_d', g20: !!m.g20, where: String(m.where || '').replace(/[<>&"']/g, '').slice(0, 16) };
+  const q = { w: m.w, kind: m.kind, n: num(m.n, 30), j16: num(m.j16, 20), j20: num(m.j20, 10), z8: num(m.z8, 20), ammo: num(m.ammo, 999), site, mini, shut: !!m.shut, sup: num(m.sup, 9), v: m.kind === 'fleet' && Array.isArray(m.v) ? m.v.slice(0, 12).map(q => ({ t: q?.t === 'e' ? 'e' : 'l', hp: Math.min(3, Math.max(0, +q?.hp || 0)) })) : [], sea: ['ocean', 'ocean_d', 'ocean_n'].includes(m.sea) ? m.sea : 'ocean_d', g20: !!m.g20, cj: m.cj ? 1 : 0, where: String(m.where || '').replace(/[<>&"']/g, '').slice(0, 16) };
   return (q.kind === 'fleet' ? q.v.some(e => e.hp > 0 && e.t === 'l') : (q.kind === 'air' ? q.j16 + q.j20 : q.n) > 0) ? q : null;
 };
 export const isLv = l => Object.hasOwn(LV, l);
